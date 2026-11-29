@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added: avatar hover tooltips in Settings
 
-- **Avatar buttons and preview in Settings now show localized names on hover** (`title` and `aria-label` across all seven interface languages).
+- **Avatar buttons and preview in Settings now show localized names on hover and focus** (instant `role="tooltip"` badge, inline `Avatar · Name` label, and `aria-label` across all seven interface languages).
 
 ## [7.21.1] — 2026-11-29
 

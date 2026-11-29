@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { patch, refresh } = vi.hoisted(() => ({
@@ -65,34 +65,39 @@ afterEach(async () => {
 });
 
 describe('Settings → avatar tooltips', () => {
-  it('exposes localized title and aria-label on every avatar button in English and German', async () => {
+  it('renders localized role="tooltip" and aria-label on every avatar button in English and German', async () => {
     render(<Settings />);
 
     for (const { key, emoji } of AVATARS) {
       const label = i18n.t(`settings.avatars.${key}`);
       const btn = await screen.findByRole('button', { name: label });
-      expect(btn.getAttribute('title')).toBe(label);
-      expect(btn.textContent).toBe(emoji);
+      expect(within(btn).getByRole('tooltip', { hidden: true }).textContent).toBe(label);
+      expect(btn.textContent).toContain(emoji);
     }
-
-    expect(screen.getByRole('button', { name: 'Fox' }).getAttribute('title')).toBe('Fox');
-    expect(screen.getByRole('button', { name: 'Knight' }).getAttribute('title')).toBe('Knight');
 
     cleanup();
     await i18n.changeLanguage('de');
     render(<Settings />);
 
-    expect((await screen.findByRole('button', { name: 'Fuchs' })).getAttribute('title')).toBe('Fuchs');
-    expect(screen.getByRole('button', { name: 'Springer' }).getAttribute('title')).toBe('Springer');
-    expect(screen.getByRole('button', { name: 'Pinguin' }).getAttribute('title')).toBe('Pinguin');
+    const foxDe = await screen.findByRole('button', { name: 'Fuchs' });
+    expect(within(foxDe).getByRole('tooltip', { hidden: true }).textContent).toBe('Fuchs');
+    expect(within(screen.getByRole('button', { name: 'Springer' })).getByRole('tooltip', { hidden: true }).textContent).toBe('Springer');
   });
 
-  it('updates the preview title when picking an avatar and saves its emoji', async () => {
+  it('shows the hovered avatar name immediately inline, restores selected on leave, and saves selection', async () => {
     render(<Settings />);
 
-    const foxBtn = await screen.findByRole('button', { name: 'Fox' });
-    fireEvent.click(foxBtn);
+    await screen.findByRole('button', { name: 'Fox' });
+    expect(screen.getByText('· Pawn')).toBeDefined();
 
+    const foxBtn = screen.getByRole('button', { name: 'Fox' });
+    fireEvent.mouseEnter(foxBtn);
+    expect(screen.getByText('· Fox')).toBeDefined();
+
+    fireEvent.mouseLeave(foxBtn);
+    expect(screen.getByText('· Pawn')).toBeDefined();
+
+    fireEvent.click(foxBtn);
     const preview = screen.getAllByTitle('Fox').find((el) => el.tagName === 'DIV');
     expect(preview?.textContent).toBe('🦊');
 
