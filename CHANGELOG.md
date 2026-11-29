@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### OpenRouter as a coach provider
+
+- **Admin → System → OpenRouter** — one key reaches the models of many vendors through
+  [OpenRouter](https://openrouter.ai)'s OpenAI-compatible API. Same contract as DeepSeek: the URL defaults to
+  `https://openrouter.ai/api/v1`, the key comes from `OPENROUTER_API_KEY` or the settings and is never sent back
+  to the browser, and the default model is `deepseek/deepseek-v4-flash`. The model list keeps text models only
+  (the catalogue also lists image and audio generators).
+- **Reasoning is switched off** with OpenRouter's `reasoning: { effort: "none" }`: many of its models reason by
+  default, and hidden reasoning counts against the coach's tight token budget, so answers came back empty. A
+  model whose reasoning is mandatory refuses that with HTTP 400; Patzer then resends without the field, with
+  room for the reasoning, and remembers the model — the same handling as Gemini.
+- "Test ALL models" asks first on OpenRouter too, since it would bill one call per model across a catalogue of
+  hundreds.
+
 ## [7.21.1] — 2026-11-29
 
 *Merged contributions in this release — thank you, [@dloyd09](https://github.com/dloyd09) (bug report).*

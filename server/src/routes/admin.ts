@@ -5,7 +5,7 @@ import { updateCheckEnabled, setUpdateCheckEnabled } from '../updates.js';
 import { requireAdmin } from '../auth/middleware.js';
 import { hashPassword } from '../auth/passwords.js';
 import { connectionHint } from '../coach/connectionHint.js';
-import { testConnection, testModel, llmUrl, llmStats, llmProvider, deepseekApiKey, geminiApiKey, geminiReasoningEffort, type LlmProvider } from '../coach/llm.js';
+import { testConnection, testModel, llmUrl, llmStats, llmProvider, deepseekApiKey, geminiApiKey, openrouterApiKey, geminiReasoningEffort, type LlmProvider } from '../coach/llm.js';
 import { StockfishEngine } from '../chess/stockfish.js';
 import { isMailerConfigured, sendMail, verifyConnection, welcomeTemplate } from '../email/mailer.js';
 import {
@@ -242,6 +242,10 @@ router.get('/system', async (c) => {
     gemini_env_override: !!process.env.GEMINI_API_KEY,
     gemini_reasoning_effort: geminiReasoningEffort(),
     gemini_reasoning_effort_env_override: !!process.env.GEMINI_REASONING_EFFORT,
+    openrouter_url: getSetting('openrouter_url') ?? '',
+    openrouter_model: getSetting('openrouter_model') ?? '',
+    openrouter_key_set: !!openrouterApiKey(),
+    openrouter_env_override: !!process.env.OPENROUTER_API_KEY,
     stockfish_path: getSetting('stockfish_path'),
     // Live runtime stats so admins can confirm which model the coach is
     // actually calling (the saved setting vs. what runtime resolved to may
@@ -274,7 +278,7 @@ router.get('/system', async (c) => {
 });
 
 const systemSchema = z.object({
-  llm_provider: z.enum(['ollama', 'vllm', 'deepseek', 'lmstudio', 'gemini']).optional(),
+  llm_provider: z.enum(['ollama', 'vllm', 'deepseek', 'lmstudio', 'gemini', 'openrouter']).optional(),
   ollama_url: z.string().url().or(z.literal('')).optional(),
   ollama_model: z.string().optional(),
   vllm_url: z.string().url().or(z.literal('')).optional(),
@@ -290,6 +294,9 @@ const systemSchema = z.object({
   gemini_model: z.string().optional(),
   gemini_api_key: z.string().max(255).optional(),
   gemini_reasoning_effort: z.enum(['none', 'low', 'medium', 'high']).optional(),
+  openrouter_url: z.string().url().or(z.literal('')).optional(),
+  openrouter_model: z.string().optional(),
+  openrouter_api_key: z.string().max(255).optional(),
   stockfish_path: z.string().optional(),
   update_check_enabled: z.boolean().optional(),
   // Signup + email config
@@ -333,6 +340,9 @@ router.patch('/system', async (c) => {
   setStr('gemini_url', d.gemini_url);
   setStr('gemini_model', d.gemini_model);
   if (d.gemini_api_key) setSetting('gemini_api_key', d.gemini_api_key);
+  setStr('openrouter_url', d.openrouter_url);
+  setStr('openrouter_model', d.openrouter_model);
+  if (d.openrouter_api_key) setSetting('openrouter_api_key', d.openrouter_api_key);
   // While the env var owns this one the UI field is read-only and submits the
   // env value back; storing it would leave that value behind after the var is
   // removed.
@@ -381,7 +391,7 @@ router.post('/test/email', async (c) => {
 
 function bodyProvider(body: unknown): LlmProvider {
   const p = body && typeof body === 'object' && 'provider' in body ? (body as { provider?: unknown }).provider : undefined;
-  if (p === 'ollama' || p === 'vllm' || p === 'deepseek' || p === 'lmstudio' || p === 'gemini') return p;
+  if (p === 'ollama' || p === 'vllm' || p === 'deepseek' || p === 'lmstudio' || p === 'gemini' || p === 'openrouter') return p;
   return llmProvider();
 }
 

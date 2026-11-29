@@ -167,6 +167,51 @@ describe('Admin → System → model', () => {
     confirmSpy.mockRestore();
   });
 
+  it('lists OpenRouter models with no URL typed, prefers DeepSeek V4 Flash, and sends the typed key', async () => {
+    post.mockImplementation(async (path: string) => path === '/api/admin/test/ollama'
+      ? { ok: true, models: [{ name: 'anthropic/claude-haiku' }, { name: 'deepseek/deepseek-v4-flash' }] }
+      : { ok: true });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'OpenRouter' }));
+    expect(await screen.findByDisplayValue('deepseek/deepseek-v4-flash')).toBeDefined();
+    expect(post).toHaveBeenCalledWith(
+      '/api/admin/test/ollama',
+      expect.objectContaining({ provider: 'openrouter', url: 'https://openrouter.ai/api/v1' }),
+    );
+    expect(screen.getByText('OpenRouter-URL (optional)')).toBeDefined();
+    expect(screen.getByRole('link', { name: /OpenRouter/ }).getAttribute('href')).toBe('https://openrouter.ai/settings/keys');
+
+    fireEvent.change(screen.getByPlaceholderText('sk-or-…'), { target: { value: 'sk-or-typed' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Testen' })[0]!);
+    expect(post).toHaveBeenLastCalledWith(
+      '/api/admin/test/ollama',
+      expect.objectContaining({ provider: 'openrouter', api_key: 'sk-or-typed' }),
+    );
+  });
+
+  it('shows localized error message when the OpenRouter API key is missing', async () => {
+    post.mockImplementation(async (path: string) => path === '/api/admin/test/ollama'
+      ? { ok: false, error: 'openrouter_api_key_missing' }
+      : { ok: true });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'OpenRouter' }));
+    expect(await screen.findByText('Ein OpenRouter-API-Schlüssel ist erforderlich. Gib deinen Schlüssel ein oder speichere ihn zuerst.')).toBeDefined();
+  });
+
+  it('warns before "Test ALL models" on OpenRouter too', async () => {
+    post.mockImplementation(async (path: string) => path === '/api/admin/test/ollama'
+      ? { ok: true, models: [{ name: 'deepseek/deepseek-v4-flash' }] }
+      : { ok: true, results: [] });
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'OpenRouter' }));
+    await screen.findByDisplayValue('deepseek/deepseek-v4-flash');
+    fireEvent.click(screen.getByRole('button', { name: 'ALLE Modelle testen' }));
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('OpenRouter'));
+    expect(post).not.toHaveBeenCalledWith('/api/admin/test/ollama-models', expect.anything());
+    confirmSpy.mockRestore();
+  });
+
   it('renders reasoning effort selector with none by default and detailed explanation', async () => {
     renderPage();
     const tab = await screen.findByRole('button', { name: 'Google Gemini' });
