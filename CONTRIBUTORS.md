@@ -15,3 +15,4 @@
  - [einkaktus64](https://github.com/einkaktus64) — pushed for Raspberry Pi / arm64 images, which led to documenting them (#101)
  - [gregoriopompei](https://github.com/gregoriopompei) — single sign-on with OpenID Connect (#72)
  - [jay23606](https://github.com/jay23606) — vs Friend colour label (#102)
+ - [dloyd09](https://github.com/dloyd09) — found and diagnosed the vs Friend lobby refetch loop (#109)

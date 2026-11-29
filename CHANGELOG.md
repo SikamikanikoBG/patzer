@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.21.1] — 2026-11-29
+
 *Merged contributions in this release — thank you, [@dloyd09](https://github.com/dloyd09) (bug report).*
 
 ### Fixed: the vs Friend tab no longer refetches the lobby in a loop (#109)
