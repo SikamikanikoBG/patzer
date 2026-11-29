@@ -115,7 +115,6 @@ describe('GET /api/analyze/status', () => {
       body: JSON.stringify({ game_id: gameId, depth: 12 }),
     });
 
-    // Initial position pre-eval (before ply loop starts)
     const initialEval = await nextPendingEval();
     const atStart = await getStatus(user1Cookie, `?game_id=${gameId}`);
     expect(atStart.status).toBe(200);
@@ -133,14 +132,13 @@ describe('GET /api/analyze/status', () => {
 
     initialEval.resolve(makeEval(initialEval.fen));
 
-    // Step through each of the 4 plies and assert monotonic progress
     for (let ply = 1; ply <= 4; ply++) {
       const plyEval = await nextPendingEval();
       plyEval.resolve(makeEval(plyEval.fen));
       await new Promise((r) => setTimeout(r, 0));
 
+      const mid = await getStatus(user1Cookie, `?game_id=${gameId}`);
       if (ply < 4) {
-        const mid = await getStatus(user1Cookie, `?game_id=${gameId}`);
         expect(mid.json).toEqual({
           analyzing: true,
           game_id: gameId,
@@ -148,6 +146,8 @@ describe('GET /api/analyze/status', () => {
           total: 4,
           percent: Math.round((ply / 4) * 100),
         });
+      } else {
+        expect(mid.json).toEqual({ analyzing: false });
       }
     }
 

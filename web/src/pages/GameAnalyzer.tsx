@@ -209,6 +209,7 @@ export default function GameAnalyzer() {
     try {
       const r = await api.post<{ analysis: AnalysisResult; cached: boolean }>('/api/analyze', { game_id: gameId, depth, force });
       setAnalysis(r.analysis);
+      setAnalyzeProgress(null);
       await refetch();
     } finally {
       setAnalyzing(false);
@@ -221,20 +222,25 @@ export default function GameAnalyzer() {
       return;
     }
     let cancelled = false;
+    let timerId = 0;
     const poll = () => {
       api.get<AnalysisStatusResponse>(`/api/analyze/status?game_id=${gameId}`)
         .then((r) => {
-          if (!cancelled && r.analyzing && r.total > 0) {
+          if (cancelled) return;
+          if (r.analyzing && r.total > 0) {
             setAnalyzeProgress({ done: r.done, total: r.total, percent: r.percent });
+          } else if (!r.analyzing) {
+            setAnalyzeProgress(null);
+            window.clearInterval(timerId);
           }
         })
         .catch(() => { /* ignore transient poll errors */ });
     };
     poll();
-    const id = window.setInterval(poll, 500);
+    timerId = window.setInterval(poll, 500);
     return () => {
       cancelled = true;
-      window.clearInterval(id);
+      window.clearInterval(timerId);
     };
   }, [analyzing, gameId]);
 

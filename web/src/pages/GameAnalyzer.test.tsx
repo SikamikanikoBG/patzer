@@ -92,6 +92,7 @@ describe('GameAnalyzer → live analysis progress', () => {
       { analyzing: true, game_id: 1, done: 2, total: 4, percent: 50 },
       { analyzing: true, game_id: 1, done: 3, total: 4, percent: 75 },
     ];
+    let resolveStatus!: (value: unknown) => void;
     let statusIdx = 0;
 
     get.mockImplementation(async (path: string) => {
@@ -111,6 +112,10 @@ describe('GameAnalyzer → live analysis progress', () => {
       if (path === '/api/games/1/review') return { review: null };
       if (path === '/api/coach/status') return { configured: false };
       if (path === '/api/analyze/status?game_id=1') {
+        if (statusIdx === 0) {
+          statusIdx++;
+          return new Promise((resolve) => { resolveStatus = resolve; });
+        }
         const reply = statusReplies[Math.min(statusIdx, statusReplies.length - 1)];
         statusIdx++;
         return reply;
@@ -123,7 +128,7 @@ describe('GameAnalyzer → live analysis progress', () => {
       return {};
     });
 
-    renderAnalyzer();
+    const view = renderAnalyzer();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
@@ -131,8 +136,11 @@ describe('GameAnalyzer → live analysis progress', () => {
     const runBtn = screen.getByRole('button', { name: /run engine analysis/i });
     fireEvent.click(runBtn);
 
-    // Flush the immediate status poll
+    expect(screen.getByRole('button', { name: /Analyzing… \(…%\)/ })).toBeDefined();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+
     await act(async () => {
+      resolveStatus(statusReplies[0]);
       await vi.advanceTimersByTimeAsync(0);
     });
 
@@ -141,7 +149,6 @@ describe('GameAnalyzer → live analysis progress', () => {
     expect(bar50.getAttribute('aria-valuenow')).toBe('50');
     expect(screen.getByText(/2 \/ 4/)).toBeDefined();
 
-    // Advance one polling interval (500ms) -> 75%
     await act(async () => {
       await vi.advanceTimersByTimeAsync(500);
     });
@@ -150,7 +157,6 @@ describe('GameAnalyzer → live analysis progress', () => {
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('75');
     expect(screen.getByText(/3 \/ 4/)).toBeDefined();
 
-    // Resolve analysis -> progressbar disappears and polling stops
     const callsAtFinish = get.mock.calls.filter(([p]) => String(p).startsWith('/api/analyze/status')).length;
     await act(async () => {
       resolveAnalyze({
@@ -180,5 +186,44 @@ describe('GameAnalyzer → live analysis progress', () => {
     });
     const callsAfter = get.mock.calls.filter(([p]) => String(p).startsWith('/api/analyze/status')).length;
     expect(callsAfter).toBe(callsAtFinish);
+
+    view.unmount();
+  });
+
+  it('stops polling when unmounted mid-analysis', async () => {
+    const neverResolves = new Promise(() => {});
+    get.mockImplementation(async (path: string) => {
+      if (path === '/api/games/1') {
+        return {
+          game: { id: 1, pgn: '1. e4 e5', white: 'Dad', black: 'Opponent', result: '1-0', user_color: 'white' },
+          analysis: null,
+        };
+      }
+      if (path === '/api/games/1/review') return { review: null };
+      if (path === '/api/coach/status') return { configured: false };
+      if (path === '/api/analyze/status?game_id=1') {
+        return { analyzing: true, game_id: 1, done: 1, total: 2, percent: 50 };
+      }
+      return {};
+    });
+    post.mockImplementation(async (path: string) => (path === '/api/analyze' ? neverResolves : {}));
+
+    const view = renderAnalyzer();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    fireEvent.click(screen.getByRole('button', { name: /run engine analysis/i }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    const callsBeforeUnmount = get.mock.calls.filter(([p]) => String(p).startsWith('/api/analyze/status')).length;
+    view.unmount();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    const callsAfterUnmount = get.mock.calls.filter(([p]) => String(p).startsWith('/api/analyze/status')).length;
+    expect(callsAfterUnmount).toBe(callsBeforeUnmount);
   });
 });

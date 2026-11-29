@@ -28,7 +28,7 @@ const schema = z.object({
 // double-click on "Analyze" — or two browser tabs — spawns two concurrent
 // Stockfish processes against the same PGN, doubling CPU and racing inserts.
 const inflight = new Map<number, Promise<unknown>>();
-export interface AnalysisProgress {
+interface AnalysisProgress {
   game_id: number;
   done: number;
   total: number;
@@ -91,12 +91,12 @@ export function rowToAnalysis(row: AnalysisRow): AnalysisResult {
 
 router.get('/status', (c) => {
   const user = c.get('user');
-  const p = progressMap.get(user.id);
+  const progress = progressMap.get(user.id);
   const gameIdParam = c.req.query('game_id');
-  if (!p || (gameIdParam !== undefined && Number(gameIdParam) !== p.game_id)) {
+  if (!progress || (gameIdParam !== undefined && Number(gameIdParam) !== progress.game_id)) {
     return c.json({ analyzing: false });
   }
-  return c.json({ analyzing: true, ...p });
+  return c.json({ analyzing: true, ...progress });
 });
 
 router.post('/', async (c) => {
