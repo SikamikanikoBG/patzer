@@ -407,7 +407,7 @@
     "hintTimeRange": "Gib eine Zeit von {{min}} bis {{max}} Sekunden ein.",
     "hintTest": "Tipp testen",
     "hintTesting": "Tipp wird getestet…",
-    "hintTestHelp": "Testet die Einstellung an einer Beispielstellung, ohne sie zu speichern. Die Tiefensuche dauert höchstens {{max}} Sekunden. Tiefe 12 entspricht ungefähr sechs Zügen pro Seite. Eine größere Suchtiefe dauert meist länger und kann taktische Möglichkeiten oder Verteidigungszüge aufdecken, die den empfohlenen Zug ändern.",
+    "hintTestHelp": "Testet die Einstellung an einer Beispielstellung, ohne sie zu speichern. Die Tiefensuche dauert höchstens {{max}} Sekunden. Tiefe 12 entspricht ungefähr sechs Zügen pro Seite. Eine größere Suchtiefe dauert meist länger und kann taktische Möglichkeiten oder Verteidigungszüge aufdecken, die den empfohlenen Zug ändern. Für einen gründlicheren Tipp ist Tiefe 20 ein guter Richtwert. Eine noch tiefere Suche kann denselben Zug empfehlen.",
     "hintTestResult": "Tiefe {{depth}} in {{seconds}} s.",
     "hintTestLine": "Halbzüge in der vorgeschlagenen Variante · {{plies}}",
     "hintTestFailed": "Der Test wurde nicht abgeschlossen. Versuch es erneut.",

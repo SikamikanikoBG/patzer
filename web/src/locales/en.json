@@ -407,7 +407,7 @@
     "hintTimeRange": "Enter a time from {{min}} to {{max}} seconds.",
     "hintTest": "Test hint",
     "hintTesting": "Testing hint…",
-    "hintTestHelp": "Tests the current setting on a sample position without saving it. Depth searches run for up to {{max}} seconds. Depth 12 is roughly six moves per side. Higher depths usually take longer and can uncover tactics or defenses that change the suggested move.",
+    "hintTestHelp": "Tests the current setting on a sample position without saving it. Depth searches run for up to {{max}} seconds. Depth 12 is roughly six moves per side. Higher depths usually take longer and can uncover tactics or defenses that change the suggested move. Depth 20 is a reasonable stopping point for a more thorough hint. Beyond that, a deeper search may still suggest the same move.",
     "hintTestResult": "Depth {{depth}} in {{seconds}} s.",
     "hintTestLine": "Half-moves in the suggested line · {{plies}}",
     "hintTestFailed": "The test couldn’t finish. Try again.",

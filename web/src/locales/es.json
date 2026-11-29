@@ -357,7 +357,7 @@
     "hintTimeRange": "Introduce un tiempo de {{min}} a {{max}} segundos.",
     "hintTest": "Probar pista",
     "hintTesting": "Probando pista…",
-    "hintTestHelp": "Prueba el ajuste en una posición de ejemplo sin guardarlo. La búsqueda por profundidad dura hasta {{max}} segundos. Una profundidad de 12 equivale aproximadamente a seis jugadas por bando. Una búsqueda más profunda suele tardar más y puede descubrir tácticas o defensas que cambien la jugada sugerida.",
+    "hintTestHelp": "Prueba el ajuste en una posición de ejemplo sin guardarlo. La búsqueda por profundidad dura hasta {{max}} segundos. Una profundidad de 12 equivale aproximadamente a seis jugadas por bando. Una búsqueda más profunda suele tardar más y puede descubrir tácticas o defensas que cambien la jugada sugerida. La profundidad 20 es un buen punto para detenerse si quieres una pista más detallada. Una búsqueda aún más profunda puede seguir sugiriendo la misma jugada.",
     "hintTestResult": "Profundidad {{depth}} en {{seconds}} s.",
     "hintTestLine": "Medias jugadas de la variante sugerida · {{plies}}",
     "hintTestFailed": "No se pudo terminar la prueba. Inténtalo de nuevo.",

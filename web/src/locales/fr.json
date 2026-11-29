@@ -407,7 +407,7 @@
     "hintTimeRange": "Saisissez un temps de {{min}} à {{max}} secondes.",
     "hintTest": "Tester un indice",
     "hintTesting": "Test en cours…",
-    "hintTestHelp": "Teste ce réglage sur une position d’exemple sans l’enregistrer. La recherche par profondeur dure jusqu’à {{max}} secondes. Une profondeur de 12 correspond à environ six coups par camp. Une recherche plus profonde prend généralement plus de temps et peut révéler des tactiques ou des défenses qui changent le coup proposé.",
+    "hintTestHelp": "Teste ce réglage sur une position d’exemple sans l’enregistrer. La recherche par profondeur dure jusqu’à {{max}} secondes. Une profondeur de 12 correspond à environ six coups par camp. Une recherche plus profonde prend généralement plus de temps et peut révéler des tactiques ou des défenses qui changent le coup proposé. Une profondeur de 20 est un bon repère pour obtenir un indice plus approfondi. Au-delà, la recherche peut proposer le même coup.",
     "hintTestResult": "Profondeur {{depth}} en {{seconds}} s.",
     "hintTestLine": "Demi-coups dans la variante proposée · {{plies}}",
     "hintTestFailed": "Le test n’a pas abouti. Réessayez.",
