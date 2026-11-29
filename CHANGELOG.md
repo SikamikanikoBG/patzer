@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+*Merged contributions in this release — thank you, [@dloyd09](https://github.com/dloyd09) (bug report).*
+
+### Fixed: the vs Friend tab no longer refetches the lobby in a loop (#109)
+
+- **Opening Play → vs Friend fetched the player list and challenges over and over** until the browser ran out
+  of connections (`ERR_INSUFFICIENT_RESOURCES`) and the tab froze. Each response updated the lobby store, which
+  re-ran the fetch. It now loads once each time you open the tab. Thanks @dloyd09 for the report and the
+  diagnosis.
+
 ## [7.21.0] — 2026-11-27
 
 *Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99).*

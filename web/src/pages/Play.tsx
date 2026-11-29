@@ -11,7 +11,7 @@ import CapturedPieces from '../components/CapturedPieces';
 import PieceEmotionsOverlay from '../components/PieceEmotionsOverlay';
 import Spinner from '../components/Spinner';
 import { useAuth } from '../state/auth';
-import { useLobby } from '../state/lobby';
+import { useLobby, useLobbyRefresh } from '../state/lobby';
 import { fmtClock } from '../lib/utils';
 import { api } from '../api';
 import { ReconnectingSocket, type SocketLike } from '../lib/reconnectingSocket';
@@ -142,7 +142,6 @@ interface BlunderPreview { uci: string; classification: Classification; cp_loss:
 export default function Play() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const lobby = useLobby();
   const nav = useNavigate();
   const [params] = useSearchParams();
   const pvpGameId = Number(params.get('game') ?? 0) || null;
@@ -293,12 +292,7 @@ export default function Play() {
   }, [pvpGameId]);
 
   // Refresh users + challenges when entering friend tab
-  useEffect(() => {
-    if (setupTab === 'friend') {
-      void lobby.refreshUsers();
-      void lobby.refreshChallenges();
-    }
-  }, [setupTab, lobby]);
+  useLobbyRefresh(setupTab === 'friend');
 
   // Local clock tick during play.
   //

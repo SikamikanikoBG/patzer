@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { create } from 'zustand';
 import { api } from '../api';
 
@@ -111,3 +112,19 @@ export const useLobby = create<LobbyState>((set, get) => ({
     } catch { /* ignore */ }
   },
 }));
+
+/** Fetch the friend list and challenges each time `active` becomes true.
+ *
+ * Subscribes to the two actions only. Zustand actions are stable, while the
+ * whole-store object returned by `useLobby()` changes after every `set()`, and
+ * both refreshes call `set()`. Depending on the whole store made the effect re-run
+ * after each response and refetch forever (#109). */
+export function useLobbyRefresh(active: boolean) {
+  const refreshUsers = useLobby((s) => s.refreshUsers);
+  const refreshChallenges = useLobby((s) => s.refreshChallenges);
+  useEffect(() => {
+    if (!active) return;
+    void refreshUsers();
+    void refreshChallenges();
+  }, [active, refreshUsers, refreshChallenges]);
+}
