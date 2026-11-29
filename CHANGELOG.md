@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: Gemini thinking models no longer truncate JSON game reviews
+
+- **Scaled Gemini's hidden thinking token reserve by reasoning level** (`4096` for `low`, `8192` for `medium`, `16384` for `high`) so always-thinking models like Gemini 3/4 don't run out of `max_tokens` mid-JSON during game review summaries.
+- **Detected length-truncated JSON responses** (`finish_reason: "length"` / `done_reason: "length"`) and widened `numPredict` on retry instead of re-sending the prompt into the same token ceiling.
+
 ## [7.21.1] — 2026-11-29
 
 *Merged contributions in this release — thank you, [@dloyd09](https://github.com/dloyd09) (bug report).*
