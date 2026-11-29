@@ -30,6 +30,8 @@ export const AVATARS = [
   { emoji: '🌟', key: 'glowingStar' },
 ] as const;
 
+type AvatarKey = (typeof AVATARS)[number]['key'];
+
 export default function Settings() {
   const { t, i18n } = useTranslation();
   const { user, refresh } = useAuth();
@@ -37,7 +39,7 @@ export default function Settings() {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [hoveredAvatar, setHoveredAvatar] = useState<string | null>(null);
+  const [hoveredAvatarKey, setHoveredAvatarKey] = useState<AvatarKey | null>(null);
 
   useEffect(() => { if (user) setForm({ ...user.profile }); }, [user]);
   useEffect(() => onVoicesReady(() => setVoices(getVoices())), []);
@@ -102,7 +104,8 @@ export default function Settings() {
 
   const selectedAvatar = AVATARS.find((a) => a.emoji === form.avatar_emoji);
   const selectedAvatarLabel = selectedAvatar ? t(`settings.avatars.${selectedAvatar.key}`) : undefined;
-  const activeAvatarLabel = hoveredAvatar ?? selectedAvatarLabel;
+  const hoveredAvatarLabel = hoveredAvatarKey ? t(`settings.avatars.${hoveredAvatarKey}`) : undefined;
+  const activeAvatarLabel = hoveredAvatarLabel ?? selectedAvatarLabel;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-24">
@@ -158,10 +161,10 @@ export default function Settings() {
                     type="button"
                     aria-label={label}
                     onClick={() => set('avatar_emoji', emoji)}
-                    onMouseEnter={() => setHoveredAvatar(label)}
-                    onMouseLeave={() => setHoveredAvatar(null)}
-                    onFocus={() => setHoveredAvatar(label)}
-                    onBlur={() => setHoveredAvatar(null)}
+                    onMouseEnter={() => setHoveredAvatarKey(key)}
+                    onMouseLeave={() => setHoveredAvatarKey(null)}
+                    onFocus={() => setHoveredAvatarKey(key)}
+                    onBlur={() => setHoveredAvatarKey(null)}
                     className={`group relative flex h-10 w-10 items-center justify-center rounded-lg text-xl transition-colors
                       ${form.avatar_emoji === emoji ? 'bg-ink-900 text-cream ring-2 ring-accent-500/30 dark:bg-cream dark:text-ink-900' : 'hover:bg-ink-100 dark:hover:bg-ink-800'}`}
                   >
