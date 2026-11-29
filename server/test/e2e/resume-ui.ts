@@ -212,7 +212,14 @@ for (let i = 0; i < ROUNDS; i++) {
   await page.waitForTimeout(2000);
   await move(page, 'e2', 'e4', 'white');
   await page.waitForTimeout(1500);
+  // Resign takes two taps: the first only arms the button.
   await page.getByRole('button', { name: /^resign$/i }).first().click();
+  const confirmResign = page.getByRole('button', { name: /confirm resign/i }).first();
+  await confirmResign.waitFor({ state: 'visible', timeout: 2000 });
+  if (await page.getByRole('button', { name: /review this game/i }).first().isVisible()) {
+    throw new Error('one tap on Resign ended the game');
+  }
+  await confirmResign.click();
   const review = page.getByRole('button', { name: /review this game/i }).first();
   const shown = await review.waitFor({ state: 'visible', timeout: 6000 }).then(() => true).catch(() => false);
   const spinning = await page.getByText(/saving game/i).first().isVisible().catch(() => false);

@@ -113,6 +113,7 @@
     },
     "start": "Commencer la partie",
     "resign": "Abandonner",
+    "resignConfirm": "Confirmer l’abandon ?",
     "hint": "Indice",
     "yourTurn": "À votre tour",
     "thinking": "Réflexion…",

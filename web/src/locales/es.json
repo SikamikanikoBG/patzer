@@ -107,6 +107,7 @@
     },
     "start": "Iniciar partida",
     "resign": "Rendirse",
+    "resignConfirm": "¿Seguro que te rindes?",
     "hint": "Pista",
     "yourTurn": "Tu turno",
     "thinking": "Pensando…",
