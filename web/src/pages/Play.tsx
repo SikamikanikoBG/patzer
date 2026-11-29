@@ -1199,9 +1199,18 @@ export default function Play() {
               <>
                 <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.flip', { defaultValue: 'Flip board' })}><FlipVertical2 className="h-5 w-5" /></button>
                 {phase === 'playing' && (
-                  <button onClick={handleResignClick} className={`btn-danger h-11 shrink-0 ${resignArmed ? 'px-3 text-sm' : 'w-11 p-0'}`} title={resignLabel} aria-label={resignLabel} aria-live="polite">
-                    <Flag className="h-5 w-5" />{resignArmed && <span className="whitespace-nowrap">{t('play.resignConfirm')}</span>}
-                  </button>
+                  <div className="relative shrink-0">
+                    {/* The flag keeps its size when armed, so nothing slides under the finger;
+                        the confirm prompt floats above it instead. */}
+                    {resignArmed && (
+                      <span role="status" className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-lg bg-bad px-2.5 py-1.5 text-xs font-semibold text-white shadow-lg">
+                        {t('play.resignConfirm')}
+                      </span>
+                    )}
+                    <button onClick={handleResignClick} className={`btn-danger h-11 w-11 p-0 ${resignArmed ? 'ring-2 ring-bad ring-offset-2 ring-offset-white dark:ring-offset-ink-900' : ''}`} title={resignLabel} aria-label={resignLabel}>
+                      <Flag className="h-5 w-5" />
+                    </button>
+                  </div>
                 )}
               </>
             )}

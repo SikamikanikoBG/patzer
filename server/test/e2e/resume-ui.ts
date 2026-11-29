@@ -231,6 +231,26 @@ for (let i = 0; i < ROUNDS; i++) {
 }
 ok(reachable === ROUNDS, `every finished game offers its review, never "Saving game…" forever (${reachable}/${ROUNDS})`);
 
+// Arming Resign on a phone must not move the flag: a late second tap would land on whatever slid into its place.
+const phone = await browser.newContext({ viewport: { width: 390, height: 640 }, isMobile: true });
+try {
+  const live = await login(phone, 'alice', 'alice-password-1');
+  await live.goto(`${BASE}/play`);
+  await live.waitForTimeout(1200);
+  await live.getByRole('button', { name: /start|play/i }).last().click();
+  const flag = live.getByRole('button', { name: 'Resign', exact: true });
+  await flag.waitFor();
+  const before = await flag.boundingBox();
+  await flag.click();
+  const armed = live.getByRole('button', { name: 'Confirm resign?', exact: true });
+  await armed.waitFor();
+  const after = await armed.boundingBox();
+  ok(before !== null && after !== null && before.x === after.x && before.width === after.width, 'arming Resign on a phone keeps the flag in place');
+  ok(await live.getByRole('status').filter({ hasText: 'Confirm resign?' }).isVisible(), 'and shows the confirm prompt above it');
+} finally {
+  await phone.close();
+}
+
 await browser.close();
 console.log(fails === 0 ? '\nAll resume-UI checks passed.' : `\n${fails} check(s) FAILED.`);
 process.exit(fails === 0 ? 0 : 1);
