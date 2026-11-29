@@ -6,6 +6,7 @@ import { resolveTimeControl } from '../chess/timeClass.js';
 import { applyTakeback } from '../chess/takeback.js';
 import { persistLiveBotGame, clearLiveBotGame, loadLiveBotGame } from '../chess/liveBotGames.js';
 import { lookupUser, SESSION_COOKIE_NAME } from '../auth/sessions.js';
+import { wsOriginAllowed } from '../auth/wsOrigin.js';
 import { StockfishEngine } from '../chess/stockfish.js';
 import { hintBudget, searchHint, startAnalysisEngine, stopHintSearch } from '../chess/hintSearch.js';
 import { db } from '../db.js';
@@ -256,6 +257,11 @@ export function attachPlayWebSocket(server: Server) {
 
   server.on('upgrade', (req, socket, head) => {
     if (!req.url?.startsWith('/ws/play')) return;
+    if (!wsOriginAllowed(req)) {
+      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+      socket.destroy();
+      return;
+    }
     const cookies = parseCookies(req.headers.cookie);
     const user = lookupUser(cookies[SESSION_COOKIE_NAME]);
     if (!user) {

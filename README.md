@@ -156,7 +156,7 @@ To use a different host port, run with `-p 9000:8800` (or set `HOST_PORT=9000` i
 
 If you're terminating TLS at a reverse proxy, set `COOKIE_SECURE=true` in the container's environment so session cookies aren't shipped over plaintext HTTP.
 
-Running Patzer for yourself alone, on a box only your home network or VPN can reach? `AUTH_MODE=none` turns sign-in off: after the setup wizard, every visitor is the admin it created, with no login screen. Anyone who can reach the server gets full admin rights, so never expose it to the Internet in this mode. It is ignored when SSO is configured.
+Running Patzer for yourself alone, on a box only your home network or VPN can reach? `AUTH_MODE=none` turns sign-in off: after the setup wizard, every visitor is the admin it created, with no login screen. Anyone who can reach the server gets full admin rights, so never expose it to the Internet in this mode. WebSockets then only accept this server's own origin (its Host or `PUBLIC_BASE_URL`), so another website can't drive your session. It is ignored when SSO is configured.
 
 To sign in through Authentik, Keycloak or another OpenID Connect provider instead of (or next to) Patzer passwords, see [Single sign-on](docs/OIDC.md). With `OIDC_ONLY=true` a fresh install skips the setup wizard below: the first SSO login creates the admin.
 
