@@ -48,6 +48,16 @@ interface EngineLine {
   multipv: number;
 }
 
+interface AnalysisProgress {
+  done: number;
+  total: number;
+  percent: number;
+}
+
+type AnalysisStatusResponse =
+  | { analyzing: false }
+  | ({ analyzing: true; game_id: number } & AnalysisProgress);
+
 function fmtCp(cp: number | null | undefined): string {
   if (cp == null) return '0.00';
   if (cp >= 9000) return '#';
@@ -71,6 +81,7 @@ export default function GameAnalyzer() {
   });
 
   const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeProgress, setAnalyzeProgress] = useState<AnalysisProgress | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [coachConfigured, setCoachConfigured] = useState(false);
   const [requestedDepth, setRequestedDepth] = useState(16);
@@ -204,6 +215,29 @@ export default function GameAnalyzer() {
     }
   }
 
+  useEffect(() => {
+    if (!analyzing || !gameId) {
+      setAnalyzeProgress(null);
+      return;
+    }
+    let cancelled = false;
+    const poll = () => {
+      api.get<AnalysisStatusResponse>(`/api/analyze/status?game_id=${gameId}`)
+        .then((r) => {
+          if (!cancelled && r.analyzing && r.total > 0) {
+            setAnalyzeProgress({ done: r.done, total: r.total, percent: r.percent });
+          }
+        })
+        .catch(() => { /* ignore transient poll errors */ });
+    };
+    poll();
+    const id = window.setInterval(poll, 500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [analyzing, gameId]);
+
   // Top engine lines panel (multiPV) — fetched on demand, debounced when enabled.
   // These hooks live BEFORE the loading early-return below so hook order stays
   // stable across the loading → loaded transition (React error #310).
@@ -308,6 +342,9 @@ export default function GameAnalyzer() {
 
   const eco = analysis?.opening_eco ?? data.game.eco ?? null;
   const openingName = analysis?.opening_name ?? data.game.opening_name ?? null;
+  const analyzingLabel = t('review.analyzing', {
+    progress: analyzeProgress ? String(analyzeProgress.percent) : '…',
+  });
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -399,12 +436,15 @@ export default function GameAnalyzer() {
             flex would force the page to grow. */}
         <div className="min-w-0 space-y-3 lg:w-[380px] lg:flex-initial lg:max-w-md lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           {!analysis && (
-            <button onClick={() => analyze(requestedDepth, false)} disabled={analyzing} className="btn-primary w-full">
-              <Sparkles className="h-4 w-4" />
-              {analyzing
-                ? t('review.analyzing', { progress: '…' })
-                : t('review.runEngine', { defaultValue: 'Run engine analysis' })}
-            </button>
+            <div className="space-y-2">
+              <button onClick={() => analyze(requestedDepth, false)} disabled={analyzing} className="btn-primary w-full">
+                <Sparkles className="h-4 w-4" />
+                {analyzing
+                  ? analyzingLabel
+                  : t('review.runEngine', { defaultValue: 'Run engine analysis' })}
+              </button>
+              {analyzing && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} />}
+            </div>
           )}
 
           {analysis && (
@@ -463,8 +503,9 @@ export default function GameAnalyzer() {
                     className="btn-primary mt-3 w-full text-sm"
                   >
                     <Sparkles className="h-4 w-4" />
-                    {analyzing ? t('review.analyzing', { progress: '…' }) : `${t('review.reanalyze')} (depth ${requestedDepth})`}
+                    {analyzing ? analyzingLabel : `${t('review.reanalyze')} (depth ${requestedDepth})`}
                   </button>
+                  {analyzing && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} className="mt-2" />}
                 </div>
               )}
 
@@ -806,6 +847,28 @@ function LinesPanel({ enabled, onToggle, lines, loading, error, playedUci, onAdv
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function AnalysisProgressBar({ progress, className = '' }: { progress: AnalysisProgress; className?: string }) {
+  return (
+    <div className={`space-y-1 ${className}`}>
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress.percent}
+        className="h-2 w-full overflow-hidden rounded-full bg-chesscom-200 dark:bg-chesscom-700"
+      >
+        <div
+          className="h-full rounded-full bg-accent-500 transition-[width] duration-300"
+          style={{ width: `${progress.percent}%` }}
+        />
+      </div>
+      <div className="text-right font-mono text-[11px] tabular-nums text-chesscom-500">
+        {progress.done} / {progress.total}
+      </div>
     </div>
   );
 }
