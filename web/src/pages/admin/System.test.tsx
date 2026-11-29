@@ -181,3 +181,20 @@ describe('Admin → System → model', () => {
     expect(select.value).toBe('low');
   });
 });
+
+describe('Admin → System → sign-in turned off', () => {
+  it('warns at the top of the page when the server runs with AUTH_MODE=none', async () => {
+    get.mockImplementation(async (path: string) => path === '/api/admin/system'
+      ? { llm_provider: 'ollama', ollama_url: '', ollama_model: '', auth_disabled: true }
+      : {});
+    renderPage();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('AUTH_MODE=none');
+  });
+
+  it('shows no warning with normal sign-in', async () => {
+    renderPage();
+    await screen.findByText('Systemweite Einstellungen. Sie gelten für alle.');
+    expect(screen.queryByText(/AUTH_MODE=none/)).toBeNull();
+  });
+});

@@ -457,6 +457,7 @@
     "deleteConfirm": "Benutzer {{name}} löschen? Das kann nicht rückgängig gemacht werden.",
     "audience": "Erklär-Niveau",
     "system_intro": "Systemweite Einstellungen. Sie gelten für alle.",
+    "authDisabledWarning": "Die Anmeldung ist ausgeschaltet (AUTH_MODE=none): Wer diesen Server erreicht, ist als du – der Admin – angemeldet. Betreibe ihn nur in einem vertrauenswürdigen Netz oder hinter einem VPN.",
     "ollamaConfig": "Ollama (KI-Coach)",
     "ollamaUrl": "Ollama-URL",
     "ollamaModel": "Standard-Modell",

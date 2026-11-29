@@ -234,6 +234,7 @@ describe('auth routes with OIDC_ONLY', () => {
       oidc_enabled: true,
       oidc_only: true,
       oidc_button_text: 'Sign in with Authentik',
+      auth_disabled: false,
     });
   });
 
