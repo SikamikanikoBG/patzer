@@ -5,8 +5,9 @@ import { updateCheckEnabled, setUpdateCheckEnabled } from '../updates.js';
 import { requireAdmin } from '../auth/middleware.js';
 import { hashPassword } from '../auth/passwords.js';
 import { connectionHint } from '../coach/connectionHint.js';
-import { testConnection, testModel, llmUrl, llmStats, llmProvider, deepseekApiKey, geminiApiKey, geminiReasoningEffort, type LlmProvider } from '../coach/llm.js';
+import { testConnection, testModel, llmUrl, llmStats, llmProvider, llmModel, deepseekApiKey, geminiApiKey, geminiReasoningEffort, type LlmProvider } from '../coach/llm.js';
 import { StockfishEngine } from '../chess/stockfish.js';
+import { DEFAULT_PRICES, priceFor, priceOverrides, setPriceOverrides, usageSummary } from '../coach/usage.js';
 import { isMailerConfigured, sendMail, verifyConnection, welcomeTemplate } from '../email/mailer.js';
 import {
   signupMode,
@@ -216,6 +217,35 @@ router.post('/invites/:id/revoke', (c) => {
 router.delete('/invites/:id', (c) => {
   if (!deleteInvite(Number(c.req.param('id')))) return c.json({ error: 'not_found' }, 404);
   return c.json({ ok: true });
+});
+
+// ---- LLM usage & cost ----
+
+// What the coach has cost, from the token counts each provider reported. The
+// prices list the built-in defaults, any admin overrides, and the price in
+// force today for the model the coach is set to use.
+router.get('/llm-usage', (c) => {
+  const provider = llmProvider();
+  const model = llmModel();
+  return c.json({
+    summary: usageSummary(),
+    prices: { defaults: DEFAULT_PRICES, overrides: priceOverrides() },
+    current: { provider, model, price: model ? priceFor(provider, model) : null },
+  });
+});
+
+const priceSchema = z.object({
+  prices: z.record(
+    z.string().trim().min(1).max(120),
+    z.object({ in: z.number().min(0).max(1000), out: z.number().min(0).max(1000) }),
+  ),
+});
+
+router.post('/llm-prices', async (c) => {
+  const parsed = priceSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: 'invalid_input', details: parsed.error.flatten() }, 400);
+  setPriceOverrides(parsed.data.prices);
+  return c.json({ ok: true, overrides: priceOverrides() });
 });
 
 // ---- System settings ----

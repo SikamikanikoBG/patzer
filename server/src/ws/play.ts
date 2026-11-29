@@ -504,7 +504,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
                   classification: result.classification,
                   cp_loss: result.cp_loss,
                   user_perspective: true,
-                }, user.id, user.profile.language, user.profile.audience, { numPredict: 200, temperature: 0.2 });
+                }, user.id, user.profile.language, user.profile.audience, { numPredict: 200, temperature: 0.2, purpose: 'coach_auto' });
                 send(ws, 'coach_chunk', { ply: userPly, text: answer.text });
                 send(ws, 'coach_done', { ply: userPly, text: answer.text, actions: answer.actions });
               } catch (err) {
