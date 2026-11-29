@@ -86,7 +86,7 @@ export default function LlmUsage() {
     ...Object.keys(data.prices.defaults),
     ...Object.keys(draft),
     ...(data.current.model ? [data.current.model] : []),
-    ...data.summary.by_model.filter((m) => m.provider === 'gemini' || m.provider === 'deepseek').map((m) => m.model),
+    ...data.summary.by_model.filter((m) => m.provider === 'gemini' || m.provider === 'deepseek' || m.provider === 'openrouter').map((m) => m.model),
   ])].sort() : [];
 
   const purposeLabel = (p: string) => (PURPOSES.includes(p) ? t(`admin.usage.purpose.${p}`) : p);

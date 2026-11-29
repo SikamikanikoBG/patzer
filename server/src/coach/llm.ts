@@ -132,18 +132,21 @@ async function geminiReasoningRetry(
 // reasoning counts against `max_tokens` there too, so the coach's 220-token
 // answer would come back empty — the vLLM / Gemini failure above. OpenRouter's
 // unified `reasoning: { effort: "none" }` turns it off. A model whose reasoning
-// is mandatory rejects that with HTTP 400; we then resend without the field and
+// is mandatory rejects that with HTTP 400; we then resend at the lowest effort,
 // with room for the reasoning, and remember the model so later calls don't pay
-// for the round-trip.
+// for the round-trip. Dropping the field instead would leave the model on its
+// own default, which for some (Muse Ember) is the maximum.
+const OPENROUTER_LOWEST_EFFORT = 'minimal';
 const OPENROUTER_REASONING_RESERVE = 1024;
-const openRouterNoReasoningParam = new Set<string>();
+const openRouterMandatoryReasoning = new Set<string>();
 
 function applyOpenRouterReasoning(body: Record<string, unknown>, model: string): void {
-  if (openRouterNoReasoningParam.has(model)) {
-    if (typeof body.max_tokens === 'number') body.max_tokens += OPENROUTER_REASONING_RESERVE;
+  if (!openRouterMandatoryReasoning.has(model)) {
+    body.reasoning = { effort: 'none' };
     return;
   }
-  body.reasoning = { effort: 'none' };
+  body.reasoning = { effort: OPENROUTER_LOWEST_EFFORT };
+  if (typeof body.max_tokens === 'number') body.max_tokens += OPENROUTER_REASONING_RESERVE;
 }
 
 async function openRouterReasoningRetry(
@@ -151,15 +154,15 @@ async function openRouterReasoningRetry(
   body: Record<string, unknown>,
   send: (b: Record<string, unknown>) => Promise<Response>,
 ): Promise<{ res: Response; detail: string | null }> {
-  if (res.ok || res.status !== 400 || !('reasoning' in body)) return { res, detail: null };
+  const effort = (body.reasoning as { effort?: unknown } | undefined)?.effort;
+  if (res.ok || res.status !== 400 || effort !== 'none') return { res, detail: null };
   const detail = await readApiError(res);
   if (!detail || !REASONING_REJECTED.test(detail)) return { res, detail };
-  const retryBody = { ...body };
-  delete retryBody.reasoning;
+  const retryBody: Record<string, unknown> = { ...body, reasoning: { effort: OPENROUTER_LOWEST_EFFORT } };
   if (typeof retryBody.max_tokens === 'number') retryBody.max_tokens += OPENROUTER_REASONING_RESERVE;
   const retry = await send(retryBody);
   if (retry.ok) {
-    if (typeof body.model === 'string') openRouterNoReasoningParam.add(body.model);
+    if (typeof body.model === 'string') openRouterMandatoryReasoning.add(body.model);
     return { res: retry, detail: null };
   }
   return { res: retry, detail: (await readApiError(retry)) ?? detail };
@@ -457,7 +460,7 @@ interface ChatOpts extends UsageTag {
 // Asked of the paid providers only: vLLM and LM Studio cost nothing, and an
 // older build of either may reject a field it doesn't know.
 function wantStreamUsage(body: Record<string, unknown>, provider: LlmProvider): void {
-  if (provider === 'gemini' || provider === 'deepseek') body.stream_options = { include_usage: true };
+  if (provider === 'gemini' || provider === 'deepseek' || provider === 'openrouter') body.stream_options = { include_usage: true };
 }
 
 function record(provider: LlmProvider, model: string, tag: UsageTag, usage: LlmUsage | null): void {

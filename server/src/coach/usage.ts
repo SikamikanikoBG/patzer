@@ -18,6 +18,8 @@ export interface LlmUsage {
   inputTokens: number;
   /** Tokens billed as output: the answer plus any hidden thinking. */
   outputTokens: number;
+  /** USD the provider says it charged (OpenRouter's `usage.cost`), when it says. */
+  costUsd?: number;
 }
 
 /** USD per million tokens. `from` (YYYY-MM-DD, inclusive) dates a price change. */
@@ -34,6 +36,11 @@ export const DEFAULT_PRICES: Record<string, Price[]> = {
   'gemini-3.5-flash-lite': [{ in: 0.3, out: 2.5 }],
   'gemini-4-carbon': [{ in: 2, out: 10 }, { from: '2026-12-01', in: 4, out: 20 }],
   'gemini-4-neon': [{ in: 3, out: 15 }],
+  // OpenRouter ids (https://openrouter.ai/api/v1/models, checked 2026-11-29).
+  // OpenRouter reports what each call cost, which wins over these; they cover
+  // a reply that leaves the cost out.
+  'openai/gpt-6.2-sol': [{ in: 2, out: 10 }],
+  'meta/muse-ember': [{ in: 0.1, out: 0.5 }],
 };
 
 // Ollama, vLLM and LM Studio run on hardware the operator already owns.
@@ -112,7 +119,8 @@ export function costUsd(price: Price | null, usage: LlmUsage): number | null {
  * thinking only as the gap between `total_tokens` and prompt + completion, and
  * bills it as output, so billed output is `total - prompt` whenever the total
  * is present. DeepSeek, vLLM and LM Studio report total = prompt + completion,
- * where the same formula gives plain completion tokens.
+ * where the same formula gives plain completion tokens. OpenRouter counts
+ * reasoning inside completion_tokens and adds the billed `cost` in USD.
  */
 export function usageFromOpenAi(u: unknown): LlmUsage | null {
   if (!u || typeof u !== 'object') return null;
@@ -121,7 +129,10 @@ export function usageFromOpenAi(u: unknown): LlmUsage | null {
   const completion = typeof c === 'number' ? c : 0;
   const output = typeof t === 'number' && t >= input ? t - input : completion;
   if (!input && !output) return null;
-  return { inputTokens: input, outputTokens: Math.max(output, completion) };
+  const usage: LlmUsage = { inputTokens: input, outputTokens: Math.max(output, completion) };
+  const cost = (u as Record<string, unknown>).cost;
+  if (typeof cost === 'number' && Number.isFinite(cost) && cost >= 0) usage.costUsd = cost;
+  return usage;
 }
 
 /** Tokens from Ollama's final `done` object. */
@@ -143,7 +154,7 @@ export interface RecordArgs {
 /** Store one call. Never throws: losing a usage row must not lose the answer. */
 export function recordUsage(a: RecordArgs): void {
   try {
-    const cost = costUsd(priceFor(a.provider, a.model), a.usage);
+    const cost = a.usage.costUsd ?? costUsd(priceFor(a.provider, a.model), a.usage);
     db.prepare(`INSERT INTO llm_usage (provider, model, purpose, user_id, input_tokens, output_tokens, cost_usd)
                 VALUES (?, ?, ?, ?, ?, ?, ?)`)
       .run(a.provider, bareModel(a.model), a.purpose ?? 'other', a.userId ?? null, a.usage.inputTokens, a.usage.outputTokens, cost);

@@ -805,10 +805,12 @@ describe('OpenRouter', () => {
     expect(posts[1]!.body).toMatchObject({ reasoning: { effort: 'none' }, max_tokens: 1500, response_format: { type: 'json_object' } });
   });
 
-  it('drops reasoning for a model that cannot turn it off, widens the budget, and remembers it', async () => {
+  it('asks for the lowest effort, not the model default, when reasoning cannot be turned off, and remembers it', async () => {
+    // Dropping the field would leave the model on its own default, which for
+    // some (Muse Ember) is the maximum: slow and costly for a one-line answer.
     useProvider('openrouter', root());
     setSetting('openrouter_model', 'acme/always-thinks');
-    openrouterChatReply = (body) => (body && 'reasoning' in body)
+    openrouterChatReply = (body) => ((body?.reasoning as { effort?: string } | undefined)?.effort === 'none')
       ? { status: 400, payload: { error: { message: 'Reasoning is mandatory for this endpoint and cannot be disabled.', code: 400 } } }
       : null;
     let text = '';
@@ -816,16 +818,14 @@ describe('OpenRouter', () => {
     expect(text).toBe('Develop your knight.');
     const posts = fakes.openrouter.seen.filter((r) => r.method === 'POST');
     expect(posts).toHaveLength(2);
-    expect(posts[1]!.body).not.toHaveProperty('reasoning');
-    expect(posts[1]!.body?.max_tokens).toBe(1244);
+    expect(posts[1]!.body).toMatchObject({ reasoning: { effort: 'minimal' }, max_tokens: 220 + 1024 });
 
     // A second call pays for one request, not two, and keeps the reserve.
     fakes.openrouter.seen.length = 0;
-    await llm.chatStream([{ role: 'user', content: 'hi' }], () => {});
+    expect(await llm.chatJson([{ role: 'user', content: 'review' }])).toEqual({ summary: 'ok' });
     const again = fakes.openrouter.seen.filter((r) => r.method === 'POST');
     expect(again).toHaveLength(1);
-    expect(again[0]!.body).not.toHaveProperty('reasoning');
-    expect(again[0]!.body?.max_tokens).toBe(1244);
+    expect(again[0]!.body).toMatchObject({ reasoning: { effort: 'minimal' }, max_tokens: 1500 + 1024 });
     setSetting('openrouter_model', MODEL.openrouter);
   });
 
@@ -1078,6 +1078,31 @@ describe('usage and cost', () => {
     expect(rows()).toEqual([{ provider: 'gemini', model: 'gemini-4-hydrogen', purpose: 'coach_auto', user_id: 1, input_tokens: 33, output_tokens: 19, cost_usd: expect.closeTo((33 * 1.5 + 19 * 7.5) / 1e6, 12) }]);
   });
 
+  it('asks OpenRouter for streamed usage, and prices GPT-6.2 Sol and Muse Ember', async () => {
+    useProvider('openrouter', `${fakes.openrouter.url}/api/v1`);
+    setSetting('openrouter_model', 'meta/muse-ember');
+    await llm.chatStream([{ role: 'user', content: 'hi' }], () => {}, { fallback: false, purpose: 'coach_explain', userId: 1 });
+    expect(fakes.openrouter.seen.find((s) => s.method === 'POST')?.body).toMatchObject({ stream_options: { include_usage: true } });
+    expect(rows()).toEqual([expect.objectContaining({ provider: 'openrouter', model: 'meta/muse-ember', input_tokens: 33, output_tokens: 19, cost_usd: expect.closeTo((33 * 0.1 + 19 * 0.5) / 1e6, 12) })]);
+    expect(usage.priceFor('openrouter', 'openai/gpt-6.2-sol')).toMatchObject({ in: 2, out: 10 });
+    expect(usage.priceFor('openrouter', 'meta/muse-ember')).toMatchObject({ in: 0.1, out: 0.5 });
+    setSetting('openrouter_model', MODEL.openrouter);
+  });
+
+  it('records the cost OpenRouter reports over any price table', async () => {
+    // OpenRouter bills hundreds of models; its usage.cost is what it charged.
+    useProvider('openrouter', `${fakes.openrouter.url}/api/v1`);
+    setSetting('openrouter_model', 'openai/gpt-6.2-sol');
+    setSetting('llm_prices', JSON.stringify({ 'openai/gpt-6.2-sol': { in: 50, out: 50 } }));
+    openrouterChatReply = () => ({ status: 200, payload: {
+      choices: [{ message: { content: '{"summary":"ok"}' } }],
+      usage: { prompt_tokens: 100, completion_tokens: 40, total_tokens: 140, cost: 0.0123 },
+    } });
+    expect(await llm.chatJson([{ role: 'user', content: 'review' }], { fallback: false, purpose: 'review' })).toEqual({ summary: 'ok' });
+    expect(rows()).toEqual([expect.objectContaining({ provider: 'openrouter', input_tokens: 100, output_tokens: 40, cost_usd: 0.0123 })]);
+    setSetting('openrouter_model', MODEL.openrouter);
+  });
+
   it('records JSON reviews and model tests too', async () => {
     useProvider('deepseek', fakes.deepseek.url);
     await llm.chatJson([{ role: 'user', content: 'review' }], { purpose: 'review', userId: 1 });
@@ -1138,6 +1163,8 @@ describe('usage and cost', () => {
     expect(usage.usageFromOpenAi({ prompt_tokens: 10, completion_tokens: 5, total_tokens: 3 })).toEqual({ inputTokens: 10, outputTokens: 5 });
     expect(usage.usageFromOpenAi(null)).toBeNull();
     expect(usage.usageFromOpenAi({})).toBeNull();
+    expect(usage.usageFromOpenAi({ prompt_tokens: 10, completion_tokens: 5, cost: 0.002 })).toEqual({ inputTokens: 10, outputTokens: 5, costUsd: 0.002 });
+    expect(usage.usageFromOpenAi({ prompt_tokens: 10, completion_tokens: 5, cost: 'free' })).toEqual({ inputTokens: 10, outputTokens: 5 });
   });
 
   it('serves the summary to admins, and an override prices new calls only', async () => {

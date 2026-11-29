@@ -19,8 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (the catalogue also lists image and audio generators).
 - **Reasoning is switched off** with OpenRouter's `reasoning: { effort: "none" }`: many of its models reason by
   default, and hidden reasoning counts against the coach's tight token budget, so answers came back empty. A
-  model whose reasoning is mandatory refuses that with HTTP 400; Patzer then resends without the field, with
-  room for the reasoning, and remembers the model — the same handling as Gemini.
+  model whose reasoning is mandatory (GPT-6.2 Sol, Muse Ember) refuses that with HTTP 400; Patzer then resends
+  at the lowest effort (`minimal`), with room for the reasoning, and remembers the model. Leaving the field out
+  would put the model on its own default, which for Muse Ember is the maximum: it spent the whole budget
+  reasoning and answered nothing.
+- **Usage and cost tracking covers OpenRouter.** Streamed calls ask for token counts, and the cost OpenRouter
+  reports for each call (`usage.cost`) is recorded as-is. Built-in prices for `openai/gpt-6.2-sol` and
+  `meta/muse-ember` cover a reply without it.
 - "Test ALL models" asks first on OpenRouter too, since it would bill one call per model across a catalogue of
   hundreds.
 
