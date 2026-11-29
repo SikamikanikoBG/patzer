@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   behind a VPN. The setup wizard still creates the admin; after that every request and WebSocket is that
   admin, with no login screen, and "Log out" is hidden. *Admin → System* shows a standing warning, and the
   server logs one at boot.
+- **No cross-site WebSocket hijacking.** In this mode the lobby and play WebSockets refuse a handshake whose
+  `Origin` is not this server (its Host or the public base URL), since no cookie protects them any more.
 - **Fails safe.** Only the exact value `none` (any case) opens it; any other value keeps sign-in on and logs
   why. It is ignored when single sign-on is configured.
 

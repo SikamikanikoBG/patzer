@@ -3,6 +3,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Hono } from 'hono';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import WebSocket from 'ws';
 
 // AUTH_MODE=none: a single-person install with sign-in turned off. The setup
 // wizard still creates the admin; after that every request, with or without a
@@ -76,5 +79,55 @@ describe('AUTH_MODE=none', () => {
 
   it('tells the web app, so it can hide "Log out"', async () => {
     expect(await (await auth.request('/config')).json()).toMatchObject({ auth_disabled: true });
+  });
+});
+
+// With no cookie needed, a WebSocket handshake from any website would be the
+// admin (cross-site WebSocket hijacking). Only this server's own Origin passes.
+describe('AUTH_MODE=none WebSocket handshakes', () => {
+  let server: Server;
+  let port: number;
+
+  beforeAll(async () => {
+    const { attachLobbyWebSocket } = await import('../src/ws/lobby.js');
+    const { attachPlayWebSocket } = await import('../src/ws/play.js');
+    server = createServer();
+    attachLobbyWebSocket(server);
+    attachPlayWebSocket(server);
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    port = (server.address() as AddressInfo).port;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((r) => server.close(() => r()));
+  });
+
+  // 'open', or the HTTP status the handshake was refused with.
+  function handshake(path: string, origin?: string): Promise<'open' | number> {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`, origin ? { origin } : {});
+      ws.on('open', () => { ws.terminate(); resolve('open'); });
+      ws.on('unexpected-response', (_req, res) => { resolve(res.statusCode ?? 0); ws.terminate(); });
+      ws.on('error', (err) => reject(err));
+    });
+  }
+
+  it.each(['/ws/lobby', '/ws/play'])('accepts %s from the page this server serves', async (path) => {
+    expect(await handshake(path, `http://127.0.0.1:${port}`)).toBe('open');
+  });
+
+  it.each(['/ws/lobby', '/ws/play'])('refuses %s from another website', async (path) => {
+    expect(await handshake(path, 'https://evil.example')).toBe(403);
+  });
+
+  it('refuses a look-alike host on another port, and a missing Origin', async () => {
+    expect(await handshake('/ws/lobby', `http://127.0.0.1:${port + 1}`)).toBe(403);
+    expect(await handshake('/ws/lobby')).toBe(403);
+  });
+
+  it('accepts the public base URL, where a reverse proxy makes Host differ', async () => {
+    expect(await handshake('/ws/lobby', 'https://chess.example.com')).toBe(403);
+    db.prepare(`INSERT INTO settings (key, value) VALUES ('public_base_url', 'https://chess.example.com')`).run();
+    expect(await handshake('/ws/lobby', 'https://chess.example.com')).toBe('open');
   });
 });

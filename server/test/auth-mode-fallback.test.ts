@@ -3,6 +3,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Hono } from 'hono';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import WebSocket from 'ws';
 
 // AUTH_MODE must fail safe: only the exact value "none" turns sign-in off, and
 // single sign-on wins over it. Without it nothing changes.
@@ -64,6 +67,23 @@ describe('without AUTH_MODE, sign-in works exactly as before', () => {
     const cookie = sessions.createSession(1);
     const res = await app.request('/user', { headers: { Cookie: `${sessions.SESSION_COOKIE_NAME}=${cookie}` } });
     expect(res.status).toBe(200);
+
+    // The AUTH_MODE=none Origin check stays out of the way: with sign-in on the
+    // SameSite=Lax cookie is the guard, as before.
+    const { attachLobbyWebSocket } = await import('../src/ws/lobby.js');
+    const server = createServer();
+    attachLobbyWebSocket(server);
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const port = (server.address() as AddressInfo).port;
+    const handshake = (headers: Record<string, string>) => new Promise<'open' | number>((resolve, reject) => {
+      const ws = new WebSocket(`ws://127.0.0.1:${port}/ws/lobby`, { origin: 'https://other.example', headers });
+      ws.on('open', () => { ws.terminate(); resolve('open'); });
+      ws.on('unexpected-response', (_req, r) => { resolve(r.statusCode ?? 0); ws.terminate(); });
+      ws.on('error', reject);
+    });
+    expect(await handshake({ Cookie: `${sessions.SESSION_COOKIE_NAME}=${cookie}` })).toBe('open');
+    expect(await handshake({})).toBe(401);
+    await new Promise<void>((r) => server.close(() => r()));
     db.close();
   });
 });
