@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { db, getSetting, setSetting } from '../db.js';
+import { config } from '../config.js';
 import { updateCheckEnabled, setUpdateCheckEnabled } from '../updates.js';
 import { requireAdmin } from '../auth/middleware.js';
 import { hashPassword } from '../auth/passwords.js';
@@ -250,6 +251,9 @@ router.get('/system', async (c) => {
     last_error: stats.lastError,
     p95_ms: stats.p95Ms,
     call_count: stats.count,
+
+    // AUTH_MODE=none: shown as a standing warning at the top of the page.
+    auth_disabled: config.authDisabled,
 
     // ---- Update check ----
     update_check_enabled: updateCheckEnabled(),

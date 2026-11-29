@@ -11,6 +11,7 @@ import GitHubStar from './GitHubStar';
 import { LogoMark, LogoLockup } from './Logo';
 import { LANGUAGES, normalizeLanguage } from '../lib/languages';
 import { endSession } from '../lib/logout';
+import { useAuthConfig } from '../lib/useAuthConfig';
 
 // v4.0.0 Layout — chess.com-style horizontal top bar.
 // Replaces the v3 narrow left rail. The dark sage navbar (`bg-chesscom-900`)
@@ -27,6 +28,8 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   const { t, i18n } = useTranslation();
   const uiLang = normalizeLanguage(i18n.language);
   const { user, refresh } = useAuth();
+  // AUTH_MODE=none: "Log out" would only bounce straight back in, so it is hidden.
+  const { config: authConfig } = useAuthConfig();
   const nav = useNavigate();
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
@@ -302,14 +305,14 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               <SettingsIcon className="h-4 w-4" />
             </NavLink>
 
-            <button
+            {!authConfig.auth_disabled && <button
               onClick={logout}
               className="hidden shrink-0 items-center gap-1.5 rounded-md border border-chesscom-700 bg-chesscom-800/50 px-2.5 py-1.5 text-sm text-chesscom-200 hover:border-bad/60 hover:bg-bad/15 hover:text-white sm:inline-flex"
               title={t('common.logout')}
             >
               <LogOut className="h-4 w-4" />
               <span className="hidden xl:inline">{t('common.logout')}</span>
-            </button>
+            </button>}
 
             {/* Mobile menu button */}
             <button
@@ -371,10 +374,12 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
                   <button key={l.code} onClick={() => i18n.changeLanguage(l.code)} className={cn('flex-1 rounded-lg px-2 py-1 text-xs', uiLang === l.code ? 'bg-gold-500 text-chesscom-900' : 'bg-chesscom-800 text-chesscom-200')}>{l.short}</button>
                 ))}
               </div>
-              <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-chesscom-200 hover:bg-chesscom-800">
-                <LogOut className="h-4 w-4" />
-                {t('common.logout')}
-              </button>
+              {!authConfig.auth_disabled && (
+                <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-chesscom-200 hover:bg-chesscom-800">
+                  <LogOut className="h-4 w-4" />
+                  {t('common.logout')}
+                </button>
+              )}
             </div>
           </aside>
         </>
