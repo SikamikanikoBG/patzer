@@ -5,6 +5,15 @@ export const LANGUAGES = ['en', 'bg', 'es', 'de', 'ru', 'fr', 'uk'] as const;
 export type Language = (typeof LANGUAGES)[number];
 export type Audience = 'kid' | 'beginner' | 'intermediate' | 'advanced';
 export type CoachBehavior = 'silent' | 'on_demand' | 'always_on_pedagogical';
+export const HINT_LIMITS = { minDepth: 8, maxDepth: 22, defaultDepth: 12, minMs: 500, maxMs: 5_000, defaultMs: 2_500 } as const;
+export interface HintPreferences {
+  hint_mode: 'depth' | 'time';
+  hint_depth: number;
+  hint_duration_ms: number;
+}
+export type HintLimit =
+  | { hint_mode: 'depth'; hint_depth: number }
+  | { hint_mode: 'time'; hint_duration_ms: number };
 export type Difficulty = 'kid' | 'beginner' | 'easy' | 'medium' | 'hard' | 'master' | 'stockfish';
 export type Color = 'white' | 'black';
 export type Classification = 'brilliant' | 'great' | 'best' | 'excellent' | 'good' | 'book' | 'forced' | 'inaccuracy' | 'mistake' | 'blunder' | 'miss';
@@ -16,7 +25,7 @@ export interface User {
   created_at: string;
 }
 
-export interface Profile {
+export interface Profile extends HintPreferences {
   user_id: number;
   display_name: string;
   avatar_emoji: string;

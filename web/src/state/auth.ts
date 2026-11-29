@@ -11,8 +11,14 @@ export type BoardTheme = 'wood' | 'green' | 'blue';
 export type SiteTheme = 'light' | 'dark' | 'auto';
 export type SoundSet = 'classic' | 'soft';
 export type MoveSoundSet = 'classic' | 'board';
+export const HINT_LIMITS = { minDepth: 8, maxDepth: 22, minMs: 500, maxMs: 5_000 } as const;
+export interface HintPreferences {
+  hint_mode: 'depth' | 'time';
+  hint_depth: number;
+  hint_duration_ms: number;
+}
 
-export interface Profile {
+export interface Profile extends HintPreferences {
   user_id: number;
   display_name: string;
   avatar_emoji: string;
