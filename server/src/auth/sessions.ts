@@ -64,7 +64,22 @@ export function destroySession(signed: string): void {
   db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
 }
 
+// AUTH_MODE=none (see config.ts): the oldest admin account, or null until the
+// setup wizard has created one. Every caller that resolves "who is this" —
+// HTTP middleware, /api/auth/me, the lobby and play WebSockets — goes through
+// lookupUser, so this one branch covers them all.
+function firstAdmin(): AuthedUser | null {
+  const user = db
+    .prepare("SELECT id, username, role, created_at FROM users WHERE role = 'admin' ORDER BY id LIMIT 1")
+    .get() as UserRow | undefined;
+  if (!user) return null;
+  const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(user.id) as Profile | undefined;
+  if (!profile) return null;
+  return { ...user, profile };
+}
+
 export function lookupUser(signed: string | undefined): AuthedUser | null {
+  if (config.authDisabled) return firstAdmin();
   if (!signed) return null;
   const token = verifySigned(signed);
   if (!token) return null;

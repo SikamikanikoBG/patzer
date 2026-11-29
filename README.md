@@ -156,6 +156,8 @@ To use a different host port, run with `-p 9000:8800` (or set `HOST_PORT=9000` i
 
 If you're terminating TLS at a reverse proxy, set `COOKIE_SECURE=true` in the container's environment so session cookies aren't shipped over plaintext HTTP.
 
+Running Patzer for yourself alone, on a box only your home network or VPN can reach? `AUTH_MODE=none` turns sign-in off: after the setup wizard, every visitor is the admin it created, with no login screen. Anyone who can reach the server gets full admin rights, so never expose it to the Internet in this mode. It is ignored when SSO is configured.
+
 To sign in through Authentik, Keycloak or another OpenID Connect provider instead of (or next to) Patzer passwords, see [Single sign-on](docs/OIDC.md). With `OIDC_ONLY=true` a fresh install skips the setup wizard below: the first SSO login creates the admin.
 
 ## Compared to alternatives
@@ -280,6 +282,7 @@ All user-facing configuration is done **through the UI** and persisted in SQLite
 | `LICHESS_EXPLORER_URL` | `https://explorer.lichess.ovh` | Opening-explorer upstream for the *Master games* panel (a self-hosted `lila-openingexplorer` works) |
 | `UPDATE_CHECK` | `1` | Set to `0` to disable the six-hourly "a newer release exists" check for the whole deployment (there's also a toggle in *Admin → System*) |
 | `SESSION_SECRET` | (auto-generated) | Cookie signing secret. Persisted on first run. |
+| `AUTH_MODE` | (sign-in on) | `none` turns sign-in off for a single-person install on a trusted network: every request is the oldest admin account. Any other value keeps sign-in on; ignored when SSO is configured |
 | `COOKIE_SECURE`  | `false` | Set to `true` when terminating TLS at a reverse proxy so session cookies are flagged `Secure`. |
 | `ENGINE_BACKEND` | `local` | `chessapi` sends Game Review positions to the hosted chess-api.com engine instead of the bundled Stockfish (opt-in — for a Pi or a public demo instance) |
 | `CHESSCOM_SYNC_MINUTES` | `15` | How often linked Chess.com accounts are synced, analyzed and reviewed in the background; `0` turns the timer off |

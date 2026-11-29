@@ -72,6 +72,31 @@ function loadOidcConfig() {
   };
 }
 
+// Single-user mode. AUTH_MODE=none turns sign-in off: every request and
+// WebSocket is the first admin account, with no cookie needed. It is meant for
+// a single-person install that only a trusted network (home LAN, VPN) can
+// reach — anyone who can reach the server is admin. Fails safe: only the exact
+// value "none" opens it, so a typo keeps sign-in on; and single sign-on wins,
+// because an operator who configured an identity provider wants people to
+// sign in. The first-run wizard is unchanged: until it has created the admin,
+// there is nobody to be signed in as.
+function loadAuthDisabled(oidcEnabled: boolean): boolean {
+  const raw = (process.env.AUTH_MODE ?? '').trim().toLowerCase();
+  if (raw === '' || raw === 'password') return false;
+  if (raw !== 'none') {
+    console.warn(`[auth] unknown AUTH_MODE="${raw}", sign-in stays on`);
+    return false;
+  }
+  if (oidcEnabled) {
+    console.warn('[auth] AUTH_MODE=none is ignored because single sign-on is configured; sign-in stays on');
+    return false;
+  }
+  console.warn('[auth] AUTH_MODE=none: sign-in is OFF, every request is the first admin. Only expose this server to a trusted network.');
+  return true;
+}
+
+const oidc = loadOidcConfig();
+
 export const config = {
   port: Number(process.env.PORT ?? 8800),
   host: process.env.HOST ?? '0.0.0.0',
@@ -80,5 +105,6 @@ export const config = {
   stockfishPathHint: process.env.STOCKFISH_PATH || undefined,
   projectRoot: PROJECT_ROOT,
   cookieSecure: parseBool(process.env.COOKIE_SECURE, false),
-  oidc: loadOidcConfig(),
+  oidc,
+  authDisabled: loadAuthDisabled(oidc.enabled),
 };

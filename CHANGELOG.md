@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: `AUTH_MODE=none` for a single-person install
+
+- **Sign-in can be turned off** with `AUTH_MODE=none`, for one person running Patzer on a home network or
+  behind a VPN. The setup wizard still creates the admin; after that every request and WebSocket is that
+  admin, with no login screen, and "Log out" is hidden. *Admin → System* shows a standing warning, and the
+  server logs one at boot.
+- **Fails safe.** Only the exact value `none` (any case) opens it; any other value keeps sign-in on and logs
+  why. It is ignored when single sign-on is configured.
+
 ## [7.27.0] — 2026-12-06
 
 ### Changed: the coach explains in plain words, not statistics
