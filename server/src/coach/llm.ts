@@ -1,7 +1,7 @@
 import { getSetting } from '../db.js';
 import { recordUsage, usageFromOllama, usageFromOpenAi, type LlmPurpose, type LlmUsage } from './usage.js';
 
-export type LlmProvider = 'ollama' | 'vllm' | 'deepseek' | 'lmstudio' | 'gemini';
+export type LlmProvider = 'ollama' | 'vllm' | 'deepseek' | 'lmstudio' | 'gemini' | 'openrouter';
 
 // Reasoning models (Qwen3 and friends) emit a chain-of-thought that isn't
 // part of `content` but does eat into `max_tokens`, so a tight budget leaves
@@ -127,6 +127,44 @@ async function geminiReasoningRetry(
   return { res: retry, detail: (await readApiError(retry)) ?? detail };
 }
 
+// OpenRouter fronts hundreds of models, and many are hybrid reasoners with
+// reasoning on by default (DeepSeek V4 Flash ships with effort "high"). Hidden
+// reasoning counts against `max_tokens` there too, so the coach's 220-token
+// answer would come back empty — the vLLM / Gemini failure above. OpenRouter's
+// unified `reasoning: { effort: "none" }` turns it off. A model whose reasoning
+// is mandatory rejects that with HTTP 400; we then resend without the field and
+// with room for the reasoning, and remember the model so later calls don't pay
+// for the round-trip.
+const OPENROUTER_REASONING_RESERVE = 1024;
+const openRouterNoReasoningParam = new Set<string>();
+
+function applyOpenRouterReasoning(body: Record<string, unknown>, model: string): void {
+  if (openRouterNoReasoningParam.has(model)) {
+    if (typeof body.max_tokens === 'number') body.max_tokens += OPENROUTER_REASONING_RESERVE;
+    return;
+  }
+  body.reasoning = { effort: 'none' };
+}
+
+async function openRouterReasoningRetry(
+  res: Response,
+  body: Record<string, unknown>,
+  send: (b: Record<string, unknown>) => Promise<Response>,
+): Promise<{ res: Response; detail: string | null }> {
+  if (res.ok || res.status !== 400 || !('reasoning' in body)) return { res, detail: null };
+  const detail = await readApiError(res);
+  if (!detail || !REASONING_REJECTED.test(detail)) return { res, detail };
+  const retryBody = { ...body };
+  delete retryBody.reasoning;
+  if (typeof retryBody.max_tokens === 'number') retryBody.max_tokens += OPENROUTER_REASONING_RESERVE;
+  const retry = await send(retryBody);
+  if (retry.ok) {
+    if (typeof body.model === 'string') openRouterNoReasoningParam.add(body.model);
+    return { res: retry, detail: null };
+  }
+  return { res: retry, detail: (await readApiError(retry)) ?? detail };
+}
+
 // Filter to chat/completion-capable models for the coach. Google AI Studio's /models endpoint
 // returns the entire model catalog (~65 entries including embeddings, imagen, veo, TTS, transcribe,
 // real-time WebSocket live models, and deprecated models) which throw HTTP 404/400 if sent to /chat/completions.
@@ -185,6 +223,10 @@ const DEEPSEEK_BASE = 'https://api.deepseek.com';
 // from https://aistudio.google.com/ is the real "configured" signal.
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai';
 
+// OpenRouter is a hosted OpenAI-compatible gateway to many model vendors, paid
+// from one account. Same shape as DeepSeek: default URL, Bearer key.
+const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
+
 export interface LlmModel { name: string; size: number; details?: { parameter_size?: string } }
 
 export function llmProvider(): LlmProvider {
@@ -193,6 +235,7 @@ export function llmProvider(): LlmProvider {
   if (p === 'deepseek') return 'deepseek';
   if (p === 'lmstudio') return 'lmstudio';
   if (p === 'gemini') return 'gemini';
+  if (p === 'openrouter') return 'openrouter';
   return 'ollama';
 }
 
@@ -208,6 +251,20 @@ export function geminiApiKey(): string | null {
   return process.env.GEMINI_API_KEY || getSetting('gemini_api_key') || null;
 }
 
+// OpenRouter API key — env wins (Docker secrets), DB setting as fallback.
+// Never returned to the client; the admin surface only reports whether one is set.
+export function openrouterApiKey(): string | null {
+  return process.env.OPENROUTER_API_KEY || getSetting('openrouter_api_key') || null;
+}
+
+// The key a hosted provider needs; local providers (Ollama, vLLM, LM Studio) have none.
+function hostedApiKey(provider: LlmProvider): string | null {
+  if (provider === 'deepseek') return deepseekApiKey();
+  if (provider === 'gemini') return geminiApiKey();
+  if (provider === 'openrouter') return openrouterApiKey();
+  return null;
+}
+
 // Ollama, vLLM, LM Studio, DeepSeek and Gemini are configured independently (own URL + model
 // each), so switching the provider toggle doesn't clobber whichever one you
 // aren't currently using — e.g. an Ollama box for quick local models, a vLLM
@@ -218,6 +275,7 @@ export function llmUrl(): string | null {
   const url = p === 'vllm' ? getSetting('vllm_url')
     : p === 'deepseek' ? (getSetting('deepseek_url') || DEEPSEEK_BASE)
     : p === 'gemini' ? (getSetting('gemini_url') || GEMINI_BASE)
+    : p === 'openrouter' ? (getSetting('openrouter_url') || OPENROUTER_BASE)
     : p === 'lmstudio' ? getSetting('lmstudio_url')
     : getSetting('ollama_url');
   return url ? url.replace(/\/$/, '') : null;
@@ -229,6 +287,7 @@ export function llmUrl(): string | null {
 export function llmConfigured(): boolean {
   if (llmProvider() === 'deepseek') return !!deepseekApiKey();
   if (llmProvider() === 'gemini') return !!geminiApiKey();
+  if (llmProvider() === 'openrouter') return !!openrouterApiKey();
   return !!llmUrl();
 }
 
@@ -241,6 +300,9 @@ export function llmModel(): string {
   // a model from the list.
   if (p === 'gemini') return getSetting('gemini_model') || 'gemini-3.8-flash';
   if (p === 'lmstudio') return getSetting('lmstudio_model') || '';
+  // A cheap, fast model that follows the JSON schema well; its reasoning is
+  // switched off per request (applyOpenRouterReasoning).
+  if (p === 'openrouter') return getSetting('openrouter_model') || 'deepseek/deepseek-v4-flash';
   return getSetting('ollama_model') || 'gemma3:1b';
 }
 
@@ -273,18 +335,21 @@ export function llmStats(): { count: number; p95Ms: number | null; lastError: st
 let lastError: string | null = null;
 let lastModelUsed: string | null = null;
 
-// OpenAI-compatible providers (vLLM, LM Studio, DeepSeek, Gemini) speak the same dialect; these
+// OpenAI-compatible providers (vLLM, LM Studio, DeepSeek, Gemini, OpenRouter) speak the same dialect; these
 // helpers centralize the two places they differ — where the API root is and
-// the auth header (DeepSeek and Gemini need a Bearer key, vLLM/LM Studio are usually unauthenticated).
+// the auth header (DeepSeek, Gemini and OpenRouter need a Bearer key, vLLM/LM Studio are usually unauthenticated).
 //
 // The vLLM / LM Studio URL is the bare server (`http://host:8000` or `http://localhost:1234`)
 // and its routes live under `/v1` — for models *and* chat. 7.15.0 dropped the `/v1` from the model
 // list, which broke "Test" on every existing vLLM setup, and adding `/v1` to
 // the URL as a workaround then broke chat (`/v1/v1/…`). A URL that already
 // ends in `/v1` is accepted, since that is how OpenAI base URLs are usually
-// written. DeepSeek and Gemini URLs are already the API root. server/test/llm-providers
+// written. DeepSeek, Gemini and OpenRouter URLs are already the API root. server/test/llm-providers
 // pins every route.
-type OpenAiLike = 'vllm' | 'deepseek' | 'lmstudio' | 'gemini';
+type OpenAiLike = 'vllm' | 'deepseek' | 'lmstudio' | 'gemini' | 'openrouter';
+function isOpenAiLike(p: LlmProvider): p is OpenAiLike {
+  return p !== 'ollama';
+}
 export function openAiRoot(url: string, provider: OpenAiLike): string {
   const base = url.replace(/\/+$/, '');
   return (provider === 'vllm' || provider === 'lmstudio') ? `${base.replace(/\/v1$/, '')}/v1` : base;
@@ -294,7 +359,7 @@ function openAiEndpoint(base: string, provider: OpenAiLike, path: 'models' | 'ch
 }
 function openAiHeaders(provider: OpenAiLike, apiKey?: string): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  const key = apiKey || (provider === 'gemini' ? geminiApiKey() : provider === 'deepseek' ? deepseekApiKey() : null);
+  const key = apiKey || hostedApiKey(provider);
   if (key) h.Authorization = `Bearer ${key}`;
   return h;
 }
@@ -306,12 +371,12 @@ function openAiHeaders(provider: OpenAiLike, apiKey?: string): Record<string, st
 export async function testConnection(url: string, provider: LlmProvider = llmProvider(), apiKey?: string): Promise<{ ok: true; models: LlmModel[] } | { ok: false; error: string }> {
   const base = url.replace(/\/$/, '');
   try {
-    if (provider === 'vllm' || provider === 'deepseek' || provider === 'lmstudio' || provider === 'gemini') {
-      const key = apiKey || (provider === 'gemini' ? geminiApiKey() : provider === 'deepseek' ? deepseekApiKey() : null);
-      if (provider === 'deepseek' && !key) return { ok: false, error: 'deepseek_api_key_missing' };
-      if (provider === 'gemini' && !key) return { ok: false, error: 'gemini_api_key_missing' };
+    if (isOpenAiLike(provider)) {
+      const hosted = provider === 'deepseek' || provider === 'gemini' || provider === 'openrouter';
+      const key = apiKey || hostedApiKey(provider);
+      if (hosted && !key) return { ok: false, error: `${provider}_api_key_missing` };
       const res = await fetch(openAiEndpoint(base, provider, 'models'), {
-        headers: (provider === 'deepseek' || provider === 'gemini') ? { Authorization: `Bearer ${key ?? ''}` } : undefined,
+        headers: hosted ? { Authorization: `Bearer ${key ?? ''}` } : undefined,
         signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) {
@@ -322,8 +387,13 @@ export async function testConnection(url: string, provider: LlmProvider = llmPro
         } catch {}
         return { ok: false, error: msg };
       }
-      const data = (await res.json()) as { data?: { id: string }[] };
-      let rawModels = (data.data ?? []).map((m) => ({
+      const data = (await res.json()) as { data?: { id: string; architecture?: { output_modalities?: string[] } }[] };
+      // OpenRouter's catalogue also lists image and audio generators; the coach
+      // needs a model that answers in text.
+      const listed = provider === 'openrouter'
+        ? (data.data ?? []).filter((m) => !m.architecture?.output_modalities || m.architecture.output_modalities.includes('text'))
+        : (data.data ?? []);
+      let rawModels = listed.map((m) => ({
         name: provider === 'gemini' ? m.id.replace(/^models\//, '') : m.id,
         size: 0,
       }));
@@ -422,7 +492,7 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
   bumpIdle();
 
   try {
-    if (provider === 'vllm' || provider === 'deepseek' || provider === 'lmstudio' || provider === 'gemini') {
+    if (isOpenAiLike(provider)) {
       const body: Record<string, unknown> = {
         model, messages, stream: true,
         temperature: opts.temperature ?? 0.3,
@@ -432,6 +502,7 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
       if (provider === 'vllm') Object.assign(body, VLLM_NO_THINK);
       if (provider === 'gemini') applyGeminiThinking(body, model);
       wantStreamUsage(body, provider);
+      if (provider === 'openrouter') applyOpenRouterReasoning(body, model);
       const send = (b: Record<string, unknown>) => fetch(openAiEndpoint(url, provider), {
         method: 'POST',
         headers: openAiHeaders(provider),
@@ -441,6 +512,7 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
       let res = await send(body);
       let detail: string | null = null;
       if (provider === 'gemini') ({ res, detail } = await geminiReasoningRetry(res, body, send));
+      if (provider === 'openrouter') ({ res, detail } = await openRouterReasoningRetry(res, body, send));
       if (!res.ok || !res.body) {
         const msg = detail ?? await readApiError(res);
         throw new Error(msg ? `llm_${msg}` : `llm_http_${res.status}`);
@@ -566,7 +638,7 @@ export async function chatJson<T = unknown>(
   try {
     let raw: string;
     let truncated = false;
-    if (provider === 'vllm' || provider === 'deepseek' || provider === 'lmstudio' || provider === 'gemini') {
+    if (isOpenAiLike(provider)) {
       const body: Record<string, unknown> = {
         model, messages, stream: false,
         response_format: { type: 'json_object' },
@@ -575,6 +647,7 @@ export async function chatJson<T = unknown>(
       };
       if (provider === 'vllm') Object.assign(body, VLLM_NO_THINK);
       if (provider === 'gemini') applyGeminiThinking(body, model);
+      if (provider === 'openrouter') applyOpenRouterReasoning(body, model);
       const send = (b: Record<string, unknown>) => fetch(openAiEndpoint(url, provider), {
         method: 'POST',
         headers: openAiHeaders(provider),
@@ -584,6 +657,7 @@ export async function chatJson<T = unknown>(
       let res = await send(body);
       let detail: string | null = null;
       if (provider === 'gemini') ({ res, detail } = await geminiReasoningRetry(res, body, send));
+      if (provider === 'openrouter') ({ res, detail } = await openRouterReasoningRetry(res, body, send));
       if (!res.ok) {
         const msg = detail ?? await readApiError(res);
         throw new Error(msg ? `llm_${msg}` : `llm_http_${res.status}`);
@@ -665,7 +739,7 @@ export async function testModel(url: string, model: string, timeoutMs = 30_000, 
   const base = url.replace(/\/$/, '');
   const start = Date.now();
   try {
-    if (provider === 'vllm' || provider === 'deepseek' || provider === 'lmstudio' || provider === 'gemini') {
+    if (isOpenAiLike(provider)) {
       const body: Record<string, unknown> = {
         model,
         messages: [{ role: 'user', content: 'Reply with exactly the word OK and nothing else.' }],
@@ -676,6 +750,7 @@ export async function testModel(url: string, model: string, timeoutMs = 30_000, 
       // No max_tokens here on purpose: the smoke test asks for one word, and a
       // cap would be spent on thinking before the model got to say it.
       if (provider === 'gemini') applyGeminiThinking(body, model, reasoningEffort);
+      if (provider === 'openrouter') applyOpenRouterReasoning(body, model);
       const send = (b: Record<string, unknown>) => fetch(openAiEndpoint(base, provider), {
         method: 'POST',
         headers: openAiHeaders(provider, apiKey),
@@ -685,6 +760,7 @@ export async function testModel(url: string, model: string, timeoutMs = 30_000, 
       let res = await send(body);
       let detail: string | null = null;
       if (provider === 'gemini') ({ res, detail } = await geminiReasoningRetry(res, body, send));
+      if (provider === 'openrouter') ({ res, detail } = await openRouterReasoningRetry(res, body, send));
       const latencyMs = Date.now() - start;
       if (!res.ok) {
         const msg = detail ?? await readApiError(res);
