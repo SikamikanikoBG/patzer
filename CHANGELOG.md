@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Game Review now displays live percentage and ply progress** (`GET /api/analyze/status`) while Stockfish analyzes a game instead of staying on `Analyzing… (…%)`.
 
+### Added: avatar names on hover in Settings (#114, @JacobStephens2)
+
+- **Avatar buttons and preview in Settings now show localized names on hover and focus** (instant `role="tooltip"` badge, inline `Avatar · Name` label, and `aria-label` across all seven interface languages).
+
 ## [7.21.1] — 2026-11-29
 
 *Merged contributions in this release — thank you, [@dloyd09](https://github.com/dloyd09) (bug report).*

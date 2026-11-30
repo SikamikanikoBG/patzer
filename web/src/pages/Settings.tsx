@@ -7,7 +7,30 @@ import { useAuth, type Profile, type BoardTheme, type SiteTheme, type SoundSet, 
 import { getVoices, onVoicesReady, speak } from '../lib/tts';
 import { moveSoundsReady, playSound, setMoveSoundSet, setSoundSet } from '../lib/sounds';
 
-const EMOJIS = ['♟','♞','♝','♜','♛','♚','🦊','🐯','🦁','🐻','🐼','🐰','🐶','🐱','🐹','🐢','🐧','🐳','⭐','🌟'];
+export const AVATARS = [
+  { emoji: '♟', key: 'pawn' },
+  { emoji: '♞', key: 'knight' },
+  { emoji: '♝', key: 'bishop' },
+  { emoji: '♜', key: 'rook' },
+  { emoji: '♛', key: 'queen' },
+  { emoji: '♚', key: 'king' },
+  { emoji: '🦊', key: 'fox' },
+  { emoji: '🐯', key: 'tiger' },
+  { emoji: '🦁', key: 'lion' },
+  { emoji: '🐻', key: 'bear' },
+  { emoji: '🐼', key: 'panda' },
+  { emoji: '🐰', key: 'rabbit' },
+  { emoji: '🐶', key: 'dog' },
+  { emoji: '🐱', key: 'cat' },
+  { emoji: '🐹', key: 'hamster' },
+  { emoji: '🐢', key: 'turtle' },
+  { emoji: '🐧', key: 'penguin' },
+  { emoji: '🐳', key: 'whale' },
+  { emoji: '⭐', key: 'star' },
+  { emoji: '🌟', key: 'glowingStar' },
+] as const;
+
+type AvatarKey = (typeof AVATARS)[number]['key'];
 
 export default function Settings() {
   const { t, i18n } = useTranslation();
@@ -16,6 +39,7 @@ export default function Settings() {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [hoveredAvatarKey, setHoveredAvatarKey] = useState<AvatarKey | null>(null);
 
   useEffect(() => { if (user) setForm({ ...user.profile }); }, [user]);
   useEffect(() => onVoicesReady(() => setVoices(getVoices())), []);
@@ -78,6 +102,11 @@ export default function Settings() {
     window.setTimeout(() => setMoveSoundSet(user?.profile.move_sound_set ?? 'classic'), 2000);
   }
 
+  const selectedAvatar = AVATARS.find((a) => a.emoji === form.avatar_emoji);
+  const selectedAvatarLabel = selectedAvatar ? t(`settings.avatars.${selectedAvatar.key}`) : undefined;
+  const hoveredAvatarLabel = hoveredAvatarKey ? t(`settings.avatars.${hoveredAvatarKey}`) : undefined;
+  const activeAvatarLabel = hoveredAvatarLabel ?? selectedAvatarLabel;
+
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-24">
       <header>
@@ -93,8 +122,8 @@ export default function Settings() {
       )}
 
       {/* Profile */}
-      <section className="card overflow-hidden">
-        <div className="section-header">
+      <section className="card">
+        <div className="section-header rounded-t-lg">
           <div className="section-icon bg-accent-500/15 text-accent-600"><UserIcon className="h-4 w-4" /></div>
           <div>
             <div className="section-title">{t('settings.profile')}</div>
@@ -103,7 +132,10 @@ export default function Settings() {
         </div>
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           <div className="sm:col-span-2 flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ink-100 text-3xl dark:bg-ink-700">
+            <div
+              title={selectedAvatarLabel}
+              className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ink-100 text-3xl dark:bg-ink-700"
+            >
               {form.avatar_emoji}
             </div>
             <div className="flex-1">
@@ -112,15 +144,40 @@ export default function Settings() {
             </div>
           </div>
           <div className="sm:col-span-2">
-            <label className="label mb-1 block">{t('settings.avatar')}</label>
+            <label className="label mb-1 flex items-center gap-1.5">
+              <span>{t('settings.avatar')}</span>
+              {activeAvatarLabel && (
+                <span className="font-normal normal-case tracking-normal text-ink-500 dark:text-ink-300">
+                  · {activeAvatarLabel}
+                </span>
+              )}
+            </label>
             <div className="flex flex-wrap gap-1">
-              {EMOJIS.map((emoji) => (
-                <button key={emoji} type="button" onClick={() => set('avatar_emoji', emoji)}
-                  className={`flex h-10 w-10 items-center justify-center rounded-lg text-xl transition-colors
-                    ${form.avatar_emoji === emoji ? 'bg-ink-900 text-cream ring-2 ring-accent-500/30 dark:bg-cream dark:text-ink-900' : 'hover:bg-ink-100 dark:hover:bg-ink-800'}`}>
-                  {emoji}
-                </button>
-              ))}
+              {AVATARS.map(({ emoji, key }) => {
+                const label = t(`settings.avatars.${key}`);
+                return (
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={label}
+                    onClick={() => set('avatar_emoji', emoji)}
+                    onMouseEnter={() => setHoveredAvatarKey(key)}
+                    onMouseLeave={() => setHoveredAvatarKey(null)}
+                    onFocus={() => setHoveredAvatarKey(key)}
+                    onBlur={() => setHoveredAvatarKey(null)}
+                    className={`group relative flex h-10 w-10 items-center justify-center rounded-lg text-xl transition-colors
+                      ${form.avatar_emoji === emoji ? 'bg-ink-900 text-cream ring-2 ring-accent-500/30 dark:bg-cream dark:text-ink-900' : 'hover:bg-ink-100 dark:hover:bg-ink-800'}`}
+                  >
+                    <span aria-hidden="true">{emoji}</span>
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink-900 px-2 py-0.5 text-xs font-medium text-cream opacity-0 shadow-sm transition-opacity duration-75 group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-cream dark:text-ink-900"
+                    >
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
           <div>
