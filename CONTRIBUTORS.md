@@ -16,3 +16,4 @@
  - [gregoriopompei](https://github.com/gregoriopompei) — single sign-on with OpenID Connect (#72)
  - [jay23606](https://github.com/jay23606) — vs Friend colour label (#102)
  - [dloyd09](https://github.com/dloyd09) — found and diagnosed the vs Friend lobby refetch loop (#109)
+ - [JacobStephens2](https://github.com/JacobStephens2) — Gemini JSON truncation fix, two-tap Resign, live Game Review progress, avatar names (#118, #119, #113, #114)
