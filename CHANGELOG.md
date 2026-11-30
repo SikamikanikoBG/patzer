@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Resign** now takes two taps: the first turns the button into “Confirm resign?” for three seconds, and a second tap resigns. On desktop the button moved to the left of the action row, away from **Hint**, so a stray click no longer ends the game.
 
+### Added: live progress while Game Review analyzes (#113, @JacobStephens2)
+
+- **Game Review now displays live percentage and ply progress** (`GET /api/analyze/status`) while Stockfish analyzes a game instead of staying on `Analyzing… (…%)`.
+
 ## [7.21.1] — 2026-11-29
 
 *Merged contributions in this release — thank you, [@dloyd09](https://github.com/dloyd09) (bug report).*
