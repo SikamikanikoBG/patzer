@@ -50,6 +50,7 @@ function readBody(req: IncomingMessage): Promise<Record<string, unknown> | undef
 let vllmModels: Array<{ id: string }> = [{ id: MODEL.vllm }];
 let geminiCatalog: string[] = [];
 let geminiChatReply: ((body: Record<string, unknown> | undefined) => { status: number; payload: unknown } | null) | null = null;
+let ollamaChatReply: ((body: Record<string, unknown> | undefined) => { status: number; payload: unknown } | null) | null = null;
 
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -84,6 +85,8 @@ async function startFake(kind: 'ollama' | 'vllm' | 'deepseek' | 'lmstudio' | 'ge
     if (kind === 'ollama') {
       if (req.method === 'GET' && path === '/api/tags') return json(res, 200, { models: [{ name: MODEL.ollama, size: 1 }] });
       if (req.method === 'POST' && path === '/api/chat') {
+        const forced = ollamaChatReply?.(body);
+        if (forced) return json(res, forced.status, forced.payload);
         if (body?.stream) {
           res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
           res.write('not json\n');
@@ -176,6 +179,7 @@ beforeEach(() => {
   vllmModels = [{ id: MODEL.vllm }];
   geminiCatalog = [MODEL.gemini];
   geminiChatReply = null;
+  ollamaChatReply = null;
 });
 
 const paths = (f: Fake) => f.seen.map((s) => `${s.method} ${s.path}`);
@@ -476,7 +480,8 @@ describe('Gemini', () => {
 
     expect(llm.geminiThinkingParams('none', 'gemini-3.8-flash')).toEqual({ reasoning_effort: 'low' });
     expect(llm.geminiThinkingParams('none', 'gemini-flash-lite-latest')).toEqual({ reasoning_effort: 'low' });
-    expect(llm.geminiMaxTokens(220, 'none', 'gemini-flash-lite-latest')).toBe(1244);
+    expect(llm.geminiMaxTokens(220, 'none', 'gemini-flash-lite-latest')).toBe(4316);
+    expect(llm.geminiMaxTokens(220, 'none', 'gemini-4-hydrogen')).toBe(4316);
     expect(llm.geminiThinkingParams('none', 'gemini-2.5-flash')).toEqual({ reasoning_effort: 'none' });
     expect(llm.geminiThinkingParams('high', 'gemini-3.8-flash')).toEqual({ reasoning_effort: 'high' });
 
@@ -534,16 +539,17 @@ describe('Gemini', () => {
     // Thinking tokens come out of max_tokens, so asking for 'low' on a 220-token
     // budget would spend it before the model said anything.
     expect(llm.geminiMaxTokens(220, 'none', 'gemini-2.5-flash')).toBe(220);
-    expect(llm.geminiMaxTokens(220, 'none', 'gemini-3.8-flash')).toBe(1244);
-    expect(llm.geminiMaxTokens(220, 'high', 'gemini-2.5-flash')).toBe(1244);
-    expect(llm.geminiMaxTokens(1500, 'medium', 'gemini-2.5-flash')).toBe(2524);
+    expect(llm.geminiMaxTokens(220, 'none', 'gemini-3.8-flash')).toBe(4316);
+    expect(llm.geminiMaxTokens(220, 'none', 'gemini-4-hydrogen')).toBe(4316);
+    expect(llm.geminiMaxTokens(220, 'high', 'gemini-2.5-flash')).toBe(16604);
+    expect(llm.geminiMaxTokens(1500, 'medium', 'gemini-2.5-flash')).toBe(9692);
 
     geminiCatalog = [MODEL.gemini, 'gemini-3.8-flash'];
     useProvider('gemini', fakes.gemini.url);
     setSetting('gemini_model', 'gemini-3.8-flash');
     await llm.chatStream([{ role: 'user', content: 'hi' }], () => {});
     expect(fakes.gemini.seen.find((r) => r.method === 'POST')?.body)
-      .toMatchObject({ model: 'gemini-3.8-flash', reasoning_effort: 'low', max_tokens: 1244 });
+      .toMatchObject({ model: 'gemini-3.8-flash', reasoning_effort: 'low', max_tokens: 4316 });
     setSetting('gemini_model', MODEL.gemini);
   });
 
@@ -561,7 +567,7 @@ describe('Gemini', () => {
     const posts = fakes.gemini.seen.filter((r) => r.method === 'POST');
     expect(posts).toHaveLength(2);
     expect(posts[1]!.body).not.toHaveProperty('reasoning_effort');
-    expect(posts[1]!.body?.max_tokens).toBe(1244);
+    expect(posts[1]!.body?.max_tokens).toBe(4316);
 
     // A second call pays for one request, not two, and keeps the reserve.
     fakes.gemini.seen.length = 0;
@@ -569,7 +575,7 @@ describe('Gemini', () => {
     const again = fakes.gemini.seen.filter((r) => r.method === 'POST');
     expect(again).toHaveLength(1);
     expect(again[0]!.body).not.toHaveProperty('reasoning_effort');
-    expect(again[0]!.body?.max_tokens).toBe(1244);
+    expect(again[0]!.body?.max_tokens).toBe(4316);
     setSetting('gemini_model', MODEL.gemini);
   });
 
@@ -622,6 +628,79 @@ describe('Gemini', () => {
     useProvider('gemini', fakes.gemini.url);
     geminiChatReply = () => ({ status: 200, payload: { error: 'overloaded' } });
     await expect(llm.chatJson([{ role: 'user', content: 'review' }])).rejects.toThrow('llm_overloaded');
+  });
+
+  it('labels truncated JSON responses clearly on OpenAI-compatible and Ollama providers', async () => {
+    useProvider('gemini', fakes.gemini.url);
+    geminiChatReply = () => ({
+      status: 200,
+      payload: { choices: [{ finish_reason: 'length', message: { content: '{"summary":"cut off' } }] },
+    });
+    await expect(llm.chatJson([{ role: 'user', content: 'review' }]))
+      .rejects.toThrow(/^llm_bad_json_truncated:/);
+
+    useProvider('ollama', fakes.ollama.url);
+    ollamaChatReply = () => ({
+      status: 200,
+      payload: { done_reason: 'length', message: { content: '{"summary":"cut off' } },
+    });
+    await expect(llm.chatJson([{ role: 'user', content: 'review' }]))
+      .rejects.toThrow(/^llm_bad_json_truncated:/);
+  });
+
+  it('widens numPredict without adding a scolding turn when chatJsonRetry hits length truncation', async () => {
+    useProvider('gemini', fakes.gemini.url);
+    let calls = 0;
+    geminiChatReply = () => {
+      calls++;
+      if (calls === 1) {
+        return {
+          status: 200,
+          payload: { choices: [{ finish_reason: 'length', message: { content: '{"summary":"cut off' } }] },
+        };
+      }
+      return {
+        status: 200,
+        payload: { choices: [{ finish_reason: 'stop', message: { content: '{"summary":"complete"}' } }] },
+      };
+    };
+
+    const out = await llm.chatJsonRetry<{ summary: string }>([{ role: 'user', content: 'review' }], { numPredict: 600 });
+    expect(out).toEqual({ summary: 'complete' });
+    const posts = fakes.gemini.seen.filter((r) => r.method === 'POST');
+    expect(posts).toHaveLength(2);
+    expect(posts[0]!.body?.max_tokens).toBe(600);
+    expect(posts[1]!.body?.max_tokens).toBe(2048);
+    expect(posts[1]!.body?.messages).toEqual([{ role: 'user', content: 'review' }]);
+  });
+
+  it('keeps the repair prompt and numPredict when chatJsonRetry gets invalid JSON without truncation', async () => {
+    useProvider('gemini', fakes.gemini.url);
+    let calls = 0;
+    geminiChatReply = () => {
+      calls++;
+      if (calls === 1) {
+        return {
+          status: 200,
+          payload: { choices: [{ finish_reason: 'stop', message: { content: 'not json at all' } }] },
+        };
+      }
+      return {
+        status: 200,
+        payload: { choices: [{ finish_reason: 'stop', message: { content: '{"summary":"fixed"}' } }] },
+      };
+    };
+
+    const out = await llm.chatJsonRetry<{ summary: string }>([{ role: 'user', content: 'review' }], { numPredict: 600 });
+    expect(out).toEqual({ summary: 'fixed' });
+    const posts = fakes.gemini.seen.filter((r) => r.method === 'POST');
+    expect(posts).toHaveLength(2);
+    expect(posts[0]!.body?.max_tokens).toBe(600);
+    expect(posts[1]!.body?.max_tokens).toBe(600);
+    expect(posts[1]!.body?.messages).toEqual([
+      { role: 'user', content: 'review' },
+      { role: 'user', content: 'Your previous reply was not valid JSON. Reply ONLY with the JSON object, no surrounding text.' },
+    ]);
   });
 
   it('falls back to none for an unknown GEMINI_REASONING_EFFORT level', () => {
