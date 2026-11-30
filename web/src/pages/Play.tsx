@@ -34,6 +34,8 @@ interface Premove { uci: string; from: string; to: string; san: string }
 // plan, and every queued move multiplies the chance the whole thing is
 // discarded when the opponent does something unexpected.
 const MAX_PREMOVES = 6;
+// Resign takes two taps: the first arms the button for this long, the second resigns.
+const RESIGN_CONFIRM_MS = 3000;
 
 /** Hand the turn back to us without a move, so the next premove can be picked
  *  from the same side. En passant can't survive a pass, so it's cleared. */
@@ -168,6 +170,8 @@ export default function Play() {
   const [flipped, setFlipped] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // True between the first and second tap on Resign, so one stray tap can't end the game.
+  const [resignArmed, setResignArmed] = useState(false);
   const reduceMotion = useReducedMotion();
   const sheetDragControls = useDragControls();
   const movesTouchStartY = useRef<number | null>(null);
@@ -684,6 +688,20 @@ export default function Play() {
   }
 
   function resign() { socket().send({ type: 'resign' }); }
+  /** First tap arms Resign, second tap (while armed) actually resigns. */
+  function handleResignClick() {
+    if (!resignArmed) { setResignArmed(true); return; }
+    setResignArmed(false);
+    resign();
+  }
+  useEffect(() => {
+    if (!resignArmed) return;
+    const id = window.setTimeout(() => setResignArmed(false), RESIGN_CONFIRM_MS);
+    return () => window.clearTimeout(id);
+  }, [resignArmed]);
+  // A move or the game ending disarms it, so a stale first tap never carries over.
+  useEffect(() => { setResignArmed(false); }, [phase, moves.length]);
+  const resignLabel = resignArmed ? t('play.resignConfirm') : t('play.resign');
   const sendType = (type: string) => socket().send({ type });
   const offerDraw = () => sendType('offer_draw');
   const acceptDraw = () => sendType('accept_draw');
@@ -1051,7 +1069,11 @@ export default function Play() {
 
           {phase === 'playing' && (
             <div className="mt-3 hidden flex-wrap items-center justify-between gap-2 lg:flex">
-              <div className="text-sm">{statusNode}</div>
+              {/* Resign sits on the far left, away from Hint, which gets pressed constantly. */}
+              <div className="flex items-center gap-3">
+                <button onClick={handleResignClick} className="btn-danger h-11 px-3 text-sm sm:px-4" aria-live="polite"><Flag className="h-4 w-4" />{resignLabel}</button>
+                <div className="text-sm">{statusNode}</div>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.flip', { defaultValue: 'Flip board' })}>
                   <FlipVertical2 className="h-4 w-4" />
@@ -1070,7 +1092,6 @@ export default function Play() {
                   {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
                   {t('play.hint')}
                 </button>
-                <button onClick={resign} className="btn-danger h-11 px-3 text-sm sm:px-4"><Flag className="h-4 w-4" />{t('play.resign')}</button>
               </div>
             </div>
           )}
@@ -1169,7 +1190,7 @@ export default function Play() {
                       <button onClick={() => { setMoreOpen(false); setFlipped((f) => !f); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><FlipVertical2 className="h-4 w-4" />{t('play.flip')}</button>
                       <button onClick={() => { setMoreOpen(false); offerDraw(); }} disabled={drawOffer !== null} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><Handshake className="h-4 w-4" />{t('play.offerDraw')}</button>
                       <button onClick={() => { setMoreOpen(false); requestTakeback(); }} disabled={takeback !== null || moves.length === 0} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><Undo2 className="h-4 w-4" />{t('play.takeback')}</button>
-                      <button onClick={() => { setMoreOpen(false); resign(); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm text-bad"><Flag className="h-4 w-4" />{t('play.resign')}</button>
+                      <button onClick={() => { if (resignArmed) setMoreOpen(false); handleResignClick(); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm text-bad" aria-live="polite"><Flag className="h-4 w-4" />{resignLabel}</button>
                     </div>
                   </>
                 )}
@@ -1178,7 +1199,18 @@ export default function Play() {
               <>
                 <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.flip', { defaultValue: 'Flip board' })}><FlipVertical2 className="h-5 w-5" /></button>
                 {phase === 'playing' && (
-                  <button onClick={resign} className="btn-danger h-11 w-11 shrink-0 p-0" title={t('play.resign')}><Flag className="h-5 w-5" /></button>
+                  <div className="relative shrink-0">
+                    {/* The flag keeps its size when armed, so nothing slides under the finger;
+                        the confirm prompt floats above it instead. */}
+                    {resignArmed && (
+                      <span role="status" className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-lg bg-bad px-2.5 py-1.5 text-xs font-semibold text-white shadow-lg">
+                        {t('play.resignConfirm')}
+                      </span>
+                    )}
+                    <button onClick={handleResignClick} className={`btn-danger h-11 w-11 p-0 ${resignArmed ? 'ring-2 ring-bad ring-offset-2 ring-offset-white dark:ring-offset-ink-900' : ''}`} title={resignLabel} aria-label={resignLabel}>
+                      <Flag className="h-5 w-5" />
+                    </button>
+                  </div>
                 )}
               </>
             )}

@@ -6,10 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed: Gemini thinking models no longer truncate JSON game reviews
+### Fixed: Gemini thinking models no longer truncate JSON game reviews (#118, @JacobStephens2)
 
 - **Scaled Gemini's hidden thinking token reserve by reasoning level** (`4096` for `low`, `8192` for `medium`, `16384` for `high`) so always-thinking models like Gemini 3/4 don't run out of `max_tokens` mid-JSON during game review summaries.
 - **Detected length-truncated JSON responses** (`finish_reason: "length"` / `done_reason: "length"`) and widened `numPredict` on retry instead of re-sending the prompt into the same token ceiling.
+
+### Changed: Resign takes two taps (#119, @JacobStephens2)
+
+- **Resign** now takes two taps: the first turns the button into “Confirm resign?” for three seconds, and a second tap resigns. On desktop the button moved to the left of the action row, away from **Hint**, so a stray click no longer ends the game.
 
 ## [7.21.1] — 2026-11-29
 
