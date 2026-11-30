@@ -28,6 +28,13 @@ const schema = z.object({
 // double-click on "Analyze" — or two browser tabs — spawns two concurrent
 // Stockfish processes against the same PGN, doubling CPU and racing inserts.
 const inflight = new Map<number, Promise<unknown>>();
+interface AnalysisProgress {
+  game_id: number;
+  done: number;
+  total: number;
+  percent: number;
+}
+const progressMap = new Map<number, AnalysisProgress>();
 // Same idea for ad-hoc position evals — the "Explorer" view in the frontend
 // keeps the engine fed as the user clicks through moves, and we don't want
 // two boards racing each other.
@@ -82,6 +89,16 @@ export function rowToAnalysis(row: AnalysisRow): AnalysisResult {
   };
 }
 
+router.get('/status', (c) => {
+  const user = c.get('user');
+  const progress = progressMap.get(user.id);
+  const gameIdParam = c.req.query('game_id');
+  if (!progress || (gameIdParam !== undefined && Number(gameIdParam) !== progress.game_id)) {
+    return c.json({ analyzing: false });
+  }
+  return c.json({ analyzing: true, ...progress });
+});
+
 router.post('/', async (c) => {
   const user = c.get('user');
   const body = await c.req.json().catch(() => null);
@@ -113,16 +130,25 @@ router.post('/', async (c) => {
     }
   }
 
+  progressMap.set(user.id, { game_id, done: 0, total: 0, percent: 0 });
   const work = (async () => {
-    const result = await analyzePgnFull(game.pgn, depth, {
-      score: scoreFromResultForUser(game.result, game.user_color ?? 'white'),
-      userColor: game.user_color ?? 'white',
-      opponentRating: game.opponent_rating_before,
-      // Opponent RD is not stored on the games row. Passing our own RD would
-      // silently corrupt the performance-blend confidence weighting. Use null;
-      // estimateGamePerformance defaults to RD=350 (low confidence).
-      opponentRd: null,
-    });
+    const result = await analyzePgnFull(
+      game.pgn,
+      depth,
+      {
+        score: scoreFromResultForUser(game.result, game.user_color ?? 'white'),
+        userColor: game.user_color ?? 'white',
+        opponentRating: game.opponent_rating_before,
+        // Opponent RD is not stored on the games row. Passing our own RD would
+        // silently corrupt the performance-blend confidence weighting. Use null;
+        // estimateGamePerformance defaults to RD=350 (low confidence).
+        opponentRd: null,
+      },
+      (done, total) => {
+        const percent = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+        progressMap.set(user.id, { game_id, done, total, percent });
+      },
+    );
     saveAnalysis(game_id, result);
     return result;
   })();
@@ -133,6 +159,7 @@ router.post('/', async (c) => {
     return c.json({ analysis: result, cached: false });
   } finally {
     inflight.delete(user.id);
+    progressMap.delete(user.id);
   }
 });
 
@@ -247,10 +274,12 @@ export async function analyzePgnFull(
   pgn: string,
   depth: number,
   perf: PerformanceContext,
+  onProgress?: (done: number, total: number) => void,
 ): Promise<AnalysisResult> {
   const chess = new Chess();
   chess.loadPgn(pgn, { strict: false });
   const history = chess.history({ verbose: true });
+  onProgress?.(0, history.length);
 
   const engine = createAnalysisEngine();
   const engineKind = engine.kind;
@@ -430,6 +459,7 @@ export async function analyzePgnFull(
 
       prevEval = nextEval;
       prevWhiteCp = nextWhiteCp;
+      onProgress?.(i + 1, history.length);
     }
   } finally {
     await engine.quit().catch(() => { /* ignore */ });

@@ -113,6 +113,7 @@
     },
     "start": "Start game",
     "resign": "Resign",
+    "resignConfirm": "Confirm resign?",
     "hint": "Hint",
     "yourTurn": "Your turn",
     "thinking": "Thinking…",
