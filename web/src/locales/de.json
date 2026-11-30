@@ -113,6 +113,7 @@
     },
     "start": "Partie starten",
     "resign": "Aufgeben",
+    "resignConfirm": "Wirklich aufgeben?",
     "hint": "Tipp",
     "yourTurn": "Du bist am Zug",
     "thinking": "Denkt nach…",
