@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Optional local stdio MCP server for listing saved games, fetching game details and reading existing game reviews with your Patzer account.
+
 ## [7.22.0] — 2026-11-30
 
 *Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
