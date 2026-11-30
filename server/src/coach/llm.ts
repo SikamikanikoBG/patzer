@@ -19,12 +19,19 @@ const VLLM_NO_THINK = { chat_template_kwargs: { enable_thinking: false } };
 const GEMINI_LOWEST_EFFORT = 'low';
 
 // Thinking tokens count against `max_tokens` on Gemini, and the coach's budget
-// (220 live, 1500 for a review) is sized for the answer alone. Whenever
-// reasoning is actually on — because the admin asked for it, or because the
-// model cannot turn it off — add room for it; without this the model spends the
-// whole budget thinking and streams back nothing. This only lifts a cap, so a
-// non-thinking answer is still as short as the prompt asks for.
-const GEMINI_THINKING_RESERVE = 1024;
+// (220 live, 600–1500 for reviews) is sized for the answer alone. Gemini 3/4
+// thinking models can spend 800–1,600+ tokens on hidden reasoning even at 'low'
+// on dense game-review prompts, and even more at 'medium'/'high'. Whenever
+// reasoning is on — because the admin asked for it, or because the model
+// cannot turn it off — scale the headroom by effort level so hidden thinking
+// doesn't truncate the JSON output mid-string. This only lifts a cap; a model
+// that stops naturally still emits a concise answer.
+const GEMINI_THINKING_RESERVE: Record<string, number> = {
+  low: 4096,
+  medium: 8192,
+  high: 16384,
+};
+const GEMINI_DEFAULT_THINKING_RESERVE = GEMINI_THINKING_RESERVE.low!;
 
 // Models that answered HTTP 400 to `reasoning_effort` itself (rather than to
 // the value). Remembered for the process lifetime so one rejection doesn't cost
@@ -66,8 +73,9 @@ export function geminiThinkingParams(effort = geminiReasoningEffort(), model?: s
 /** Token budget for a Gemini call: the answer budget, plus headroom for hidden
  *  reasoning whenever reasoning is on. */
 export function geminiMaxTokens(maxTokens: number, effort = geminiReasoningEffort(), model?: string): number {
-  if (model && geminiNoReasoningParam.has(model)) return maxTokens + GEMINI_THINKING_RESERVE;
-  return geminiEffectiveEffort(effort, model) === 'none' ? maxTokens : maxTokens + GEMINI_THINKING_RESERVE;
+  if (model && geminiNoReasoningParam.has(model)) return maxTokens + GEMINI_DEFAULT_THINKING_RESERVE;
+  const eff = geminiEffectiveEffort(effort, model);
+  return eff === 'none' ? maxTokens : maxTokens + (GEMINI_THINKING_RESERVE[eff] ?? GEMINI_DEFAULT_THINKING_RESERVE);
 }
 
 /** Put the Gemini-only fields on an OpenAI-shaped request body: the reasoning
@@ -105,7 +113,7 @@ async function geminiReasoningRetry(
   if (typeof retryBody.max_tokens === 'number') {
     const model = typeof body.model === 'string' ? body.model : undefined;
     if (geminiEffectiveEffort(geminiReasoningEffort(), model) === 'none') {
-      retryBody.max_tokens = (retryBody.max_tokens as number) + GEMINI_THINKING_RESERVE;
+      retryBody.max_tokens = (retryBody.max_tokens as number) + GEMINI_DEFAULT_THINKING_RESERVE;
     }
   }
   const retry = await send(retryBody);
@@ -531,6 +539,7 @@ export async function chatJson<T = unknown>(
   const timer = setTimeout(() => ac.abort(new Error('llm_hard_timeout')), timeoutMs);
   try {
     let raw: string;
+    let truncated = false;
     if (provider === 'vllm' || provider === 'deepseek' || provider === 'lmstudio' || provider === 'gemini') {
       const body: Record<string, unknown> = {
         model, messages, stream: false,
@@ -556,7 +565,9 @@ export async function chatJson<T = unknown>(
       const data = await res.json();
       const apiErr = parseApiError(data);
       if (apiErr) throw new Error(`llm_${apiErr}`);
-      raw = (data as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content ?? '';
+      const choice = (data as { choices?: { finish_reason?: string; message?: { content?: string } }[] })?.choices?.[0];
+      raw = choice?.message?.content ?? '';
+      truncated = choice?.finish_reason === 'length';
     } else {
       const res = await fetch(`${url}/api/chat`, {
         method: 'POST',
@@ -573,16 +584,18 @@ export async function chatJson<T = unknown>(
         signal: ac.signal,
       });
       if (!res.ok) throw new Error(`llm_http_${res.status}`);
-      const data = await res.json() as { message?: { content?: string }; error?: string };
+      const data = await res.json() as { message?: { content?: string }; done_reason?: string; error?: string };
       if (data.error) throw new Error(`llm_${data.error}`);
       raw = data.message?.content ?? '';
+      truncated = data.done_reason === 'length';
     }
     // Some models still wrap JSON in fences despite the json-mode request. Strip them.
     const cleaned = raw.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
     try {
       return JSON.parse(cleaned) as T;
     } catch (err) {
-      throw new Error(`llm_bad_json: ${(err as Error).message}: ${cleaned.slice(0, 200)}`);
+      const tag = truncated ? 'llm_bad_json_truncated' : 'llm_bad_json';
+      throw new Error(`${tag}: ${(err as Error).message}: ${cleaned.slice(0, 200)}`);
     }
   } catch (err) {
     lastError = err instanceof Error ? err.message : String(err);
@@ -594,8 +607,9 @@ export async function chatJson<T = unknown>(
   }
 }
 
-/** chatJson with a single retry on bad-JSON. The retry adds a "your previous
- *  reply was not valid JSON" addendum, which small models respond to well. */
+/** chatJson with a single retry on bad-JSON. When truncation caused the bad
+ *  JSON, widen `numPredict` rather than scolding the model into repeating itself;
+ *  otherwise add a "your previous reply was not valid JSON" addendum. */
 export async function chatJsonRetry<T = unknown>(
   messages: ChatMessage[],
   opts: { model?: string; temperature?: number; numPredict?: number; signal?: AbortSignal; timeoutMs?: number; fallback?: boolean } = {},
@@ -605,6 +619,10 @@ export async function chatJsonRetry<T = unknown>(
   } catch (err) {
     const msg = (err as Error).message ?? '';
     if (!msg.startsWith('llm_bad_json')) throw err;
+    if (msg.startsWith('llm_bad_json_truncated')) {
+      const widened = Math.max((opts.numPredict ?? 1500) * 2, 2048);
+      return chatJson<T>(messages, { ...opts, numPredict: widened });
+    }
     const retried: ChatMessage[] = [
       ...messages,
       { role: 'user', content: 'Your previous reply was not valid JSON. Reply ONLY with the JSON object, no surrounding text.' },
