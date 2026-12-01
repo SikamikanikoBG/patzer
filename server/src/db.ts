@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import { config } from './config.js';
 import { widenGamesSourceCheck } from './dbMigrations.js';
+import { HINT_LIMITS } from './types.js';
 
 export const db = new Database(config.dbPath);
 db.pragma('journal_mode = WAL');
@@ -123,6 +124,11 @@ ensureColumn('analyses', 'estimated_elo_black', 'INTEGER');
 ensureColumn('analyses', 'scoring_version', `INTEGER NOT NULL DEFAULT 1`);
 ensureColumn('profiles', 'site_theme', `TEXT NOT NULL DEFAULT 'auto'`);
 ensureColumn('profiles', 'blunder_warning', `INTEGER NOT NULL DEFAULT 0`);
+ensureColumn('profiles', 'hint_mode', "TEXT NOT NULL DEFAULT 'depth' CHECK(hint_mode IN ('depth', 'time'))");
+ensureColumn('profiles', 'hint_depth',
+  `INTEGER NOT NULL DEFAULT ${HINT_LIMITS.defaultDepth} CHECK(hint_depth BETWEEN ${HINT_LIMITS.minDepth} AND ${HINT_LIMITS.maxDepth})`);
+ensureColumn('profiles', 'hint_duration_ms',
+  `INTEGER NOT NULL DEFAULT ${HINT_LIMITS.defaultMs} CHECK(hint_duration_ms BETWEEN ${HINT_LIMITS.minMs} AND ${HINT_LIMITS.maxMs})`);
 // A game played from a position (Game Review → "Play from here"): the FEN it
 // started from. Such games are saved but kept out of the opening tree and
 // Insights — they never had an opening.

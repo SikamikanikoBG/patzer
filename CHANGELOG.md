@@ -6,7 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added: what the AI coach costs (Admin → System)
+### Added: bird avatars in Settings (#112, @JacobStephens2)
+
+- Choose a bird, black bird, eagle, or owl as your profile avatar.
+
+### Added: configurable bot hint search (#120, @JacobStephens2)
+
+- Choose a depth or time limit for the bot-game **Hint** in Settings. **Test hint** shows the depth Stockfish reaches on a sample position.
+
+### Added: what the AI coach costs, in Admin → System (#117, @JacobStephens2)
 
 - **Every coach call is counted.** Each call to the LLM — the live coach in Play, "explain this move", hints,
   Game Review and model tests — records the tokens the provider reported and, for a hosted model, what they

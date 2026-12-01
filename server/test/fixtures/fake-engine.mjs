@@ -9,6 +9,7 @@
 //                         sitting in read() on stdin the whole time)
 //   wedge-ignores-stop  — goes silent on `go` and ignores `stop` too
 //   chatty-never-lands  — keeps printing info forever, never sends bestmove
+//   configurable-hint  — distinguishes the requested time and depth limits
 const mode = process.env.FAKE_ENGINE_MODE ?? 'healthy';
 let chatter;
 
@@ -37,6 +38,14 @@ function handle(line) {
       say('info depth 1 seldepth 1 multipv 1 score cp 20 pv e2e4');
       say('info depth 14 seldepth 18 multipv 1 score cp 31 pv e2e4 e7e5');
       say('bestmove e2e4');
+    } else if (mode === 'configurable-hint') {
+      const move = {
+        'go depth 12 movetime 5000': 'e2e4',
+        'go depth 20 movetime 5000': 'g1f3',
+        'go movetime 1200': 'd2d4',
+      }[line];
+      if (move) say(`info depth 19 seldepth 21 multipv 1 score cp 20 pv ${move} e7e5`);
+      say(`bestmove ${move ?? '(none)'}`);
     } else if (mode === 'chatty-never-lands') {
       chatter = setInterval(() => say('info depth 9 seldepth 9 multipv 1 score cp 12 pv e2e4'), 50);
     }
