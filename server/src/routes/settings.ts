@@ -2,10 +2,24 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { db } from '../db.js';
 import { requireAuth } from '../auth/middleware.js';
-import { LANGUAGES, type Profile } from '../types.js';
+import { HINT_LIMITS, LANGUAGES, type Profile } from '../types.js';
+import { hintBudget, searchHint } from '../chess/hintSearch.js';
+import { StockfishEngine } from '../chess/stockfish.js';
 
 const router = new Hono();
 router.use('*', requireAuth);
+const hintPreferences = z.object({
+  hint_mode: z.enum(['depth', 'time']),
+  hint_depth: z.number().int().min(HINT_LIMITS.minDepth).max(HINT_LIMITS.maxDepth),
+  hint_duration_ms: z.number().int().min(HINT_LIMITS.minMs).max(HINT_LIMITS.maxMs),
+});
+const hintTestSchema = z.discriminatedUnion('hint_mode', [
+  hintPreferences.pick({ hint_mode: true, hint_depth: true }).extend({ hint_mode: z.literal('depth') }),
+  hintPreferences.pick({ hint_mode: true, hint_duration_ms: true }).extend({ hint_mode: z.literal('time') }),
+]);
+// Use the same position and a fresh engine so runs can be compared.
+const HINT_TEST_FEN = 'r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 4 7';
+const activeHintTests = new Set<number>();
 
 const profileSchema = z.object({
   display_name: z.string().trim().min(1).max(60).optional(),
@@ -27,7 +41,7 @@ const profileSchema = z.object({
   sound_set: z.enum(['classic', 'soft']).optional(),
   move_sound_set: z.enum(['classic', 'board']).optional(),
   kid_piece_emotions: z.boolean().optional(),
-});
+}).merge(hintPreferences.partial());
 
 router.get('/profile', (c) => {
   const user = c.get('user');
@@ -54,6 +68,26 @@ router.patch('/profile', async (c) => {
   db.prepare(`UPDATE profiles SET ${fields.join(', ')} WHERE user_id = ?`).run(...values);
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(user.id) as Profile;
   return c.json({ profile });
+});
+
+router.post('/hint-test', async (c) => {
+  const parsed = hintTestSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: 'invalid_input' }, 400);
+  const { id } = c.get('user');
+  if (activeHintTests.has(id) || activeHintTests.size >= 2) return c.json({ error: 'busy' }, 429);
+
+  activeHintTests.add(id);
+  try {
+    const budget = hintBudget(parsed.data);
+    const result = await searchHint(new StockfishEngine(), HINT_TEST_FEN, budget);
+    if (result.depth === 0) return c.json({ error: 'unavailable' }, 503);
+    const line_plies = result.pv[0] === result.bestMoveUci ? result.pv.length : 0;
+    return c.json({ depth: result.depth, elapsed_ms: result.elapsed_ms, line_plies });
+  } catch {
+    return c.json({ error: 'unavailable' }, 503);
+  } finally {
+    activeHintTests.delete(id);
+  }
 });
 
 export default router;

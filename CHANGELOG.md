@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Choose a bird, black bird, eagle, or owl as your profile avatar.
 
+### Added: configurable bot hint search (#120, @JacobStephens2)
+
+- Choose a depth or time limit for the bot-game **Hint** in Settings. **Test hint** shows the depth Stockfish reaches on a sample position.
+
 ## [7.22.0] — 2026-11-30
 
 *Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
