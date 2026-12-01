@@ -332,6 +332,10 @@
       "hamster": "Hámster",
       "turtle": "Tortuga",
       "penguin": "Pingüino",
+      "bird": "Pájaro",
+      "blackBird": "Mirlo",
+      "eagle": "Águila",
+      "owl": "Búho",
       "whale": "Ballena",
       "star": "Estrella",
       "glowingStar": "Estrella brillante"
