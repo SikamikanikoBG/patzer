@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.23.0] — 2026-12-01
+
+*Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
+
 ### Added: bird avatars in Settings (#112, @JacobStephens2)
 
 - Choose a bird, black bird, eagle, or owl as your profile avatar.
