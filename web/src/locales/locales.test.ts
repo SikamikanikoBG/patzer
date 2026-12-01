@@ -188,6 +188,27 @@ describe.each([['de', de], ['ru', ru], ['uk', uk], ['bg', bg], ['es', es], ['fr'
   });
 });
 
+describe.each([['bg', bg], ['es', es]] as const)('%s AI usage panel', (lang, texts) => {
+  it('translates all usage keys and keeps their interpolation placeholders', () => {
+    const english = flatten(en.admin.usage);
+    const translated = flatten(texts.admin.usage);
+    const categories = new Intl.PluralRules(lang).resolvedOptions().pluralCategories;
+    const expected = new Map<string, string>();
+    for (const [key, value] of Object.entries(english)) {
+      if (key.endsWith('_other')) {
+        for (const category of categories) expected.set(key.replace(/_other$/, `_${category}`), value);
+      } else if (!key.endsWith('_one')) {
+        expected.set(key, value);
+      }
+    }
+
+    expect(Object.keys(translated).sort()).toEqual([...expected.keys()].sort());
+    for (const [key, value] of expected) {
+      expect(placeholders(translated[key]!), key).toEqual(placeholders(value));
+    }
+  });
+});
+
 // In vs Friend the colour picks the invited opponent's side, so its label must
 // not be the "Your color" the vs Bot picker uses.
 describe('vs Friend colour label', () => {

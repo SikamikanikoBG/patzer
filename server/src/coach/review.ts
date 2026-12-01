@@ -465,6 +465,7 @@ async function callPhase(
   audience: Audience,
   userColor: 'white' | 'black',
   signal?: AbortSignal,
+  userId?: number,
 ): Promise<PhaseProse> {
   const userAcc = userColor === 'white' ? data.accuracy_white : data.accuracy_black;
   const userAcpl = userColor === 'white' ? data.acpl_white : data.acpl_black;
@@ -499,7 +500,7 @@ async function callPhase(
     const result = await chatJsonRetry<{ prose?: string }>([
       { role: 'system', content: sys },
       { role: 'user', content: task },
-    ], { temperature: 0.2, numPredict: 450, signal });
+    ], { temperature: 0.2, numPredict: 450, signal, purpose: 'review', userId });
     const prose = (result.prose ?? '').trim() || fallbackPhase(phase, userAcc, slice.length, language);
     return { from_ply: data.from_ply, to_ply: data.to_ply, accuracy: userAcc, acpl: userAcpl, prose };
   } catch {
@@ -593,7 +594,7 @@ async function callKeyMoment(
     const result = await chatJsonRetry<{ title?: string; what_happened?: string; why_it_matters?: string; what_to_learn?: string; prose?: string }>([
       { role: 'system', content: sys },
       { role: 'user', content: task },
-    ], { temperature: 0.2, numPredict: 500, signal });
+    ], { temperature: 0.2, numPredict: 500, signal, purpose: 'review', userId: args.userId });
     const title = (result.title ?? '').trim() || text.keyMoment;
     // Slot-fill OR legacy `prose` field — accept both for backward compat.
     const prose = result.prose?.trim() || joinSlots(result.what_happened, result.why_it_matters, result.what_to_learn) || fallbackMoment(moment, byUser, language);
@@ -687,7 +688,7 @@ async function callSummary(args: BuildReviewArgs): Promise<{ summary: string; sk
     const result = await chatJsonRetry<{ summary?: string; skill_assessment?: string; opening_prose?: string }>([
       { role: 'system', content: sys },
       { role: 'user', content: task },
-    ], { temperature: 0.2, numPredict: 600, signal });
+    ], { temperature: 0.2, numPredict: 600, signal, purpose: 'review', userId: args.userId });
     return {
       summary: (result.summary ?? '').trim() || fallbackSummary(userAcc, counts, language),
       skill_assessment: (result.skill_assessment ?? '').trim() || fallbackSkill(userElo, language),
@@ -728,15 +729,15 @@ export async function buildGameReview(args: BuildReviewArgs): Promise<GameReview
   const phases: GameReview['phases'] = { opening: null, middlegame: null, endgame: null };
   const phaseSplit = args.analysis.phase_split;
   if (phaseSplit?.opening) {
-    phases.opening = await callPhase('opening', phaseSplit.opening, args.analysis.moves, args.language, args.audience, args.userColor, args.signal);
+    phases.opening = await callPhase('opening', phaseSplit.opening, args.analysis.moves, args.language, args.audience, args.userColor, args.signal, args.userId);
     done++; fire('phase:opening');
   }
   if (phaseSplit?.middlegame) {
-    phases.middlegame = await callPhase('middlegame', phaseSplit.middlegame, args.analysis.moves, args.language, args.audience, args.userColor, args.signal);
+    phases.middlegame = await callPhase('middlegame', phaseSplit.middlegame, args.analysis.moves, args.language, args.audience, args.userColor, args.signal, args.userId);
     done++; fire('phase:middlegame');
   }
   if (phaseSplit?.endgame) {
-    phases.endgame = await callPhase('endgame', phaseSplit.endgame, args.analysis.moves, args.language, args.audience, args.userColor, args.signal);
+    phases.endgame = await callPhase('endgame', phaseSplit.endgame, args.analysis.moves, args.language, args.audience, args.userColor, args.signal, args.userId);
     done++; fire('phase:endgame');
   }
 

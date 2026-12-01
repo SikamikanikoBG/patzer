@@ -66,13 +66,21 @@ function openAiChat(res: ServerResponse, body: Record<string, unknown> | undefin
     // Real servers slip in keep-alives and half-written frames; those lines are
     // skipped, which is not the same as skipping a failure from our own handler.
     res.write('data: not json\n\n');
-    for (const part of ['Develop ', 'your ', 'knight.']) {
-      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: part } }] })}\n\n`);
-    }
+    // Usage only when asked for, and the way Gemini sends it: a running total
+    // on more than one chunk, with hidden thinking as the gap between
+    // total_tokens and prompt + completion (seen live, 2026-11-29).
+    const wantsUsage = (body?.stream_options as { include_usage?: boolean } | undefined)?.include_usage === true;
+    ['Develop ', 'your ', 'knight.'].forEach((part, i) => {
+      const usage = wantsUsage && i > 0 ? { usage: { prompt_tokens: 33, completion_tokens: i, total_tokens: 33 + i + 17 } } : {};
+      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: part } }], ...usage })}\n\n`);
+    });
     res.end('data: [DONE]\n\n');
     return;
   }
-  json(res, 200, { choices: [{ message: { content: jsonMode ? '{"summary":"ok"}' : 'OK' } }] });
+  json(res, 200, {
+    choices: [{ message: { content: jsonMode ? '{"summary":"ok"}' : 'OK' } }],
+    usage: { prompt_tokens: 100, completion_tokens: 40, total_tokens: 160 },
+  });
 }
 
 async function startFake(kind: 'ollama' | 'vllm' | 'deepseek' | 'lmstudio' | 'gemini'): Promise<Fake> {
@@ -91,7 +99,7 @@ async function startFake(kind: 'ollama' | 'vllm' | 'deepseek' | 'lmstudio' | 'ge
           res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
           res.write('not json\n');
           for (const part of ['Develop ', 'your ', 'knight.']) res.write(JSON.stringify({ message: { content: part }, done: false }) + '\n');
-          res.end(JSON.stringify({ message: { content: '' }, done: true }) + '\n');
+          res.end(JSON.stringify({ message: { content: '' }, done: true, prompt_eval_count: 12, eval_count: 7 }) + '\n');
           return;
         }
         return json(res, 200, { message: { content: body?.format === 'json' ? '{"summary":"ok"}' : 'OK' } });
@@ -895,5 +903,128 @@ describe('Admin → System test buttons', () => {
       headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({ gemini_reasoning_effort: 'none' }),
     });
+  });
+});
+
+// Cost tracking: every call records the tokens the provider reported, and the
+// cost at the model's price that day, in llm_usage. Admin → System reads it.
+describe('usage and cost', () => {
+  type Row = { provider: string; model: string; purpose: string; user_id: number | null; input_tokens: number; output_tokens: number; cost_usd: number | null };
+  let usage: typeof import('../src/coach/usage.js');
+  let rows: () => Row[];
+
+  beforeAll(async () => {
+    usage = await import('../src/coach/usage.js');
+    const { db } = await import('../src/db.js');
+    rows = () => db.prepare('SELECT provider, model, purpose, user_id, input_tokens, output_tokens, cost_usd FROM llm_usage ORDER BY id').all() as Row[];
+  });
+  beforeEach(async () => {
+    (await import('../src/db.js')).db.prepare('DELETE FROM llm_usage').run();
+    setSetting('llm_prices', '');
+  });
+
+  it('asks Gemini for streamed usage and bills hidden thinking as output', async () => {
+    useProvider('gemini', fakes.gemini.url);
+    setSetting('gemini_model', 'gemini-4-hydrogen');
+    await llm.chatStream([{ role: 'user', content: 'hi' }], () => {}, { fallback: false, purpose: 'coach_auto', userId: 1 });
+    expect(fakes.gemini.seen.find((s) => s.method === 'POST')?.body).toMatchObject({ stream_options: { include_usage: true } });
+    // The last running total wins: prompt 33, total 33 + 2 + 17 → 19 billed as output.
+    expect(rows()).toEqual([{ provider: 'gemini', model: 'gemini-4-hydrogen', purpose: 'coach_auto', user_id: 1, input_tokens: 33, output_tokens: 19, cost_usd: expect.closeTo((33 * 1.5 + 19 * 7.5) / 1e6, 12) }]);
+  });
+
+  it('records JSON reviews and model tests too', async () => {
+    useProvider('deepseek', fakes.deepseek.url);
+    await llm.chatJson([{ role: 'user', content: 'review' }], { purpose: 'review', userId: 1 });
+    await llm.testModel(fakes.deepseek.url, MODEL.deepseek, 5000, 'deepseek');
+    expect(rows().map((r) => [r.purpose, r.input_tokens, r.output_tokens])).toEqual([['review', 100, 60], ['model_test', 100, 60]]);
+    // No built-in price for DeepSeek: tokens are kept, the cost is unknown rather than $0.
+    expect(rows().every((r) => r.cost_usd === null)).toBe(true);
+  });
+
+  it('records tokens for both attempts when truncated Gemini JSON is retried', async () => {
+    useProvider('gemini', fakes.gemini.url);
+    geminiChatReply = (body) => Number(body?.max_tokens) === 600 ? {
+      status: 200,
+      payload: {
+        choices: [{ finish_reason: 'length', message: { content: '{"summary":"cut off' } }],
+        usage: { prompt_tokens: 100, total_tokens: 700 },
+      },
+    } : {
+      status: 200,
+      payload: {
+        choices: [{ finish_reason: 'stop', message: { content: '{"summary":"complete"}' } }],
+        usage: { prompt_tokens: 100, total_tokens: 800 },
+      },
+    };
+
+    const messages = [{ role: 'user' as const, content: 'review' }];
+    await expect(llm.chatJsonRetry(messages, { numPredict: 600, purpose: 'review' }))
+      .resolves.toEqual({ summary: 'complete' });
+    expect(rows().map((r) => [r.purpose, r.input_tokens, r.output_tokens]))
+      .toEqual([['review', 100, 600], ['review', 100, 700]]);
+  });
+
+  it('does not send stream_options to vLLM or LM Studio, and prices local models at $0', async () => {
+    useProvider('vllm', fakes.vllm.url);
+    await llm.chatStream([{ role: 'user', content: 'hi' }], () => {});
+    expect(fakes.vllm.seen.find((s) => s.method === 'POST')?.body).not.toHaveProperty('stream_options');
+    await llm.chatJson([{ role: 'user', content: 'review' }]);
+    expect(rows()).toEqual([expect.objectContaining({ provider: 'vllm', input_tokens: 100, output_tokens: 60, cost_usd: 0, purpose: 'other' })]);
+  });
+
+  it('reads Ollama token counts from the final chunk', async () => {
+    useProvider('ollama', fakes.ollama.url);
+    await llm.chatStream([{ role: 'user', content: 'hi' }], () => {}, { purpose: 'hint' });
+    expect(rows()).toEqual([expect.objectContaining({ provider: 'ollama', purpose: 'hint', input_tokens: 12, output_tokens: 7, cost_usd: 0 })]);
+  });
+
+  it('switches price on a dated change and matches a dated model variant to its family', () => {
+    expect(usage.priceFor('gemini', 'gemini-3.8-flash', '2026-12-31')).toMatchObject({ in: 0.75, out: 3.75 });
+    expect(usage.priceFor('gemini', 'gemini-3.8-flash', '2027-01-01')).toMatchObject({ in: 1.5, out: 7.5 });
+    expect(usage.priceFor('gemini', 'models/gemini-3.8-flash-preview-11-2026', '2026-12-01')).toMatchObject({ in: 0.75 });
+    expect(usage.priceFor('gemini', 'gemini-3.8-flashy')).toBeNull();
+    expect(usage.priceFor('ollama', 'anything')).toEqual({ in: 0, out: 0 });
+  });
+
+  it('reads usage objects defensively', () => {
+    expect(usage.usageFromOpenAi({ prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 })).toEqual({ inputTokens: 10, outputTokens: 5 });
+    expect(usage.usageFromOpenAi({ prompt_tokens: 10, completion_tokens: 5 })).toEqual({ inputTokens: 10, outputTokens: 5 });
+    expect(usage.usageFromOpenAi({ prompt_tokens: 10, completion_tokens: 5, total_tokens: 3 })).toEqual({ inputTokens: 10, outputTokens: 5 });
+    expect(usage.usageFromOpenAi(null)).toBeNull();
+    expect(usage.usageFromOpenAi({})).toBeNull();
+  });
+
+  it('serves the summary to admins, and an override prices new calls only', async () => {
+    useProvider('gemini', fakes.gemini.url);
+    setSetting('gemini_model', 'gemini-4-hydrogen');
+    await llm.chatJson([{ role: 'user', content: 'review' }], { fallback: false, purpose: 'review', userId: 1 });
+    const save = await admin.request('/llm-prices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ prices: { 'gemini-4-hydrogen': { in: 10, out: 100 } } }),
+    });
+    expect(save.status).toBe(200);
+    await llm.chatJson([{ role: 'user', content: 'review' }], { fallback: false, purpose: 'review', userId: 1 });
+
+    const res = await admin.request('/llm-usage', { headers: { Cookie: adminCookie } });
+    expect(res.status).toBe(200);
+    const body = await res.json() as { summary: { windows: Record<string, { calls: number; cost_usd: number }>; by_user: Array<{ username: string | null }>; by_purpose: Array<{ purpose: string }> }; current: { model: string; price: { in: number } } };
+    const first = (100 * 1.5 + 60 * 7.5) / 1e6, second = (100 * 10 + 60 * 100) / 1e6;
+    expect(body.summary.windows.today).toMatchObject({ calls: 2, cost_usd: expect.closeTo(first + second, 12) });
+    expect(body.summary.windows.all_time.calls).toBe(2);
+    expect(body.summary.by_user[0]?.username).toBe('boss');
+    expect(body.summary.by_purpose.map((p) => p.purpose)).toEqual(['review']);
+    expect(body.current).toMatchObject({ model: 'gemini-4-hydrogen', price: { in: 10 } });
+
+    const bad = await admin.request('/llm-prices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ prices: { x: { in: -1, out: 1 } } }),
+    });
+    expect(bad.status).toBe(400);
+  });
+
+  it('is admin-only', async () => {
+    expect((await admin.request('/llm-usage')).status).toBe(401);
   });
 });
