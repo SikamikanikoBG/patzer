@@ -291,10 +291,13 @@ export class StockfishEngine {
     });
   }
 
-  async evaluate(fen: string, depth: number): Promise<EngineEval> {
+  async evaluate(fen: string, budget: number | { movetimeMs: number; depth?: number }): Promise<EngineEval> {
     assertNoNewline(fen, 'fen');
     await this.send(`position fen ${fen}`);
-    await this.send(`go depth ${depth}`);
+    const limit = typeof budget === 'number' ? `depth ${budget}`
+      : budget.depth === undefined ? `movetime ${budget.movetimeMs}`
+      : `depth ${budget.depth} movetime ${budget.movetimeMs}`;
+    await this.send(`go ${limit}`);
 
     let lastInfo: { cp: number | null; mate: number | null; pv: string[]; depth: number; seldepth: number } = {
       cp: null,
@@ -440,9 +443,10 @@ export class StockfishEngine {
     this.waiters = [];
     for (const h of handlers) h(new Error('engine_terminated'));
 
+    // The child can close its pipe while a hint is being canceled.
+    proc.stdin.on('error', () => { /* process-exit handling below still runs */ });
     try {
-      proc.stdin.write('stop\nquit\n');
-      proc.stdin.end();
+      proc.stdin.end('stop\nquit\n');
     } catch { /* ignore */ }
 
     if (!isRunning(proc)) return;

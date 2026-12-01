@@ -6,9 +6,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+### Added: read-only MCP server for your games (#124, @MousaXD)
 
 - Optional local stdio MCP server for listing saved games, fetching game details and reading existing game reviews with your Patzer account.
+
+## [7.23.0] — 2026-12-01
+
+*Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
+
+### Added: bird avatars in Settings (#112, @JacobStephens2)
+
+- Choose a bird, black bird, eagle, or owl as your profile avatar.
+
+### Added: configurable bot hint search (#120, @JacobStephens2)
+
+- Choose a depth or time limit for the bot-game **Hint** in Settings. **Test hint** shows the depth Stockfish reaches on a sample position.
+
+### Added: what the AI coach costs, in Admin → System (#117, @JacobStephens2)
+
+- **Every coach call is counted.** Each call to the LLM — the live coach in Play, "explain this move", hints,
+  Game Review and model tests — records the tokens the provider reported and, for a hosted model, what they
+  cost at that model's price on the day. The cost is stored with the call, so a later price change (or an
+  introductory price ending) doesn't rewrite last month.
+- **A new *AI usage & cost* panel** in Admin → System: today, 7 days, this month, 30 days and all time, then
+  the last 30 days by feature, by model, by player, and as a daily bar chart (hover a day for its figures; the
+  table is one click away).
+- **Thinking is billed as output.** Gemini reports hidden reasoning only as the gap between `total_tokens` and
+  prompt + completion; that gap is counted as output, the way Google bills it. A streamed reply only carries
+  usage when asked, so Gemini and DeepSeek streams now send `stream_options: {include_usage: true}` (vLLM and
+  LM Studio don't, since they cost nothing and an older build may reject the field).
+- **Prices you can correct.** Built-in prices cover the current Gemini models, including the dated price changes
+  Google has announced. Any model — DeepSeek, or a new Gemini — can be priced or re-priced under *Prices*.
+  A call to a model with no price keeps its tokens and is marked, rather than shown as $0. Ollama, vLLM and
+  LM Studio are always $0.
+- The figures are estimates at paid-tier rates: a Gemini key on Google's free tier pays nothing for the same
+  calls. Rows older than 400 days are dropped at startup.
 
 ## [7.22.0] — 2026-11-30
 

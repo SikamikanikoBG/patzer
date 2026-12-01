@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { LANGUAGES, type Language } from '../lib/languages';
 import { Volume2, Save, User as UserIcon, Palette, Sparkles, Type, Check, Smile } from 'lucide-react';
 import { api } from '../api';
-import { useAuth, type Profile, type BoardTheme, type SiteTheme, type SoundSet, type MoveSoundSet } from '../state/auth';
+import { useAuth, HINT_LIMITS, type HintPreferences, type Profile, type BoardTheme, type SiteTheme, type SoundSet, type MoveSoundSet } from '../state/auth';
 import { getVoices, onVoicesReady, speak } from '../lib/tts';
 import { moveSoundsReady, playSound, setMoveSoundSet, setSoundSet } from '../lib/sounds';
 
@@ -25,6 +25,10 @@ export const AVATARS = [
   { emoji: '🐹', key: 'hamster' },
   { emoji: '🐢', key: 'turtle' },
   { emoji: '🐧', key: 'penguin' },
+  { emoji: '🐦', key: 'bird' },
+  { emoji: '🐦‍⬛', key: 'blackBird' },
+  { emoji: '🦅', key: 'eagle' },
+  { emoji: '🦉', key: 'owl' },
   { emoji: '🐳', key: 'whale' },
   { emoji: '⭐', key: 'star' },
   { emoji: '🌟', key: 'glowingStar' },
@@ -40,19 +44,51 @@ export default function Settings() {
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [hoveredAvatarKey, setHoveredAvatarKey] = useState<AvatarKey | null>(null);
+  const [hintTesting, setHintTesting] = useState(false);
+  const [hintTestResult, setHintTestResult] = useState<{ depth: number; elapsed_ms: number; line_plies: number } | 'failed' | null>(null);
 
   useEffect(() => { if (user) setForm({ ...user.profile }); }, [user]);
   useEffect(() => onVoicesReady(() => setVoices(getVoices())), []);
 
   if (!form) return null;
 
+  const validDepth = Number.isInteger(form.hint_depth) && form.hint_depth >= HINT_LIMITS.minDepth && form.hint_depth <= HINT_LIMITS.maxDepth;
+  const validTime = form.hint_duration_ms >= HINT_LIMITS.minMs && form.hint_duration_ms <= HINT_LIMITS.maxMs;
+  const validHintLimit = form.hint_mode === 'depth' ? validDepth : validTime;
+  const number = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
+  const hintLimit = form.hint_mode === 'depth'
+    ? { hint_mode: 'depth', hint_depth: form.hint_depth }
+    : { hint_mode: 'time', hint_duration_ms: form.hint_duration_ms };
+
   function set<K extends keyof Profile>(k: K, v: Profile[K]) {
     setForm((f) => f ? { ...f, [k]: v } : f);
     setSaved(false); setDirty(true);
   }
 
+  function setHintPreference<K extends keyof HintPreferences>(key: K, value: Profile[K]) {
+    set(key, value);
+    setHintTestResult(null);
+  }
+
+  async function testHint() {
+    if (!form || !validHintLimit || hintTesting) return;
+    setHintTesting(true);
+    setHintTestResult(null);
+    try {
+      setHintTestResult(await api.post<{ depth: number; elapsed_ms: number; line_plies: number }>('/api/settings/hint-test', hintLimit));
+    } catch {
+      setHintTestResult('failed');
+    } finally {
+      setHintTesting(false);
+    }
+  }
+
   async function save() {
-    if (!form) return;
+    if (!form || !validHintLimit) return;
+    const savedProfile = user?.profile;
+    const hintChanged = form.hint_mode !== savedProfile?.hint_mode || (form.hint_mode === 'depth'
+      ? form.hint_depth !== savedProfile?.hint_depth
+      : form.hint_duration_ms !== savedProfile?.hint_duration_ms);
     await api.patch('/api/settings/profile', {
       display_name: form.display_name,
       avatar_emoji: form.avatar_emoji,
@@ -61,6 +97,7 @@ export default function Settings() {
       chesscom_username: form.chesscom_username || null,
       lichess_username: form.lichess_username || null,
       coach_behavior: form.coach_behavior,
+      ...(hintChanged ? hintLimit : {}),
       tts_enabled: !!form.tts_enabled,
       tts_voice: form.tts_voice,
       tts_rate: form.tts_rate,
@@ -302,6 +339,46 @@ export default function Settings() {
               <div className="text-xs text-ink-500">{t('settings.blunderWarningDesc')}</div>
             </div>
           </label>
+          <div className="space-y-2 px-2">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="space-y-1">
+                <span className="label">{t('settings.hintSearchLimit')}</span>
+                <select className="input" value={form.hint_mode} disabled={hintTesting}
+                  onChange={(e) => setHintPreference('hint_mode', e.target.value === 'time' ? 'time' : 'depth')}>
+                  <option value="depth">{t('settings.hintModeDepth')}</option>
+                  <option value="time">{t('settings.hintModeTime')}</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="label">{t(form.hint_mode === 'depth' ? 'settings.hintDepth' : 'settings.hintTime')}</span>
+                {form.hint_mode === 'depth' ? (
+                  <input type="number" className="input" value={form.hint_depth || ''} disabled={hintTesting}
+                    min={HINT_LIMITS.minDepth} max={HINT_LIMITS.maxDepth} aria-invalid={!validDepth}
+                    onChange={(e) => setHintPreference('hint_depth', Number(e.target.value))} />
+                ) : (
+                  <input type="number" className="input" value={form.hint_duration_ms / 1000 || ''} disabled={hintTesting}
+                    min={HINT_LIMITS.minMs / 1000} max={HINT_LIMITS.maxMs / 1000} step="0.1" aria-invalid={!validTime}
+                    onChange={(e) => setHintPreference('hint_duration_ms', Math.round(Number(e.target.value) * 1000))} />
+                )}
+              </label>
+              <button type="button" className="btn-secondary" onClick={testHint} disabled={hintTesting || !validHintLimit}>
+                {t(hintTesting ? 'settings.hintTesting' : 'settings.hintTest')}
+              </button>
+            </div>
+            {!validHintLimit && <p className="text-sm text-red-600">{form.hint_mode === 'depth'
+              ? t('settings.hintDepthRange', { min: number.format(HINT_LIMITS.minDepth), max: number.format(HINT_LIMITS.maxDepth) })
+              : t('settings.hintTimeRange', { min: number.format(HINT_LIMITS.minMs / 1000), max: number.format(HINT_LIMITS.maxMs / 1000) })}
+            </p>}
+            <p className="text-xs text-ink-500">{t('settings.hintTestHelp', { max: number.format(HINT_LIMITS.maxMs / 1000) })}</p>
+            <div role="status" className="text-sm">
+              {hintTestResult === 'failed' ? t('settings.hintTestFailed') : hintTestResult && (
+                <>
+                  <p>{t('settings.hintTestResult', { depth: number.format(hintTestResult.depth), seconds: number.format(hintTestResult.elapsed_ms / 1000) })}</p>
+                  {hintTestResult.line_plies > 0 && <p>{t('settings.hintTestLine', { plies: number.format(hintTestResult.line_plies) })}</p>}
+                </>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -401,7 +478,7 @@ export default function Settings() {
             {saved ? <span className="inline-flex items-center gap-1 text-accent-600"><Check className="h-4 w-4" />{t('settings.saved')}</span>
               : dirty ? t('settings.unsaved') : t('settings.noChanges')}
           </div>
-          <button onClick={save} disabled={!dirty} className="btn-primary">
+          <button onClick={save} disabled={!dirty || !validHintLimit} className="btn-primary">
             <Save className="h-4 w-4" /> {t('common.save')}
           </button>
         </div>

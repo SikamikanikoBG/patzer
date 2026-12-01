@@ -1,4 +1,5 @@
 import { chatStream } from "./llm.js";
+import type { LlmPurpose } from "./usage.js";
 import { systemPrompt } from "./locales.js";
 import { correctionNote, explainMovePrompt, hintPrompt } from "./facts.js";
 import { contradiction, explainCoaching, fallbackText, hintCoaching, type CoachAction } from "./coaching.js";
@@ -34,14 +35,18 @@ export interface CoachAnswer {
   source: "llm" | "llm_retry" | "fallback";
 }
 
-interface RunOpts { signal?: AbortSignal; numPredict?: number; temperature?: number }
+interface RunOpts {
+  signal?: AbortSignal; numPredict?: number; temperature?: number;
+  /** For the usage log: the in-game auto-coach passes 'coach_auto'. */
+  purpose?: LlmPurpose; userId?: number;
+}
 
 async function generate(sys: string, usr: string, opts: RunOpts): Promise<string> {
   let acc = "";
   await chatStream(
     [{ role: "system", content: sys }, { role: "user", content: usr }],
     (t) => { acc += t; },
-    { temperature: opts.temperature ?? 0.15, numPredict: opts.numPredict ?? 360, signal: opts.signal },
+    { temperature: opts.temperature ?? 0.15, numPredict: opts.numPredict ?? 360, signal: opts.signal, purpose: opts.purpose ?? "coach_explain", userId: opts.userId },
   );
   return acc.trim();
 }
@@ -76,6 +81,7 @@ export async function coachExplain(
   const sys = systemPrompt(aud, lang);
   const usr = explainMovePrompt(input, lang, aud, coaching.facts);
 
+  opts = { ...opts, userId };
   const first = clean(await generate(sys, usr, opts));
   if (first && !contradiction(first, params.classification, lang)) {
     return { text: first, actions: coaching.actions, source: "llm" };
@@ -108,7 +114,7 @@ export async function coachHint(
   await chatStream(
     [{ role: "system", content: sys }, { role: "user", content: usr }],
     onChunk,
-    { temperature: opts.temperature ?? 0.3, numPredict: opts.numPredict ?? 220, signal: opts.signal },
+    { temperature: opts.temperature ?? 0.3, numPredict: opts.numPredict ?? 220, signal: opts.signal, purpose: "hint", userId },
   );
   return { actions: coaching.actions };
 }

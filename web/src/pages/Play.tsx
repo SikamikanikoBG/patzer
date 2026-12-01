@@ -99,6 +99,8 @@ interface ServerMsg {
   reason?: string;
   game_id?: number;
   best_uci?: string;
+  request_id?: number;
+  reply_san?: string | null;
   message?: string;
   ply?: number;
   classification?: Classification;
@@ -188,8 +190,12 @@ export default function Play() {
   const [blackMs, setBlackMs] = useState(0);
   const [result, setResult] = useState<GameResult | null>(null);
   const [coachConfigured, setCoachConfigured] = useState(false);
-  const [hint, setHint] = useState<{ from: string; to: string } | null>(null);
+  const [hint, setHint] = useState<{ from: string; to: string; san?: string; reply?: string | null } | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
+  const [hintFailed, setHintFailed] = useState(false);
+  const [botReady, setBotReady] = useState(false);
+  const nextHintRequestId = useRef(0);
+  const pendingHintRequestId = useRef<number | null>(null);
   const [opponent, setOpponent] = useState<{ display_name: string; online: boolean } | null>(null);
   const [blunder, setBlunder] = useState<BlunderPreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
@@ -232,7 +238,14 @@ export default function Play() {
         // Via refs, so a message arriving after a reconnect never lands in the
         // closure from the render that happened to open the socket.
         onMessage: (ev) => handleMessageRef.current(ev),
-        onStatusChange: (up) => { setConnected(up); connectedRef.current = up; },
+        onStatusChange: (up) => {
+          setConnected(up);
+          connectedRef.current = up;
+          if (!up) {
+            setBotReady(false);
+            clearHint();
+          }
+        },
       });
     }
     return socketRef.current;
@@ -395,8 +408,10 @@ export default function Play() {
 
   function resetGameState() {
     resultRef.current = null;
+    setBotReady(false);
     setFen(START_FEN);
-    setMoves([]); setResult(null); setHint(null); setLastClassifiedMove(null);
+    clearHint();
+    setMoves([]); setResult(null); setLastClassifiedMove(null);
     setOpponent(null); setBoardArrows([]);
     setPositions([{ fen: START_FEN }]);
     setBrowseIndex(null);
@@ -438,6 +453,7 @@ export default function Play() {
     switch (msg.type) {
       case 'game_started':
       case 'pvp_hello': {
+        if (msg.type === 'game_started') setBotReady(true);
         // A reconnect that lands on a game we already saw finish must not put
         // the result away and hand the board back — the server replays the
         // position either way, and a checkmate is still a checkmate.
@@ -480,7 +496,7 @@ export default function Play() {
         loadHistory(msg.history, msg.fen ?? START_FEN);
         if (msg.whiteTimeMs !== undefined) setWhiteMs(msg.whiteTimeMs);
         if (msg.blackTimeMs !== undefined) setBlackMs(msg.blackTimeMs);
-        setHint(null); setLastClassifiedMove(null); setBlunder(null); setPreviewing(false);
+        clearHint(); setLastClassifiedMove(null); setBlunder(null); setPreviewing(false);
         forceBoardSync();
         break;
       }
@@ -520,7 +536,7 @@ export default function Play() {
         }
         if (msg.whiteTimeMs !== undefined) setWhiteMs(msg.whiteTimeMs);
         if (msg.blackTimeMs !== undefined) setBlackMs(msg.blackTimeMs);
-        setHint(null);
+        clearHint();
         setDrawOffer(null); setTakeback(null);
         // A move landed — if it's now our turn and we have moves queued, play
         // the next one. It has to be re-checked against the real position:
@@ -590,6 +606,8 @@ export default function Play() {
         break;
       }
       case 'game_over':
+        clearHint();
+        setBotReady(false);
         clearPremoves();
         setPending(null);
         setPhase('over');
@@ -600,8 +618,14 @@ export default function Play() {
         if (msg.game_id) setResult((r) => r ? { ...r, gameId: msg.game_id } : { result: '?', reason: '?', gameId: msg.game_id });
         break;
       case 'hint':
+        if (!pvpGameId && (pendingHintRequestId.current === null || msg.request_id !== pendingHintRequestId.current)) break;
+        pendingHintRequestId.current = null;
         setHintLoading(false);
-        if (msg.best_uci) setHint({ from: msg.best_uci.slice(0, 2), to: msg.best_uci.slice(2, 4) });
+        if (msg.best_uci) {
+          setHint({ from: msg.best_uci.slice(0, 2), to: msg.best_uci.slice(2, 4), san: msg.best_san, reply: msg.reply_san });
+        } else if (!pvpGameId) {
+          setHintFailed(true);
+        }
         break;
       case 'analysis_ready':
         // PvP analysis is ready — could refresh UI; for now just no-op
@@ -671,6 +695,7 @@ export default function Play() {
       const c = new Chess(baseFen);
       const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
       if (!m) return;
+      if (!pvpGameId) cancelHint();
       setPending({ fen: c.fen(), from: m.from, to: m.to });
       if (sound) { soundForMove(inferMoveFlagsFromSan(m.san)); soundedRef.current = uci; }
     } catch { /* illegal here — the server will say so and the board re-syncs */ }
@@ -687,7 +712,7 @@ export default function Play() {
     forceBoardSync(); // roll back the chessground visual to the authoritative FEN
   }
 
-  function resign() { socket().send({ type: 'resign' }); }
+  function resign() { clearHint(); socket().send({ type: 'resign' }); }
   /** First tap arms Resign, second tap (while armed) actually resigns. */
   function handleResignClick() {
     if (!resignArmed) { setResignArmed(true); return; }
@@ -712,9 +737,31 @@ export default function Play() {
   const offerRematch = () => sendType('offer_rematch');
   const acceptRematch = () => sendType('accept_rematch');
   const declineRematch = () => sendType('decline_rematch');
+  function clearHint() {
+    pendingHintRequestId.current = null;
+    setHint(null);
+    setHintLoading(false);
+    setHintFailed(false);
+  }
+
+  function cancelHint() {
+    const requestId = pendingHintRequestId.current;
+    if (requestId !== null) socketRef.current?.send({ type: 'cancel_hint', request_id: requestId });
+    clearHint();
+  }
+
   function requestHint() {
-    setHintLoading(true);
-    socket().send({ type: 'request_hint' });
+    if (pvpGameId) {
+      setHintLoading(socket().send({ type: 'request_hint' }));
+      return;
+    }
+    if (!canRequestBotHint || pendingHintRequestId.current !== null) return;
+    const requestId = ++nextHintRequestId.current;
+    const sent = socket().send({ type: 'request_hint', request_id: requestId });
+    pendingHintRequestId.current = sent ? requestId : null;
+    setHint(null);
+    setHintLoading(sent);
+    setHintFailed(!sent);
   }
 
   function startSheetDrag(event: React.PointerEvent<HTMLElement>) {
@@ -761,13 +808,14 @@ export default function Play() {
   const canQueueMore = shadowTurn === userColor && premoves.length < MAX_PREMOVES;
   const movable = phase === 'playing' && !blunder && !previewing && !isBrowsing
     && (boardTurn === userColor ? true : canQueueMore);
+  const canRequestBotHint = phase === 'playing' && botReady && connected && turn === userColor && !isBrowsing && !pending;
+  function browseTo(index: number) {
+    if (!pvpGameId && index < liveIndex && index !== browseIndex) cancelHint();
+    setBrowseIndex(index < liveIndex ? index : null);
+  }
   const goToLive = () => setBrowseIndex(null);
-  const stepBack = () => setBrowseIndex((b) => Math.max(0, (b ?? liveIndex) - 1));
-  const stepForward = () => setBrowseIndex((b) => {
-    const next = (b ?? liveIndex) + 1;
-    if (next >= liveIndex) return null;
-    return next;
-  });
+  const stepBack = () => browseTo(Math.max(0, (browseIndex ?? liveIndex) - 1));
+  const stepForward = () => browseTo((browseIndex ?? liveIndex) + 1);
 
   // Keyboard nav for the browse rewind (skip when typing in inputs)
   useEffect(() => {
@@ -777,7 +825,7 @@ export default function Play() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); stepBack(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); stepForward(); }
-      else if (e.key === 'Home') { e.preventDefault(); setBrowseIndex(0); }
+      else if (e.key === 'Home') { e.preventDefault(); browseTo(0); }
       else if (e.key === 'End') { e.preventDefault(); goToLive(); }
       else if (e.key === 'Escape' && premovesRef.current.length > 0) {
         e.preventDefault(); clearPremoves(); forceBoardSync();
@@ -953,6 +1001,11 @@ export default function Play() {
   const oppLabel = opponent ? opponent.display_name : (userColor === 'white' ? t('play.black') : t('play.white'));
   const isPvP = !!pvpGameId;
   const oppDisconnected = isPvP && opponent && !opponent.online;
+  const hintDisabled = hintLoading || (isPvP ? isBrowsing : !canRequestBotHint);
+  const hintStatus = hintLoading ? t('play.hintPending')
+    : hintFailed ? t('play.hintFailed')
+    : hint?.san && hint.reply ? t('play.hintLine', { move: hint.san, reply: hint.reply })
+    : hint?.san ? t('play.hintMove', { move: hint.san }) : null;
 
   const statusNode = isBrowsing ? <span className="font-medium text-amber-600">{t('play.browsingPast')}</span>
     : previewing ? <Spinner inline label={t('play.checking')} />
@@ -1055,7 +1108,7 @@ export default function Play() {
           {/* Rewind nav — visible once at least one move has been played */}
           {phase !== 'setup' && positions.length > 1 && (
             <div className="mt-3 hidden items-center justify-center gap-1.5 sm:gap-2 lg:flex">
-              <button onClick={() => setBrowseIndex(0)} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindFirst')}><ChevronsLeft className="h-5 w-5" /></button>
+              <button onClick={() => browseTo(0)} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindFirst')}><ChevronsLeft className="h-5 w-5" /></button>
               <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
               <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-ink-100 px-3 font-mono text-sm tabular-nums dark:bg-ink-800 sm:h-11 sm:min-w-[5.5rem]">
                 {(browseIndex ?? liveIndex)} / {liveIndex}
@@ -1088,13 +1141,14 @@ export default function Play() {
                     </button>
                   </>
                 )}
-                <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 px-3 text-sm sm:px-4">
+                <button onClick={requestHint} disabled={hintDisabled} aria-busy={hintLoading} className="btn-secondary h-11 px-3 text-sm sm:px-4">
                   {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
                   {t('play.hint')}
                 </button>
               </div>
             </div>
           )}
+          {!isPvP && phase === 'playing' && <p role="status" className="mt-2 hidden text-right text-sm lg:block">{hintStatus}</p>}
           {/* Phone: one-line status under the board; everything else lives in the sticky bar. */}
           {phase === 'playing' && <div className="mt-2 text-center text-sm lg:hidden">{statusNode}</div>}
 
@@ -1158,6 +1212,7 @@ export default function Play() {
       {phase !== 'setup' && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 backdrop-blur dark:border-ink-700 dark:bg-ink-900/95 lg:hidden"
              style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          {!isPvP && phase === 'playing' && <p role="status" className={hintStatus ? 'px-2 pt-2 text-center text-sm' : undefined}>{hintStatus}</p>}
           <div className="mx-auto flex max-w-7xl items-center gap-1.5 px-2 py-2">
             <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
             <button onClick={isBrowsing ? stepForward : goToLive} disabled={!isBrowsing} className={`h-11 w-11 shrink-0 p-0 ${isBrowsing ? 'btn-primary' : 'btn-secondary'}`} title={isBrowsing ? t('play.rewindNext') : t('play.rewindLive')}>
@@ -1176,7 +1231,7 @@ export default function Play() {
               <span className="ml-1 rounded-full bg-ink-100 px-1.5 text-[11px] tabular-nums dark:bg-ink-800">{moves.length}</span>
             </button>
             {phase === 'playing' && (
-              <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.hint')}>
+              <button onClick={requestHint} disabled={hintDisabled} aria-busy={hintLoading} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.hint')}>
                 {hintLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Lightbulb className="h-5 w-5" />}
               </button>
             )}
