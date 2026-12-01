@@ -378,6 +378,10 @@
       "hamster": "Hamster",
       "turtle": "Tortue",
       "penguin": "Pingouin",
+      "bird": "Oiseau",
+      "blackBird": "Merle noir",
+      "eagle": "Aigle",
+      "owl": "Hibou",
       "whale": "Baleine",
       "star": "Étoile",
       "glowingStar": "Étoile brillante"

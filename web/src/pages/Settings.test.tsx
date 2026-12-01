@@ -75,6 +75,13 @@ const FOX_BY_LANG = {
   uk: 'Лисиця',
 } as const;
 
+const BIRD_AVATARS = {
+  bird: { name: 'Bird', emoji: '🐦' },
+  blackBird: { name: 'Black bird', emoji: '🐦‍⬛' },
+  eagle: { name: 'Eagle', emoji: '🦅' },
+  owl: { name: 'Owl', emoji: '🦉' },
+} as const;
+
 describe('Settings → avatar tooltips', () => {
   it('renders localized role="tooltip" and aria-label on every avatar button across all 7 languages', async () => {
     for (const { code } of LANGUAGES) {
@@ -90,12 +97,42 @@ describe('Settings → avatar tooltips', () => {
         expect(btn.textContent).toContain(emoji);
       }
 
+      for (const key of Object.keys(BIRD_AVATARS)) {
+        expect(i18n.getResource(code, 'translation', `settings.avatars.${key}`), `${code}.${key}`).toBeTruthy();
+      }
+
       const expectedFox = FOX_BY_LANG[code];
       const foxBtn = screen.getByRole('button', { name: expectedFox });
       expect(within(foxBtn).getByRole('tooltip', { hidden: true }).textContent).toBe(expectedFox);
 
       cleanup();
     }
+  });
+
+  it('keeps every avatar emoji within the profile limit of 1–8 characters', () => {
+    for (const { emoji } of AVATARS) {
+      expect(emoji.length).toBeGreaterThanOrEqual(1);
+      expect(emoji.length).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it('renders the bird avatars by name and saves the black bird emoji', async () => {
+    render(<Settings />);
+
+    for (const { name, emoji } of Object.values(BIRD_AVATARS)) {
+      const button = await screen.findByRole('button', { name });
+      expect(button.textContent).toContain(emoji);
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: BIRD_AVATARS.blackBird.name }));
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('common.save') }));
+
+    await waitFor(() => {
+      expect(patch).toHaveBeenCalledWith(
+        '/api/settings/profile',
+        expect.objectContaining({ avatar_emoji: BIRD_AVATARS.blackBird.emoji }),
+      );
+    });
   });
 
   it('shows the hovered avatar name immediately inline, restores selected on leave, and saves selection', async () => {

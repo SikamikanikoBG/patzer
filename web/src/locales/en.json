@@ -378,6 +378,10 @@
       "hamster": "Hamster",
       "turtle": "Turtle",
       "penguin": "Penguin",
+      "bird": "Bird",
+      "blackBird": "Black bird",
+      "eagle": "Eagle",
+      "owl": "Owl",
       "whale": "Whale",
       "star": "Star",
       "glowingStar": "Glowing star"
