@@ -345,6 +345,7 @@ Estimated Elo comes from average centipawn loss on a piecewise curve calibrated 
 
 ## More
 
+- **[Local MCP setup](docs/MCP.md)** — connect Claude Desktop or another stdio MCP client to your saved games and reviews.
 - **[Single sign-on](docs/OIDC.md)** — Authentik / Keycloak / OpenID Connect setup, SSO-only installs, admins from a provider group, account matching, logout, troubleshooting.
 - **[FAQ](docs/FAQ.md)** — what Patzer is and isn't, Chess.com API legality, playing a friend across the internet, NAT/proxy notes, backup, "I lost my admin password", language additions.
 - **[Roadmap](ROADMAP.md)** — what's queued and what's deliberately out of scope.
