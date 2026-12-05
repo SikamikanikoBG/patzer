@@ -16,4 +16,6 @@
  - [gregoriopompei](https://github.com/gregoriopompei) — single sign-on with OpenID Connect (#72)
  - [jay23606](https://github.com/jay23606) — vs Friend colour label (#102)
  - [dloyd09](https://github.com/dloyd09) — found and diagnosed the vs Friend lobby refetch loop (#109)
- - [JacobStephens2](https://github.com/JacobStephens2) — Gemini JSON truncation fix, two-tap Resign, live Game Review progress, avatar names, bird avatars, configurable bot hints, AI coach usage and cost panel (#118, #119, #113, #114, #112, #120, #117)
+ - [JacobStephens2](https://github.com/JacobStephens2) — Gemini JSON truncation fix, two-tap Resign, live Game Review progress, avatar names, bird avatars, configurable bot hints, AI coach usage and cost panel, OpenRouter reasoning fallback and cost tracking (#118, #119, #113, #114, #112, #120, #117, #121)
+ - [MousaXD](https://github.com/MousaXD) — read-only stdio MCP server for your games (#124)
+ - [defunes43](https://github.com/defunes43) — OpenRouter coach provider (#115, via #121)

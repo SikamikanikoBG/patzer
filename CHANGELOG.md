@@ -6,11 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.24.0] — 2026-12-05
+
+*Merged contributions in this release — thank you, [@MousaXD](https://github.com/MousaXD), [@defunes43](https://github.com/defunes43) and [@JacobStephens2](https://github.com/JacobStephens2).*
+
 ### Added: read-only MCP server for your games (#124, @MousaXD)
 
 - Optional local stdio MCP server for listing saved games, fetching game details and reading existing game reviews with your Patzer account.
 
-### OpenRouter as a coach provider
+### Added: OpenRouter as a coach provider (#115, #121, @defunes43, @JacobStephens2)
 
 - **Admin → System → OpenRouter** — one key reaches the models of many vendors through
   [OpenRouter](https://openrouter.ai)'s OpenAI-compatible API. Same contract as DeepSeek: the URL defaults to
