@@ -359,3 +359,78 @@ describe('GameAnalyzer → the teacher without an engine line', () => {
     expect(screen.getByTestId('teacher-text').textContent).toMatch(/Better was c5\.$/);
   });
 });
+
+describe('GameAnalyzer → analysis already running on the server', () => {
+  it('shows the background run with its progress, keeps Analyze locked, and loads the result when it ends', async () => {
+    let finished = false;
+    const statusReplies = [
+      { analyzing: true, game_id: 1, done: 2, total: 4, percent: 50 },
+      { analyzing: false },
+    ];
+    let statusIdx = 0;
+
+    get.mockImplementation(async (path: string) => {
+      if (path === '/api/games/1') {
+        return {
+          game: { id: 1, pgn: '1. e4 e5 2. Nf3 Nc6', white: 'Dad', black: 'Opponent', result: '1-0', user_color: 'white' },
+          analysis: finished
+            ? {
+                depth: 14, accuracy_white: 90, accuracy_black: 85,
+                estimated_elo_white: 1500, estimated_elo_black: 1400,
+                performance_white: 1500, performance_black: 1400,
+                opening_eco: 'C44', opening_name: 'King Knight Opening',
+                key_moments_json: '[]', phase_split_json: null, moves_json: '[]',
+              }
+            : null,
+          // The Chess.com sync started this analysis, not this page.
+          analysis_progress: finished ? null : { done: 1, total: 4, percent: 25 },
+        };
+      }
+      if (path === '/api/games/1/review') return { review: null };
+      if (path === '/api/coach/status') return { configured: false };
+      if (path === '/api/analyze/status?game_id=1') {
+        const reply = statusReplies[Math.min(statusIdx, statusReplies.length - 1)]!;
+        statusIdx++;
+        if (!reply.analyzing) finished = true;
+        return reply;
+      }
+      return {};
+    });
+
+    renderAnalyzer();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    // No "Run engine analysis" to click: the button says it is analyzing and is locked.
+    expect(screen.queryByRole('button', { name: /run engine analysis/i })).toBeNull();
+    const busyBtn = screen.getByRole('button', { name: /Analyzing… \(50%\)/ }) as HTMLButtonElement;
+    expect(busyBtn.disabled).toBe(true);
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50');
+    expect(screen.getByText(/2 \/ 4/)).toBeDefined();
+
+    fireEvent.click(busyBtn);
+    expect(post).not.toHaveBeenCalled();
+
+    // The run ends: the page fetches the game again and shows the analysis.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Analyzing…/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /run engine analysis/i })).toBeNull();
+    expect(get.mock.calls.filter(([p]) => p === '/api/games/1').length).toBe(2);
+    expect(post).not.toHaveBeenCalled();
+
+    // Polling stops once the run is over.
+    const callsAtEnd = get.mock.calls.filter(([p]) => String(p).startsWith('/api/analyze/status')).length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(get.mock.calls.filter(([p]) => String(p).startsWith('/api/analyze/status')).length).toBe(callsAtEnd);
+  });
+});
