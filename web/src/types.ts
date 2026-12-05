@@ -94,6 +94,11 @@ export interface GameRow {
   notes: string | null;
   /** 1 for a game played from a position (Game Review / Lab → "Play from here"). */
   from_position?: number;
+  /** 1 while the engine analysis of this game is running on the server — started
+   *  by the Chess.com sync, the end of a game or an Analyze click. */
+  analyzing?: number;
+  /** How far that running analysis is, 0–100; null when none is running. */
+  analysis_percent?: number | null;
 }
 
 export interface RatingRow {

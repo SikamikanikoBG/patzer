@@ -2,11 +2,12 @@ import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Download, Trophy, Frown, Equal, BookOpen, Inbox, Settings as SettingsIcon, Star, Search, X } from 'lucide-react';
+import { Download, Trophy, Frown, Equal, BookOpen, Inbox, Settings as SettingsIcon, Star, Search, X, Loader2 } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
 import { fmtAccuracy, fmtTimeControl } from '../lib/utils';
 import { cn } from '../lib/utils';
+import { gamesListRefresh } from '../lib/gamesRefresh';
 import type { GameRow } from '../types';
 
 type ImportSource = 'chesscom' | 'lichess';
@@ -29,6 +30,8 @@ export default function Review() {
       if (q.trim()) params.set('q', q.trim());
       return api.get<{ games: GameRow[] }>(`/api/games?${params.toString()}`);
     },
+    // Background imports and analyses show up without a reload.
+    ...gamesListRefresh,
   });
 
   const importMut = useMutation({
@@ -219,6 +222,11 @@ function GameCard({ g }: { g: GameRow }) {
               <span className="text-chesscom-700 dark:text-chesscom-200">{fmtAccuracy(g.accuracy_black)}</span>
             </div>
           </div>
+        ) : g.analyzing ? (
+          <span className="badge gap-1 bg-accent-500/10 text-accent-600 dark:text-accent-300">
+            <Loader2 className="h-3 w-3 animate-spin" />
+            {t('review.analyzing', { progress: String(g.analysis_percent ?? 0) })}
+          </span>
         ) : (
           <span className="badge gap-1 bg-chesscom-100 text-chesscom-500 dark:bg-chesscom-700 dark:text-chesscom-300">
             <BookOpen className="h-3 w-3" /> review

@@ -10,6 +10,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../state/auth';
 import { api } from '../api';
 import { fmtAccuracy, fmtTimeControl } from '../lib/utils';
+import { gamesListRefresh } from '../lib/gamesRefresh';
 import { goalText } from '../lib/goalText';
 import type { GameRow } from '../types';
 import { LEARN_QUERY_KEY } from '../components/learn/LessonPlayer';
@@ -62,6 +63,8 @@ export default function Home() {
   const { data: gamesData } = useQuery({
     queryKey: ['games', 'home'],
     queryFn: () => api.get<{ games: GameRow[] }>('/api/games?limit=5'),
+    // Background imports and analyses show up without a reload.
+    ...gamesListRefresh,
   });
   const { data: stats } = useQuery({
     queryKey: ['stats', 'me'],
@@ -482,6 +485,11 @@ function RecentGames({ games }: { games: GameRow[] }) {
                       {fmtAccuracy(g.accuracy_black)}
                     </span>
                   </div>
+                ) : g.analyzing ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-accent-600 dark:text-accent-300">
+                    <Icons.Loader2 className="h-3 w-3 animate-spin" />
+                    {t('review.analyzing', { progress: String(g.analysis_percent ?? 0) })}
+                  </span>
                 ) : (
                   <span className="text-[11px] uppercase tracking-wider text-chesscom-400">
                     {t('home.unreviewed', { defaultValue: 'unreviewed' })}

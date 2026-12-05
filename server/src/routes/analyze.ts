@@ -13,6 +13,7 @@ import { gameAccuracy, type MoveAccPoint } from '../chess/accuracy.js';
 import { extractKeyMoments } from '../chess/keyMoments.js';
 import { lookupOpeningByEpd, fenToEpd, lookupOpeningFromPgn } from '../chess/openings.js';
 import { startFenOf } from '../chess/startFen.js';
+import { analysisJobFor, analysisJobOfUser, runAnalysisJob } from '../analysisJobs.js';
 import type { AnalysisResult, AnalyzedMove, Color, KeyMomentSummary, PhaseSplit } from '../types.js';
 
 const router = new Hono();
@@ -27,14 +28,9 @@ const schema = z.object({
 // Single-flight guard: only one analysis per user at a time. Without this, a
 // double-click on "Analyze" — or two browser tabs — spawns two concurrent
 // Stockfish processes against the same PGN, doubling CPU and racing inserts.
+// (A second request for a game that is already being analyzed — by this route
+// or in the background — joins that run instead; see analysisJobs.ts.)
 const inflight = new Map<number, Promise<unknown>>();
-interface AnalysisProgress {
-  game_id: number;
-  done: number;
-  total: number;
-  percent: number;
-}
-const progressMap = new Map<number, AnalysisProgress>();
 // Same idea for ad-hoc position evals — the "Explorer" view in the frontend
 // keeps the engine fed as the user clicks through moves, and we don't want
 // two boards racing each other.
@@ -89,14 +85,14 @@ export function rowToAnalysis(row: AnalysisRow): AnalysisResult {
   };
 }
 
+// Progress of the run on a game, whoever started it: this route, the Chess.com
+// background sync or the end-of-game analysis.
 router.get('/status', (c) => {
   const user = c.get('user');
-  const progress = progressMap.get(user.id);
   const gameIdParam = c.req.query('game_id');
-  if (!progress || (gameIdParam !== undefined && Number(gameIdParam) !== progress.game_id)) {
-    return c.json({ analyzing: false });
-  }
-  return c.json({ analyzing: true, ...progress });
+  const job = gameIdParam !== undefined ? analysisJobFor(Number(gameIdParam)) : analysisJobOfUser(user.id);
+  if (!job || job.userId !== user.id) return c.json({ analyzing: false });
+  return c.json({ analyzing: true, game_id: job.gameId, done: job.done, total: job.total, percent: job.percent });
 });
 
 router.post('/', async (c) => {
@@ -112,6 +108,12 @@ router.post('/', async (c) => {
       FROM games WHERE id = ? AND user_id = ?
   `).get(game_id, user.id) as GameRow | undefined;
   if (!game) return c.json({ error: 'not_found' }, 404);
+
+  // Already being analyzed at least this deep (the background sync, the
+  // end-of-game analysis, another tab): wait for that run rather than start a
+  // second engine. A shallower run is not joined: runAnalysisJob waits it out.
+  const running = analysisJobFor(game_id);
+  if (running && running.depth >= depth) return c.json({ analysis: await running.promise, cached: false });
 
   if (inflight.has(user.id)) return c.json({ error: 'already_analyzing' }, 429);
 
@@ -130,8 +132,7 @@ router.post('/', async (c) => {
     }
   }
 
-  progressMap.set(user.id, { game_id, done: 0, total: 0, percent: 0 });
-  const work = (async () => {
+  const work = runAnalysisJob(game_id, user.id, depth, async (onProgress) => {
     const result = await analyzePgnFull(
       game.pgn,
       depth,
@@ -144,14 +145,11 @@ router.post('/', async (c) => {
         // estimateGamePerformance defaults to RD=350 (low confidence).
         opponentRd: null,
       },
-      (done, total) => {
-        const percent = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
-        progressMap.set(user.id, { game_id, done, total, percent });
-      },
+      onProgress,
     );
     saveAnalysis(game_id, result);
     return result;
-  })();
+  });
 
   inflight.set(user.id, work);
   try {
@@ -159,7 +157,6 @@ router.post('/', async (c) => {
     return c.json({ analysis: result, cached: false });
   } finally {
     inflight.delete(user.id);
-    progressMap.delete(user.id);
   }
 });
 
@@ -261,13 +258,17 @@ interface PerformanceContext {
 }
 
 // Backwards-compatible export: callers in ws/play.ts use this signature.
-export async function analyzePgn(pgn: string, depth: number): Promise<AnalysisResult> {
+export async function analyzePgn(
+  pgn: string,
+  depth: number,
+  onProgress?: (done: number, total: number) => void,
+): Promise<AnalysisResult> {
   return analyzePgnFull(pgn, depth, {
     score: null,
     userColor: 'white',
     opponentRating: null,
     opponentRd: null,
-  });
+  }, onProgress);
 }
 
 export async function analyzePgnFull(
