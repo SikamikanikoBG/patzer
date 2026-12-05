@@ -307,7 +307,35 @@
       "playFromHere": "Сыграть отсюда против Patzer"
     },
     "regenerateReport": "Написать заново",
-    "fromPosition": "с позиции"
+    "fromPosition": "с позиции",
+    "teacher": {
+      "outcome": {
+        "won": "Ты выиграл с точностью {{acc}}%",
+        "lost": "Ты проиграл с точностью {{acc}}% против {{opp}}% у соперника",
+        "draw": "Ничья — точность {{acc}}% у тебя, {{opp}}% у соперника",
+        "unfinished": "Незаконченная партия — пока {{acc}}% точности у тебя",
+        "whiteWon": "{{white}} выиграл с точностью {{acc}}%",
+        "blackWon": "{{black}} выиграл с точностью {{acc}}%",
+        "drawNeutral": "{{white}} и {{black}} сыграли вничью",
+        "unfinishedNeutral": "Незаконченная партия между {{white}} и {{black}}"
+      },
+      "turn": {
+        "byYou": "переломным стал твой ход {{move}} ({{cls}})",
+        "byOpponent": "переломным стал ход соперника {{move}} ({{cls}})",
+        "byWhite": "переломным стал ход белых {{move}} ({{cls}})",
+        "byBlack": "переломным стал ход чёрных {{move}} ({{cls}})"
+      },
+      "alone": "{{outcome}}, без крупных ошибок.",
+      "join": "{{outcome}}; {{turn}}.",
+      "better": "Лучше было {{best}}.",
+      "betterLine": "Лучше было {{best}} ({{line}}).",
+      "forwardTo": "Перематываю вперёд к {{move}}…",
+      "backTo": "Перематываю назад к {{move}}…",
+      "backToStart": "Возвращаюсь к началу…",
+      "start": "Начать разбор",
+      "prevMoment": "Предыдущий ключевой момент",
+      "nextMoment": "Следующий ключевой момент"
+    }
   },
   "classification": {
     "brilliant": "Блестящий",

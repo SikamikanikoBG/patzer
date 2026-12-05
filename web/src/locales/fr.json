@@ -307,7 +307,35 @@
       "playFromHere": "Jouer à partir d'ici contre Patzer"
     },
     "regenerateReport": "Le réécrire",
-    "fromPosition": "depuis une position"
+    "fromPosition": "depuis une position",
+    "teacher": {
+      "outcome": {
+        "won": "Tu as gagné avec {{acc}} % de précision",
+        "lost": "Tu as perdu avec {{acc}} % de précision contre {{opp}} % pour ton adversaire",
+        "draw": "Nulle — {{acc}} % de précision pour toi, {{opp}} % pour ton adversaire",
+        "unfinished": "Partie inachevée — {{acc}} % de précision pour toi jusqu'ici",
+        "whiteWon": "{{white}} a gagné avec {{acc}} % de précision",
+        "blackWon": "{{black}} a gagné avec {{acc}} % de précision",
+        "drawNeutral": "{{white}} et {{black}} ont fait nulle",
+        "unfinishedNeutral": "Partie inachevée entre {{white}} et {{black}}"
+      },
+      "turn": {
+        "byYou": "le tournant a été ton coup {{move}} ({{cls}})",
+        "byOpponent": "le tournant a été le coup {{move}} de ton adversaire ({{cls}})",
+        "byWhite": "le tournant a été le coup {{move}} des Blancs ({{cls}})",
+        "byBlack": "le tournant a été le coup {{move}} des Noirs ({{cls}})"
+      },
+      "alone": "{{outcome}}, sans grosse erreur.",
+      "join": "{{outcome}} ; {{turn}}.",
+      "better": "Mieux valait {{best}}.",
+      "betterLine": "Mieux valait {{best}} ({{line}}).",
+      "forwardTo": "Avance rapide jusqu'à {{move}}…",
+      "backTo": "Retour à {{move}}…",
+      "backToStart": "Retour au début…",
+      "start": "Commencer la revue",
+      "prevMoment": "Moment clé précédent",
+      "nextMoment": "Moment clé suivant"
+    }
   },
   "classification": {
     "brilliant": "Brillant",

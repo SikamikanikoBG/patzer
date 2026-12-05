@@ -307,7 +307,35 @@
       "playFromHere": "Зіграти звідси проти Patzer"
     },
     "regenerateReport": "Створити знову",
-    "fromPosition": "із позиції"
+    "fromPosition": "із позиції",
+    "teacher": {
+      "outcome": {
+        "won": "Ти виграв із точністю {{acc}}%",
+        "lost": "Ти програв із точністю {{acc}}% проти {{opp}}% у суперника",
+        "draw": "Нічия — точність {{acc}}% у тебе, {{opp}}% у суперника",
+        "unfinished": "Незавершена партія — поки {{acc}}% точності в тебе",
+        "whiteWon": "{{white}} виграв із точністю {{acc}}%",
+        "blackWon": "{{black}} виграв із точністю {{acc}}%",
+        "drawNeutral": "{{white}} і {{black}} зіграли внічию",
+        "unfinishedNeutral": "Незавершена партія між {{white}} і {{black}}"
+      },
+      "turn": {
+        "byYou": "переломним став твій хід {{move}} ({{cls}})",
+        "byOpponent": "переломним став хід суперника {{move}} ({{cls}})",
+        "byWhite": "переломним став хід білих {{move}} ({{cls}})",
+        "byBlack": "переломним став хід чорних {{move}} ({{cls}})"
+      },
+      "alone": "{{outcome}}, без великих помилок.",
+      "join": "{{outcome}}; {{turn}}.",
+      "better": "Краще було {{best}}.",
+      "betterLine": "Краще було {{best}} ({{line}}).",
+      "forwardTo": "Перемотую вперед до {{move}}…",
+      "backTo": "Перемотую назад до {{move}}…",
+      "backToStart": "Повертаюся на початок…",
+      "start": "Почати розбір",
+      "prevMoment": "Попередній ключовий момент",
+      "nextMoment": "Наступний ключовий момент"
+    }
   },
   "classification": {
     "brilliant": "Блискучий",
