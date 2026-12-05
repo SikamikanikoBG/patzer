@@ -808,26 +808,22 @@ function GameMetaToolbar({ gameId, bookmarked, notes, onFlip, onShare, linkCopie
   );
 }
 
-function PlayerHeader({ name, accuracy, elo, side, fen, highlighted }: { name: string; accuracy?: number; elo?: number | null; side: 'white' | 'black'; fen: string; highlighted?: boolean }) {
+function PlayerHeader({ name, accuracy, elo, side, fen }: { name: string; accuracy?: number; elo?: number | null; side: 'white' | 'black'; fen: string; highlighted?: boolean }) {
+  // chess.com style: no box, just a square avatar, the name and rating, and
+  // the captured pieces, straight on the page.
   return (
-    <div
-      className={`flex items-center justify-between rounded-md px-3 py-2 shadow-soft transition-colors ${
-        highlighted
-          ? 'border-l-4 border-gold-500 bg-white dark:bg-chesscom-800 text-chesscom-900 dark:text-chesscom-100'
-          : 'bg-white text-chesscom-900 dark:bg-chesscom-800/70 dark:text-chesscom-100'
-      }`}
-    >
+    <div className="flex items-center justify-between gap-2 px-0.5 py-1 text-chesscom-900 dark:text-white">
       <div className="flex min-w-0 items-center gap-2">
-        <span className={`h-3 w-3 rounded-full ${side === 'white' ? 'bg-white border border-chesscom-300' : 'bg-chesscom-900 border border-chesscom-700'}`} />
-        <span className="truncate text-sm font-semibold">{name}</span>
-        {elo != null && <span className="font-mono text-xs font-semibold tabular-nums text-chesscom-500">({elo})</span>}
-      </div>
-      <div className="flex items-center gap-3">
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded text-lg leading-none ${side === 'white' ? 'bg-white text-chesscom-900 ring-1 ring-black/10' : 'bg-chesscom-900 text-white dark:bg-black/60'}`}>
+          {side === 'white' ? '♔' : '♚'}
+        </span>
+        <span className="truncate text-sm font-bold">{name}</span>
+        {elo != null && <span className="text-sm text-chesscom-500 dark:text-white/60">({elo})</span>}
         <CapturedPieces fen={fen} side={side} />
-        {accuracy != null && (
-          <span className="font-mono text-sm font-bold tabular-nums">{accuracy.toFixed(1)}<span className="text-xs opacity-70">%</span></span>
-        )}
       </div>
+      {accuracy != null && (
+        <span className="rounded bg-chesscom-100 px-2 py-0.5 font-mono text-sm font-bold tabular-nums dark:bg-black/30">{accuracy.toFixed(1)}<span className="text-xs opacity-70">%</span></span>
+      )}
     </div>
   );
 }

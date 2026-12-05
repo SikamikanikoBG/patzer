@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: Patzer looks like the chess.com app
+
+- **Left sidebar on desktop.** The top bar is replaced by a dark sidebar with the logo, every page (icon and
+  title), the admin pages for admins, and search, language, your account and log out at the bottom. Tablets
+  and phones keep a slim top bar whose menu opens the same list.
+- **chess.com's dark colours.** The page is warm charcoal (#302e2b) with darker panels (#262522) and no
+  borders; secondary text is a readable light grey. Dark is the default for new accounts and on the sign-in
+  pages; *Light* and *Auto* are still in Settings.
+- **Chunky buttons.** The green primary button and the grey secondary buttons sit on a darker ledge and sink
+  when pressed, like chess.com's.
+- **Green board by default** for new accounts (existing boards keep their theme).
+- **Game Review** gets chess.com's panel: a *Game Review* header, the coach with a white speech bubble, an
+  evaluation pill at key moments and a big green *Start review* / *Next key moment* button. The player bars
+  beside the board are flat with a square avatar.
+
 ## [7.25.1] — 2026-12-06
 
 *Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99).*

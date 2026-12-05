@@ -40,7 +40,7 @@ function WdlBar({ white, draws, black }: { white: number; draws: number; black: 
     <div className="flex h-4 w-full overflow-hidden rounded text-[10px] font-semibold leading-4" title={`${w}% · ${d}% · ${b}%`}>
       <div className="bg-chesscom-50 text-chesscom-800 text-center" style={{ width: `${w}%` }}>{w >= 12 ? `${w}%` : ''}</div>
       <div className="bg-chesscom-300 text-chesscom-900 text-center dark:bg-chesscom-500 dark:text-chesscom-100" style={{ width: `${d}%` }}>{d >= 12 ? `${d}%` : ''}</div>
-      <div className="bg-chesscom-800 text-chesscom-100 text-center dark:bg-chesscom-950" style={{ width: `${b}%` }}>{b >= 12 ? `${b}%` : ''}</div>
+      <div className="bg-chesscom-800 text-chesscom-100 text-center dark:bg-black" style={{ width: `${b}%` }}>{b >= 12 ? `${b}%` : ''}</div>
     </div>
   );
 }

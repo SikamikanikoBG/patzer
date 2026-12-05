@@ -13,17 +13,18 @@
 html, body, #root { height: 100%; }
 html, body { overflow-x: clip; }
 body {
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-size: 14px;
   line-height: 1.45;
-  /* v5 chess.com palette: light = warm off-white, dark = deep sage. */
+  /* chess.com palette: light = warm off-white, dark = the warm charcoal of
+     chess.com's own app (page #302e2b, panels #262522). */
   background: #f1f1f0;
   color: #262421;
 }
 
 .dark body {
-  background: #262421;
-  color: #f1f1f0;
+  background: #302e2b;
+  color: #ffffff;
 }
 
 /* Polished chessground tweaks */
@@ -115,20 +116,44 @@ cg-board square.last-move.premove-dest {
 @layer components {
   /* Buttons — rounded-md (6px) per chess.com spec. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-gold-500/50 focus-visible:ring-offset-panel dark:focus-visible:ring-offset-chesscom-900 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition-colors duration-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-gold-500/50 focus-visible:ring-offset-panel dark:focus-visible:ring-offset-chesscom-900 disabled:opacity-50 disabled:pointer-events-none;
   }
+  /* chess.com's buttons are chunky: a solid face sitting on a darker ledge
+     (the bottom shadow) that the button sinks into when pressed. */
+  .btn-3d {
+    @apply rounded-lg font-bold;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    transform: translateY(0);
+  }
+  .btn-3d:active { transform: translateY(2px); }
   /* PRIMARY CTA = chess.com green. Reserve for the most important action on
-     each screen (Start game, Generate review, Send challenge). */
-  .btn-primary { @apply btn bg-green-500 text-white hover:bg-green-600 active:bg-green-700 shadow-soft; }
-  .btn-secondary { @apply btn bg-chesscom-100 text-chesscom-900 hover:bg-chesscom-200 dark:bg-chesscom-700 dark:text-chesscom-100 dark:hover:bg-chesscom-600; }
-  .btn-ghost { @apply btn text-chesscom-700 hover:bg-chesscom-100 dark:text-chesscom-200 dark:hover:bg-chesscom-800; }
-  .btn-danger { @apply btn bg-bad text-white hover:bg-red-600; }
+     each screen (Start game, Start review, Send challenge). */
+  .btn-primary {
+    @apply btn btn-3d bg-green-400 text-white hover:bg-[#a3d160];
+    box-shadow: 0 4px 0 0 #45753c;
+  }
+  .btn-primary:active { box-shadow: 0 2px 0 0 #45753c; }
+  .btn-secondary {
+    @apply btn btn-3d bg-chesscom-100 text-chesscom-900 hover:bg-chesscom-200 dark:bg-chesscom-700 dark:text-white dark:hover:bg-[#4b4845];
+    box-shadow: 0 3px 0 0 #c4bfb9;
+    text-shadow: none;
+  }
+  .dark .btn-secondary { box-shadow: 0 3px 0 0 #1f1e1b; }
+  .btn-secondary:active { box-shadow: 0 1px 0 0 #c4bfb9; }
+  .dark .btn-secondary:active { box-shadow: 0 1px 0 0 #1f1e1b; }
+  .btn-ghost { @apply btn text-chesscom-700 hover:bg-chesscom-100 dark:text-chesscom-200 dark:hover:bg-white/10; }
+  .btn-danger {
+    @apply btn btn-3d bg-bad text-white hover:bg-[#ff5a47];
+    box-shadow: 0 3px 0 0 #a8261a;
+  }
   /* Alias for .btn-primary — kept for any unmigrated callsite. */
   .btn-play { @apply btn-primary; }
 
   /* Cards — rounded-lg (8px), 1px solid border, soft shadow. Chess.com-tight. */
+  /* Panels: chess.com's dark panels have no border or shadow, just a
+     darker face on the page. */
   .card {
-    @apply rounded-lg bg-white border border-chesscom-200 shadow-soft dark:bg-chesscom-800 dark:border-chesscom-700;
+    @apply rounded-lg bg-white border border-chesscom-200 shadow-soft dark:bg-chesscom-800 dark:border-transparent dark:shadow-none;
   }
 
   .card-hover {
@@ -266,3 +291,10 @@ cg-board square.last-move.premove-dest {
     animation: none;
   }
 }
+
+/* chess.com's secondary text on its dark panels is a light grey (#bababa /
+   #989795). Components written for the light theme use the mid greys
+   without a dark variant, which on #262522 were almost unreadable. */
+.dark .text-chesscom-500 { color: #a3a09c; }
+.dark .text-chesscom-400 { color: #8f8c88; }
+.dark .text-chesscom-600 { color: #bababa; }

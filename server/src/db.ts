@@ -27,9 +27,9 @@ const SCHEMA = [
     tts_voice TEXT,
     tts_rate REAL NOT NULL DEFAULT 1.0,
     tts_pitch REAL NOT NULL DEFAULT 1.0,
-    board_theme TEXT NOT NULL DEFAULT 'wood',
+    board_theme TEXT NOT NULL DEFAULT 'green',
     piece_set TEXT NOT NULL DEFAULT 'cburnett',
-    site_theme TEXT NOT NULL DEFAULT 'auto'
+    site_theme TEXT NOT NULL DEFAULT 'dark'
   )`,
   `CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY,
@@ -122,7 +122,7 @@ ensureColumn('analyses', 'estimated_elo_black', 'INTEGER');
 // scoring_version lets us silently re-run analyses when the classifier or
 // elo curve changes. Default 1 = "pre-versioned" = stale until re-analyzed.
 ensureColumn('analyses', 'scoring_version', `INTEGER NOT NULL DEFAULT 1`);
-ensureColumn('profiles', 'site_theme', `TEXT NOT NULL DEFAULT 'auto'`);
+ensureColumn('profiles', 'site_theme', `TEXT NOT NULL DEFAULT 'dark'`);
 ensureColumn('profiles', 'blunder_warning', `INTEGER NOT NULL DEFAULT 0`);
 ensureColumn('profiles', 'hint_mode', "TEXT NOT NULL DEFAULT 'depth' CHECK(hint_mode IN ('depth', 'time'))");
 ensureColumn('profiles', 'hint_depth',
