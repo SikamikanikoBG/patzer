@@ -11,6 +11,7 @@ import { hintBudget, searchHint, startAnalysisEngine, stopHintSearch } from '../
 import { db } from '../db.js';
 import { analyzePgn, analyzePgnFull, saveAnalysis } from '../routes/analyze.js';
 import { kickAutoReview } from '../autoReview.js';
+import { runAnalysisJob } from '../analysisJobs.js';
 import { classifyByWpDrop, refineClassification, normalizeEval, cpToWinPct, SCORING_VERSION } from '../chess/classifier.js';
 import { classifyTimeControl, type TimeClass } from '../chess/timeClass.js';
 import { GLICKO_DEFAULTS, inflateRd, updatePair } from '../chess/glicko.js';
@@ -722,10 +723,15 @@ async function endBotGame(ws: WebSocket, session: BotSession, result: '1-0' | '0
   });
   setImmediate(async () => {
     try {
-      const analysis = await analyzePgn(pgn, 14);
-      // The full row — key moments and phase split included — so the written
-      // Game Review has what it needs without a second analysis.
-      saveAnalysis(gameId, analysis);
+      // As the game's analysis run: opening the game right away shows it as
+      // running (with progress) rather than offering a second Analyze.
+      await runAnalysisJob(gameId, userId, 14, async (onProgress) => {
+        const analysis = await analyzePgn(pgn, 14, onProgress);
+        // The full row — key moments and phase split included — so the written
+        // Game Review has what it needs without a second analysis.
+        saveAnalysis(gameId, analysis);
+        return analysis;
+      });
       kickAutoReview();
     } catch (err) {
       console.error('[auto-analyze]', err);
@@ -1103,16 +1109,19 @@ async function endPvpGame(session: PvpSession, result: '1-0' | '0-1' | '1/2-1/2'
       // Look up the games row (any color) to get rating + opponent context for the
       // performance-rating estimator. The rating-before columns were stamped by
       // applyRatedUpdate above (or remain null for unrated games).
-      const ids = db.prepare(`SELECT id, user_color, opponent_rating_before, user_rd_before FROM games WHERE external_id = ?`).all(session.external_id) as { id: number; user_color: 'white' | 'black' | null; opponent_rating_before: number | null; user_rd_before: number | null }[];
+      const ids = db.prepare(`SELECT id, user_id, user_color, opponent_rating_before, user_rd_before FROM games WHERE external_id = ?`).all(session.external_id) as { id: number; user_id: number; user_color: 'white' | 'black' | null; opponent_rating_before: number | null; user_rd_before: number | null }[];
       for (const r of ids) {
         const score = scoreFor(result, r.user_color ?? 'white');
-        const analysis = await analyzePgnFull(pgn, 14, {
-          score,
-          userColor: r.user_color ?? 'white',
-          opponentRating: r.opponent_rating_before,
-          opponentRd: r.user_rd_before,
+        await runAnalysisJob(r.id, r.user_id, 14, async (onProgress) => {
+          const analysis = await analyzePgnFull(pgn, 14, {
+            score,
+            userColor: r.user_color ?? 'white',
+            opponentRating: r.opponent_rating_before,
+            opponentRd: r.user_rd_before,
+          }, onProgress);
+          saveAnalysis(r.id, analysis);
+          return analysis;
         });
-        saveAnalysis(r.id, analysis);
       }
       kickAutoReview();
       // Notify the still-connected sockets that analysis is ready

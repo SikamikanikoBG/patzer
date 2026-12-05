@@ -37,6 +37,9 @@ interface GameDetail {
     moves_json: string;
   } | null;
   analysis_stale?: boolean;
+  /** Set while an analysis of this game is already running on the server —
+   *  started by the Chess.com sync, the end of the game or another tab. */
+  analysis_progress?: AnalysisProgress | null;
 }
 
 interface EngineLine {
@@ -81,6 +84,11 @@ export default function GameAnalyzer() {
   });
 
   const [analyzing, setAnalyzing] = useState(false);
+  // Following a run this page did not start (see GameDetail.analysis_progress):
+  // same progress bar and locked Analyze button, but the result comes from
+  // re-reading the game when the run ends, not from our own request.
+  const [watching, setWatching] = useState(false);
+  const busy = analyzing || watching;
   const [analyzeProgress, setAnalyzeProgress] = useState<AnalysisProgress | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [coachConfigured, setCoachConfigured] = useState(false);
@@ -119,8 +127,15 @@ export default function GameAnalyzer() {
     } else {
       setAnalysis(null);
     }
-    if (data.analysis_stale && !analyzing) {
-      void analyze(16, true);
+    if (!analyzing) {
+      if (!data.analysis && data.analysis_progress) {
+        // Already being analyzed on the server: follow that run rather than
+        // offer (or auto-fire) a second one.
+        setWatching(true);
+        setAnalyzeProgress(data.analysis_progress.total > 0 ? data.analysis_progress : null);
+      } else if (data.analysis_stale) {
+        void analyze(16, true);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
@@ -217,7 +232,7 @@ export default function GameAnalyzer() {
   }
 
   useEffect(() => {
-    if (!analyzing || !gameId) {
+    if (!busy || !gameId) {
       setAnalyzeProgress(null);
       return;
     }
@@ -231,7 +246,15 @@ export default function GameAnalyzer() {
             setAnalyzeProgress({ done: r.done, total: r.total, percent: r.percent });
           } else if (!r.analyzing) {
             setAnalyzeProgress(null);
-            window.clearInterval(timerId);
+            // A run we were only following has ended: its analysis is saved
+            // with the game now (or it failed, and Analyze comes back). Our own
+            // request can outlive a run it waited for: the server then starts
+            // its own deeper run, so keep polling until that request returns.
+            if (watching) {
+              window.clearInterval(timerId);
+              setWatching(false);
+              void refetch();
+            }
           }
         })
         .catch(() => { /* ignore transient poll errors */ });
@@ -242,7 +265,7 @@ export default function GameAnalyzer() {
       cancelled = true;
       window.clearInterval(timerId);
     };
-  }, [analyzing, gameId]);
+  }, [busy, watching, gameId, refetch]);
 
   // Top engine lines panel (multiPV) — fetched on demand, debounced when enabled.
   // These hooks live BEFORE the loading early-return below so hook order stays
@@ -443,13 +466,13 @@ export default function GameAnalyzer() {
         <div className="min-w-0 space-y-3 lg:w-[380px] lg:flex-initial lg:max-w-md lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           {!analysis && (
             <div className="space-y-2">
-              <button onClick={() => analyze(requestedDepth, false)} disabled={analyzing} className="btn-primary w-full">
+              <button onClick={() => analyze(requestedDepth, false)} disabled={busy} className="btn-primary w-full">
                 <Sparkles className="h-4 w-4" />
-                {analyzing
+                {busy
                   ? analyzingLabel
                   : t('review.runEngine', { defaultValue: 'Run engine analysis' })}
               </button>
-              {analyzing && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} />}
+              {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} />}
             </div>
           )}
 
@@ -505,13 +528,13 @@ export default function GameAnalyzer() {
                   </div>
                   <button
                     onClick={() => analyze(requestedDepth, true)}
-                    disabled={analyzing}
+                    disabled={busy}
                     className="btn-primary mt-3 w-full text-sm"
                   >
                     <Sparkles className="h-4 w-4" />
-                    {analyzing ? analyzingLabel : `${t('review.reanalyze')} (depth ${requestedDepth})`}
+                    {busy ? analyzingLabel : `${t('review.reanalyze')} (depth ${requestedDepth})`}
                   </button>
-                  {analyzing && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} className="mt-2" />}
+                  {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} className="mt-2" />}
                 </div>
               )}
 
