@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -13,6 +14,8 @@ import GameReportCard, { type MovePick } from '../components/GameReportCard';
 import MoveExplanation from '../components/MoveExplanation';
 import GameReportPanel, { type GameReviewProse } from '../components/GameReportPanel';
 import KeyMomentsList from '../components/KeyMomentsList';
+import ReviewTeacher from '../components/ReviewTeacher';
+import { adjacentMoment, fastForwardDelay, gameHeadline } from '../lib/gameStory';
 import OpeningBanner from '../components/OpeningBanner';
 import ClassificationBadge from '../components/ClassificationBadge';
 import CapturedPieces from '../components/CapturedPieces';
@@ -165,6 +168,50 @@ export default function GameAnalyzer() {
 
   useEffect(() => { setPly(initialPly); /* eslint-disable-line react-hooks/exhaustive-deps */ }, [gameId]);
 
+  // Fast-forward / rewind: the teacher's key-moment buttons walk the board
+  // through every move in between instead of jumping, so you see how the game
+  // got there. Any manual navigation stops it where it is.
+  const reduceMotion = useReducedMotion();
+  const plyRef = useRef(ply);
+  plyRef.current = ply;
+  const travelTimer = useRef<number | null>(null);
+  const travelTarget = useRef<number | null>(null);
+  const [travel, setTravel] = useState<{ target: number; dir: 1 | -1 } | null>(null);
+  const stopTravel = useCallback(() => {
+    if (travelTimer.current != null) window.clearTimeout(travelTimer.current);
+    travelTimer.current = null;
+    travelTarget.current = null;
+    setTravel(null);
+  }, []);
+  // A new game (or leaving the page) stops a fast-forward in progress.
+  useEffect(() => stopTravel, [gameId, stopTravel]);
+  const travelTo = useCallback((target: number) => {
+    stopTravel();
+    const from = plyRef.current;
+    const dist = target - from;
+    if (Math.abs(dist) <= 1 || reduceMotion) { setPly(target); return; }
+    const dir: 1 | -1 = dist > 0 ? 1 : -1;
+    const delay = fastForwardDelay(dist);
+    travelTarget.current = target;
+    setTravel({ target, dir });
+    let cur = from;
+    const step = () => {
+      cur += dir;
+      if (cur === target) {
+        travelTimer.current = null;
+        travelTarget.current = null;
+        setTravel(null);
+        setPly(cur);
+        return;
+      }
+      setPly(cur);
+      travelTimer.current = window.setTimeout(step, delay);
+    };
+    step();
+  }, [stopTravel, reduceMotion]);
+  /** Manual navigation: stops a fast-forward in progress. */
+  const nav = useCallback((v: number | ((p: number) => number)) => { stopTravel(); setPly(v); }, [stopTravel]);
+
   // Keep ?ply= in the URL so refresh + share work. Replace, don't push.
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
@@ -176,7 +223,8 @@ export default function GameAnalyzer() {
   const prevPlyRef = useRef(ply);
   useEffect(() => {
     if (ply === prevPlyRef.current) return;
-    if (ply > 0 && positions[ply]?.san) {
+    // While fast-forwarding only the last move makes a sound.
+    if (ply > 0 && positions[ply]?.san && travelTarget.current == null) {
       const flags = inferMoveFlagsFromSan(positions[ply]!.san!);
       soundForMove(flags);
     }
@@ -187,10 +235,10 @@ export default function GameAnalyzer() {
     function onKey(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1));
-      else if (e.key === 'ArrowRight') setPly((p) => Math.min(positions.length - 1, p + 1));
-      else if (e.key === 'Home') setPly(0);
-      else if (e.key === 'End') setPly(positions.length - 1);
+      if (e.key === 'ArrowLeft') nav((p) => Math.max(0, p - 1));
+      else if (e.key === 'ArrowRight') nav((p) => Math.min(positions.length - 1, p + 1));
+      else if (e.key === 'Home') nav(0);
+      else if (e.key === 'End') nav(positions.length - 1);
       else if (e.key === 'f' || e.key === 'F') setFlipped((f) => !f);
       else if (e.key === 's' || e.key === 'S') {
         const url = window.location.href;
@@ -202,7 +250,7 @@ export default function GameAnalyzer() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [positions.length]);
+  }, [positions.length, nav]);
 
   async function analyze(depth: number, force = false) {
     setAnalyzing(true);
@@ -334,17 +382,34 @@ export default function GameAnalyzer() {
     const next = dir === 1
       ? (pickedPlies.find((p) => p > ply) ?? pickedPlies[0]!)
       : ([...pickedPlies].reverse().find((p) => p < ply) ?? pickedPlies[pickedPlies.length - 1]!);
-    setPly(next);
+    nav(next);
   };
   const onPick = (p: MovePick) => {
     if (pick && pick.classification === p.classification && pick.side === p.side) { setPick(null); return; }
     setPick(p);
     setTab('moves');
     const first = analysis?.moves.find((m) => m.classification === p.classification && (p.side === 'both' || (m.ply % 2 === 1 ? 'white' : 'black') === p.side));
-    if (first) setPly(first.ply);
+    if (first) nav(first.ply);
     // Bring the move list into view inside the right rail.
     requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
+
+  // The teacher: one sentence about the game, or the key moment on the board.
+  const momentPlies = analysis ? analysis.key_moments.map((m) => m.ply).sort((a, b) => a - b) : [];
+  const keyMoment = travel ? undefined : analysis?.key_moments.find((m) => m.ply === ply);
+  const momentProse = keyMoment ? reviewProse?.key_moments.find((p) => p.ply === keyMoment.ply) : undefined;
+  const headline = analysis ? gameHeadline({
+    result: data.game.result,
+    userColor: data.game.user_color,
+    white: data.game.white,
+    black: data.game.black,
+    accuracyWhite: analysis.accuracy_white,
+    accuracyBlack: analysis.accuracy_black,
+    moments: analysis.key_moments,
+    aiSummary: reviewProse?.summary,
+  }, (k, o) => String(t(k, o as never))) : '';
+  const prevMoment = adjacentMoment(momentPlies, ply, -1);
+  const nextMoment = adjacentMoment(momentPlies, ply, 1);
 
   const eco = analysis?.opening_eco ?? data.game.eco ?? null;
   const openingName = analysis?.opening_name ?? data.game.opening_name ?? null;
@@ -426,13 +491,13 @@ export default function GameAnalyzer() {
             </div>
           </div>
           <div className="mt-3 flex items-center justify-center gap-1.5 sm:gap-2">
-            <button onClick={() => setPly(0)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.first')}><ChevronsLeft className="h-5 w-5" /></button>
-            <button onClick={() => setPly((p) => Math.max(0, p - 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.prev')}><ChevronLeft className="h-5 w-5" /></button>
+            <button onClick={() => nav(0)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.first')}><ChevronsLeft className="h-5 w-5" /></button>
+            <button onClick={() => nav((p) => Math.max(0, p - 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.prev')}><ChevronLeft className="h-5 w-5" /></button>
             <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-chesscom-100 px-3 text-sm font-mono tabular-nums dark:bg-chesscom-800 sm:h-12 sm:min-w-[5.5rem]">
               {ply} / {positions.length - 1}
             </div>
-            <button onClick={() => setPly((p) => Math.min(positions.length - 1, p + 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.next')}><ChevronRight className="h-5 w-5" /></button>
-            <button onClick={() => setPly(positions.length - 1)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.last')}><ChevronsRight className="h-5 w-5" /></button>
+            <button onClick={() => nav((p) => Math.min(positions.length - 1, p + 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.next')}><ChevronRight className="h-5 w-5" /></button>
+            <button onClick={() => nav(positions.length - 1)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.last')}><ChevronsRight className="h-5 w-5" /></button>
           </div>
 
         </div>
@@ -455,6 +520,26 @@ export default function GameAnalyzer() {
 
           {analysis && (
             <>
+              <ReviewTeacher
+                headline={headline}
+                moment={keyMoment && move ? {
+                  move,
+                  prose: momentProse?.prose,
+                  title: momentProse?.title,
+                  mine: data.game.user_color ? keyMoment.side === data.game.user_color : undefined,
+                } : null}
+                momentIndex={momentPlies.indexOf(ply)}
+                momentCount={momentPlies.length}
+                travelling={travel ? { to: analysis.moves[travel.target - 1] ?? null, dir: travel.dir } : null}
+                hasPrev={prevMoment != null}
+                hasNext={nextMoment != null}
+                atStart={momentPlies.length > 0 && ply < momentPlies[0]!}
+                onPrev={() => { if (prevMoment != null) travelTo(prevMoment); }}
+                onNext={() => { if (nextMoment != null) travelTo(nextMoment); }}
+                coachConfigured={coachConfigured}
+                coachRequest={coachReq}
+              />
+
               <OpeningBanner eco={eco} name={openingName} prose={reviewProse?.opening?.prose} />
 
               {/* Eval graph lives here (moved from below the board) so the
@@ -463,7 +548,7 @@ export default function GameAnalyzer() {
                 <EvalGraph
                   evals={analysis.moves.map((m) => ({ ply: m.ply, cp: m.eval_after_cp }))}
                   current={ply}
-                  onClick={(p) => setPly(p)}
+                  onClick={(p) => nav(p)}
                   markers={analysis.moves
                     .filter((m) => ['blunder','mistake','inaccuracy','miss','brilliant','great'].includes(m.classification))
                     .map((m) => ({ ply: m.ply, classification: m.classification }))}
@@ -553,7 +638,7 @@ export default function GameAnalyzer() {
                     <MoveList
                       moves={analysis.moves.map((m) => ({ ply: m.ply, san: m.san, classification: m.classification }))}
                       current={ply}
-                      onSelect={setPly}
+                      onSelect={nav}
                       phaseSplit={analysis.phase_split}
                       highlight={pickedSet}
                       maxHeight={typeof window !== 'undefined' && window.innerWidth < 768 ? 320 : 460}
@@ -563,7 +648,7 @@ export default function GameAnalyzer() {
                     <GameReportPanel
                       gameId={gameId}
                       initial={reviewProse}
-                      onMomentJump={setPly}
+                      onMomentJump={travelTo}
                       onGenerated={setReviewProse}
                       userColor={data.game.user_color}
                     />
@@ -586,7 +671,7 @@ export default function GameAnalyzer() {
                         };
                       })}
                       current={ply}
-                      onSelect={setPly}
+                      onSelect={travelTo}
                     />
                   )}
                 </div>
@@ -599,7 +684,7 @@ export default function GameAnalyzer() {
                 loading={linesLoading}
                 error={linesError}
                 playedUci={positions[ply + 1] ? (positions[ply + 1]!.from ?? '') + (positions[ply + 1]!.to ?? '') : null}
-                onAdvance={() => setPly((p) => Math.min(positions.length - 1, p + 1))}
+                onAdvance={() => nav((p) => Math.min(positions.length - 1, p + 1))}
                 onHover={setLinesHover}
               />
 

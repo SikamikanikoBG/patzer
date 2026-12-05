@@ -6,6 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: a teacher on Game Review, with key-moment walkthrough
+
+- **The teacher sums up the game in one sentence.** A speech bubble at the top of Game Review says who won, with
+  what accuracy, and which move turned the game (the key moment with the biggest swing that was a blunder,
+  mistake or miss). Once the AI report is written, the teacher uses its first sentence instead. It can read it
+  aloud.
+- **Step through the key moments, not only move by move.** *Start review*, *Next key moment* and *Previous key
+  moment* jump between the key moments, forwards and back.
+- **The pieces fast-forward to the moment.** Instead of jumping, the board plays (or takes back) every move in
+  between, quickly enough that a long jump takes about a second and a half. Only the last move makes a sound.
+  Any arrow key, button or click on the move list stops it where it is; with reduced motion turned on it jumps.
+  Clicking a moment in the Key moments tab or in the AI report fast-forwards too.
+- **At a key moment the teacher explains the situation:** what kind of move it was, how the win chance moved and
+  what was better (with the engine's line), or the AI report's words for that moment when the report exists.
+  Without a report, *Ask the coach* has the AI coach explain the position.
+
 ## [7.24.0] — 2026-12-05
 
 *Merged contributions in this release — thank you, [@MousaXD](https://github.com/MousaXD), [@defunes43](https://github.com/defunes43) and [@JacobStephens2](https://github.com/JacobStephens2).*

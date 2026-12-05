@@ -262,7 +262,35 @@
       "playFromHere": "Jugar desde aquí contra Patzer"
     },
     "regenerateReport": "Escribirlo de nuevo",
-    "fromPosition": "desde una posición"
+    "fromPosition": "desde una posición",
+    "teacher": {
+      "outcome": {
+        "won": "Ganaste con un {{acc}} % de precisión",
+        "lost": "Perdiste con un {{acc}} % de precisión frente al {{opp}} % de tu rival",
+        "draw": "Tablas — {{acc}} % de precisión para ti, {{opp}} % para tu rival",
+        "unfinished": "Partida sin terminar — {{acc}} % de precisión para ti hasta ahora",
+        "whiteWon": "{{white}} ganó con un {{acc}} % de precisión",
+        "blackWon": "{{black}} ganó con un {{acc}} % de precisión",
+        "drawNeutral": "{{white}} y {{black}} hicieron tablas",
+        "unfinishedNeutral": "Partida sin terminar entre {{white}} y {{black}}"
+      },
+      "turn": {
+        "byYou": "el punto de inflexión fue tu jugada {{move}} ({{cls}})",
+        "byOpponent": "el punto de inflexión fue la jugada {{move}} de tu rival ({{cls}})",
+        "byWhite": "el punto de inflexión fue la jugada {{move}} de las blancas ({{cls}})",
+        "byBlack": "el punto de inflexión fue la jugada {{move}} de las negras ({{cls}})"
+      },
+      "alone": "{{outcome}}, sin grandes errores.",
+      "join": "{{outcome}}; {{turn}}.",
+      "better": "Era mejor {{best}}.",
+      "betterLine": "Era mejor {{best}} ({{line}}).",
+      "forwardTo": "Avanzando hasta {{move}}…",
+      "backTo": "Retrocediendo hasta {{move}}…",
+      "backToStart": "Volviendo al inicio…",
+      "start": "Empezar revisión",
+      "prevMoment": "Momento clave anterior",
+      "nextMoment": "Siguiente momento clave"
+    }
   },
   "classification": {
     "brilliant": "Brillante",

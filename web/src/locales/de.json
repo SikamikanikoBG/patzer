@@ -307,7 +307,35 @@
       "playFromHere": "Ab hier gegen Patzer spielen"
     },
     "regenerateReport": "Neu schreiben",
-    "fromPosition": "ab Stellung"
+    "fromPosition": "ab Stellung",
+    "teacher": {
+      "outcome": {
+        "won": "Du hast mit {{acc}} % Genauigkeit gewonnen",
+        "lost": "Du hast mit {{acc}} % Genauigkeit verloren, dein Gegner hatte {{opp}} %",
+        "draw": "Remis — {{acc}} % Genauigkeit für dich, {{opp}} % für deinen Gegner",
+        "unfinished": "Eine unbeendete Partie — bisher {{acc}} % Genauigkeit für dich",
+        "whiteWon": "{{white}} hat mit {{acc}} % Genauigkeit gewonnen",
+        "blackWon": "{{black}} hat mit {{acc}} % Genauigkeit gewonnen",
+        "drawNeutral": "{{white}} und {{black}} haben remisiert",
+        "unfinishedNeutral": "Eine unbeendete Partie zwischen {{white}} und {{black}}"
+      },
+      "turn": {
+        "byYou": "der Wendepunkt war dein Zug {{move}} ({{cls}})",
+        "byOpponent": "der Wendepunkt war der Zug {{move}} deines Gegners ({{cls}})",
+        "byWhite": "der Wendepunkt war Weiß' Zug {{move}} ({{cls}})",
+        "byBlack": "der Wendepunkt war Schwarz' Zug {{move}} ({{cls}})"
+      },
+      "alone": "{{outcome}}, ohne große Fehler.",
+      "join": "{{outcome}}; {{turn}}.",
+      "better": "Besser war {{best}}.",
+      "betterLine": "Besser war {{best}} ({{line}}).",
+      "forwardTo": "Spule vor zu {{move}}…",
+      "backTo": "Spule zurück zu {{move}}…",
+      "backToStart": "Zurück zum Anfang…",
+      "start": "Analyse starten",
+      "prevMoment": "Vorheriger Schlüsselmoment",
+      "nextMoment": "Nächster Schlüsselmoment"
+    }
   },
   "classification": {
     "brilliant": "Brillant",

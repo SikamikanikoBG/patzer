@@ -13,6 +13,15 @@ vi.mock('../api', () => ({
   api: { get, post, put: vi.fn(), patch: vi.fn(), del: vi.fn() },
 }));
 
+// Motion would animate the teacher's bubble; happy-dom can't, so plain divs.
+vi.mock('framer-motion', () => ({
+  motion: {
+    div: ({ children, className, ...rest }: { children?: React.ReactNode; className?: string; 'data-testid'?: string }) => <div className={className} data-testid={rest['data-testid']}>{children}</div>,
+  },
+  AnimatePresence: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+  useReducedMotion: () => false,
+}));
+
 vi.mock('../components/ChessBoard', () => ({
   default: () => <div data-testid="chess-board" />,
 }));
@@ -228,5 +237,125 @@ describe('GameAnalyzer → live analysis progress', () => {
     });
     const callsAfterUnmount = get.mock.calls.filter(([p]) => String(p).startsWith('/api/analyze/status')).length;
     expect(callsAfterUnmount).toBe(callsBeforeUnmount);
+  });
+});
+
+describe('GameAnalyzer → the teacher', () => {
+  // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 4.Nxe5 Qg5 5.Nxf7 Qxg2 — Black's 4…Qg5 is a
+  // key moment (ply 8), White's 5.Nxf7 the next one (ply 9).
+  const sans = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nd4', 'Nxe5', 'Qg5', 'Nxf7', 'Qxg2'];
+  const cls = (ply: number) => (ply === 8 ? 'mistake' : ply === 9 ? 'blunder' : 'good');
+  const moves = sans.map((san, i) => ({
+    ply: i + 1, san, uci: '', fen_before: '', fen_after: '',
+    eval_before_cp: 0, eval_after_cp: i + 1 === 9 ? -400 : 0,
+    best_move_uci: null, best_move_san: i + 1 === 9 ? 'Nxd4' : san, best_pv: i + 1 === 9 ? ['Nxd4', 'Qxg2'] : [],
+    centipawn_loss: i + 1 === 9 ? 400 : 0, classification: cls(i + 1),
+  }));
+  const keyMoments = [
+    { ply: 8, side: 'black', san: 'Qg5', fen_before: '', classification: 'mistake', cp_loss: 150, win_pct_delta: 15, best_san: 'Qe7', best_pv: [] },
+    { ply: 9, side: 'white', san: 'Nxf7', fen_before: '', classification: 'blunder', cp_loss: 400, win_pct_delta: 40, best_san: 'Nxd4', best_pv: [] },
+  ];
+
+  function mockGame() {
+    get.mockImplementation(async (path: string) => {
+      if (path === '/api/games/1') {
+        return {
+          game: { id: 1, pgn: '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2', white: 'Dad', black: 'Opponent', result: '0-1', user_color: 'white' },
+          analysis: {
+            depth: 16, accuracy_white: 70, accuracy_black: 80,
+            estimated_elo_white: null, estimated_elo_black: null, performance_white: null, performance_black: null,
+            opening_eco: null, opening_name: null,
+            key_moments_json: JSON.stringify(keyMoments), phase_split_json: null, moves_json: JSON.stringify(moves),
+          },
+        };
+      }
+      if (path === '/api/games/1/review') return { review: null };
+      if (path === '/api/coach/status') return { configured: false };
+      return {};
+    });
+  }
+
+  const plyCounter = () => screen.getByText(/^\d+ \/ 10$/).textContent;
+  const teacher = () => screen.getByTestId('teacher-text').textContent;
+
+  it('sums the game up in one sentence', async () => {
+    mockGame();
+    renderAnalyzer();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(teacher()).toBe('You lost with 70% accuracy against your opponent\'s 80%; the turning point was your 5.Nxf7 (Blunder).');
+  });
+
+  it('fast-forwards move by move to a key moment and explains it there', async () => {
+    mockGame();
+    renderAnalyzer();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(plyCounter()).toBe('0 / 10');
+
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    // The first move is on the board at once; the rest follow one at a time.
+    expect(plyCounter()).toBe('1 / 10');
+    expect(teacher()).toMatch(/Fast-forwarding to 4…Qg5/);
+    await act(async () => { await vi.advanceTimersByTimeAsync(190); });
+    expect(plyCounter()).toBe('2 / 10');
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(plyCounter()).toBe('8 / 10');
+    expect(teacher()).toMatch(/^A mistake: the win chance/);
+
+    // Next key moment is one move away: no fast-forward needed.
+    fireEvent.click(screen.getByRole('button', { name: /next key moment/i }));
+    expect(plyCounter()).toBe('9 / 10');
+    expect(teacher()).toMatch(/^A blunder: .* Better was Nxd4 \(Nxd4 Qxg2\)\.$/);
+
+    // Back to the first move, then rewind the moves in between to the previous moment.
+    fireEvent.click(screen.getByTitle('First'));
+    expect(plyCounter()).toBe('0 / 10');
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    fireEvent.click(screen.getByRole('button', { name: /next key moment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /previous key moment/i }));
+    expect(plyCounter()).toBe('8 / 10');
+  });
+
+  it('stops fast-forwarding when you step through the moves yourself', async () => {
+    mockGame();
+    renderAnalyzer();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+    const at = plyCounter();
+    fireEvent.click(screen.getByTitle('Previous'));
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    expect(Number(plyCounter()!.split(' ')[0])).toBe(Number(at!.split(' ')[0]) - 1);
+  });
+});
+
+describe('GameAnalyzer → the teacher without an engine line', () => {
+  it('names the better move without empty brackets', async () => {
+    const moves = ['e4', 'e5'].map((san, i) => ({
+      ply: i + 1, san, uci: '', fen_before: '', fen_after: '', eval_before_cp: 0, eval_after_cp: 0,
+      best_move_uci: null, best_move_san: i === 1 ? 'c5' : san, best_pv: [], centipawn_loss: i === 1 ? 120 : 0,
+      classification: i === 1 ? 'mistake' : 'book',
+    }));
+    get.mockImplementation(async (path: string) => {
+      if (path === '/api/games/1') {
+        return {
+          game: { id: 1, pgn: '1. e4 e5', white: 'Dad', black: 'Opponent', result: '*', user_color: 'white' },
+          analysis: {
+            depth: 16, accuracy_white: 90, accuracy_black: 80, estimated_elo_white: null, estimated_elo_black: null,
+            performance_white: null, performance_black: null, opening_eco: null, opening_name: null,
+            key_moments_json: JSON.stringify([{ ply: 2, side: 'black', san: 'e5', fen_before: '', classification: 'mistake', cp_loss: 120, win_pct_delta: 12, best_san: 'c5', best_pv: [] }]),
+            phase_split_json: null, moves_json: JSON.stringify(moves),
+          },
+        };
+      }
+      if (path === '/api/games/1/review') return { review: null };
+      if (path === '/api/coach/status') return { configured: false };
+      return {};
+    });
+    renderAnalyzer();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(screen.getByTestId('teacher-text').textContent).toMatch(/Better was c5\.$/);
   });
 });

@@ -307,7 +307,35 @@
       "playFromHere": "Play from here against Patzer"
     },
     "regenerateReport": "Write it again",
-    "fromPosition": "from a position"
+    "fromPosition": "from a position",
+    "teacher": {
+      "outcome": {
+        "won": "You won with {{acc}}% accuracy",
+        "lost": "You lost with {{acc}}% accuracy against your opponent's {{opp}}%",
+        "draw": "A draw — {{acc}}% accuracy for you, {{opp}}% for your opponent",
+        "unfinished": "An unfinished game — {{acc}}% accuracy for you so far",
+        "whiteWon": "{{white}} won with {{acc}}% accuracy",
+        "blackWon": "{{black}} won with {{acc}}% accuracy",
+        "drawNeutral": "{{white}} and {{black}} drew",
+        "unfinishedNeutral": "An unfinished game between {{white}} and {{black}}"
+      },
+      "turn": {
+        "byYou": "the turning point was your {{move}} ({{cls}})",
+        "byOpponent": "the turning point was your opponent's {{move}} ({{cls}})",
+        "byWhite": "the turning point was White's {{move}} ({{cls}})",
+        "byBlack": "the turning point was Black's {{move}} ({{cls}})"
+      },
+      "alone": "{{outcome}}, with no big mistakes.",
+      "join": "{{outcome}}; {{turn}}.",
+      "better": "Better was {{best}}.",
+      "betterLine": "Better was {{best}} ({{line}}).",
+      "forwardTo": "Fast-forwarding to {{move}}…",
+      "backTo": "Rewinding to {{move}}…",
+      "backToStart": "Back to the start…",
+      "start": "Start review",
+      "prevMoment": "Previous key moment",
+      "nextMoment": "Next key moment"
+    }
   },
   "classification": {
     "brilliant": "Brilliant",
