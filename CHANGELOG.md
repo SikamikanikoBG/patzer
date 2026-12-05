@@ -10,6 +10,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Optional local stdio MCP server for listing saved games, fetching game details and reading existing game reviews with your Patzer account.
 
+### OpenRouter as a coach provider
+
+- **Admin → System → OpenRouter** — one key reaches the models of many vendors through
+  [OpenRouter](https://openrouter.ai)'s OpenAI-compatible API. Same contract as DeepSeek: the URL defaults to
+  `https://openrouter.ai/api/v1`, the key comes from `OPENROUTER_API_KEY` or the settings and is never sent back
+  to the browser, and the default model is `deepseek/deepseek-v4-flash`. The model list keeps text models only
+  (the catalogue also lists image and audio generators).
+- **Reasoning is switched off** with OpenRouter's `reasoning: { effort: "none" }`: many of its models reason by
+  default, and hidden reasoning counts against the coach's tight token budget, so answers came back empty. A
+  model whose reasoning is mandatory (GPT-6.2 Sol, Muse Ember) refuses that with HTTP 400; Patzer then resends
+  at the lowest effort (`minimal`), with room for the reasoning, and remembers the model. Leaving the field out
+  would put the model on its own default, which for Muse Ember is the maximum: it spent the whole budget
+  reasoning and answered nothing.
+- **Usage and cost tracking covers OpenRouter.** Streamed calls ask for token counts, and the cost OpenRouter
+  reports for each call (`usage.cost`) is recorded as-is. Built-in prices for `openai/gpt-6.2-sol` and
+  `meta/muse-ember` cover a reply without it.
+- "Test ALL models" asks first on OpenRouter too, since it would bill one call per model across a catalogue of
+  hundreds.
+
 ## [7.23.0] — 2026-12-01
 
 *Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
