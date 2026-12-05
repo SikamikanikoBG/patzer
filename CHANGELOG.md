@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.25.0] — 2026-12-05
+
 ### Added: a teacher on Game Review, with key-moment walkthrough
 
 - **The teacher sums up the game in one sentence.** A speech bubble at the top of Game Review says who won, with
