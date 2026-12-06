@@ -133,11 +133,9 @@ export function factsForExplain(
     best,
     engine_pv: pvNatural,
     classification: input.classification,
-    cp_loss: input.cp_loss,
+    // Words only: numbers (pawns, win chances) explain nothing to a
+    // beginner, and a model that sees them quotes them (R12).
     evaluation_state: evaluation?.state ?? null,
-    win_pct_before: evaluation?.win_pct_before ?? null,
-    win_pct_after: evaluation?.win_pct_after ?? null,
-    win_pct_delta: evaluation?.win_pct_delta ?? null,
     material_balance: materialBalanceNatural(
       materialDiffPlayer,
       language,

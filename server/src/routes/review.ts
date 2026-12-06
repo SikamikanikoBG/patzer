@@ -95,8 +95,9 @@ router.post('/:id/review', async (c) => {
           await stream.writeSSE({ event: 'progress', data: JSON.stringify(ev) });
         },
       });
-      // Cache to DB
-      db.prepare(`UPDATE analyses SET prose_json = ?, prose_version = ?, prose_lang = ?, prose_audience = ?
+      // Cache to DB — unless the model failed for part of it: the player still
+      // sees this one, and the next visit asks the model again.
+      if (!review.degraded) db.prepare(`UPDATE analyses SET prose_json = ?, prose_version = ?, prose_lang = ?, prose_audience = ?
                   WHERE game_id = ?`)
         .run(JSON.stringify(review), REVIEW_PROSE_VERSION, language, audience, id);
       await stream.writeSSE({ event: 'done', data: JSON.stringify({ review }) });

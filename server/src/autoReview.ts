@@ -77,6 +77,9 @@ async function sweep(): Promise<void> {
         userColor,
         userId: row.user_id,
       });
+      // The model was unreachable for part of it: leave it unsaved, so the
+      // next sweep (or a visit) writes it properly.
+      if (review.degraded) continue;
       db.prepare(`
         UPDATE analyses SET prose_json = ?, prose_version = ?, prose_lang = ?, prose_audience = ?
         WHERE game_id = ?

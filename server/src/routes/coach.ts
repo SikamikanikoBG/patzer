@@ -4,6 +4,7 @@ import { streamSSE } from 'hono/streaming';
 import { requireAuth } from '../auth/middleware.js';
 import { llmConfigured } from '../coach/llm.js';
 import { coachExplain, coachHint } from '../coach/explain.js';
+import { explainCoaching, fallbackText } from '../coach/coaching.js';
 import { LANGUAGES, type Audience, type Classification, type Language } from '../types.js';
 
 const router = new Hono();
@@ -56,6 +57,45 @@ router.post('/explain', async (c) => {
     }
     await stream.writeSSE({ event: 'done', data: '' });
   });
+});
+
+// The coach's plain explanation of a move, without the model: what the move
+// did or allowed, the best answer to it, the better move and what it does,
+// and the rule of thumb — in words, at the player's level, never numbers.
+// Game Review's teacher shows it at a key moment before (or without) the AI
+// report; it works even when no LLM is configured.
+const plainSchema = z.object({
+  fen: z.string(),
+  played_san: z.string(),
+  best_san: z.string().nullable(),
+  classification: explainSchema.shape.classification,
+  own_move: z.boolean().optional(),
+  language: z.enum(LANGUAGES).optional(),
+  audience: z.enum(['kid', 'beginner', 'intermediate', 'advanced']).optional(),
+});
+
+router.post('/plain', async (c) => {
+  const user = c.get('user');
+  const parsed = plainSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: 'invalid_input' }, 400);
+  const lang: Language = parsed.data.language ?? user.profile.language;
+  const aud: Audience = parsed.data.audience ?? user.profile.audience;
+  try {
+    const r = await explainCoaching({
+      fen: parsed.data.fen,
+      played_san: parsed.data.played_san,
+      best_san: parsed.data.best_san,
+      classification: parsed.data.classification as Classification,
+      userId: user.id,
+      ownMove: parsed.data.own_move ?? false,
+    }, lang, aud);
+    const own = parsed.data.own_move ?? false;
+    // The rule of thumb is for the player's own mistakes, not the opponent's.
+    const facts = own ? r.facts : { ...r.facts, takeaway: null };
+    return c.json({ text: fallbackText(facts, lang, { verdict: false }), actions: own ? r.actions : [] });
+  } catch {
+    return c.json({ error: 'invalid_move' }, 400);
+  }
 });
 
 const hintReqSchema = z.object({

@@ -247,7 +247,7 @@ describe('GameAnalyzer → the teacher', () => {
   const sans = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nd4', 'Nxe5', 'Qg5', 'Nxf7', 'Qxg2'];
   const cls = (ply: number) => (ply === 8 ? 'mistake' : ply === 9 ? 'blunder' : 'good');
   const moves = sans.map((san, i) => ({
-    ply: i + 1, san, uci: '', fen_before: '', fen_after: '',
+    ply: i + 1, san, uci: '', fen_before: `fen-${i}`, fen_after: '',
     eval_before_cp: 0, eval_after_cp: i + 1 === 9 ? -400 : 0,
     best_move_uci: null, best_move_san: i + 1 === 9 ? 'Nxd4' : san, best_pv: i + 1 === 9 ? ['Nxd4', 'Qxg2'] : [],
     centipawn_loss: i + 1 === 9 ? 400 : 0, classification: cls(i + 1),
@@ -283,7 +283,8 @@ describe('GameAnalyzer → the teacher', () => {
     mockGame();
     renderAnalyzer();
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    expect(teacher()).toBe('You lost with 70% accuracy against your opponent\'s 80%; the turning point was your 5.Nxf7 (Blunder).');
+    // A story, not statistics: who won and where it turned.
+    expect(teacher()).toBe('You lost — the turning point was your 5.Nxf7 (Blunder). Let\'s look at it together.');
   });
 
   it('fast-forwards move by move to a key moment and explains it there', async () => {
@@ -300,12 +301,13 @@ describe('GameAnalyzer → the teacher', () => {
     expect(plyCounter()).toBe('2 / 10');
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     expect(plyCounter()).toBe('8 / 10');
-    expect(teacher()).toMatch(/^A mistake: the win chance/);
+    expect(teacher()).toMatch(/^A mistake: this gives away/);
 
     // Next key moment is one move away: no fast-forward needed.
     fireEvent.click(screen.getByRole('button', { name: /next key moment/i }));
     expect(plyCounter()).toBe('9 / 10');
-    expect(teacher()).toMatch(/^A blunder: .* Better was Nxd4 \(Nxd4 Qxg2\)\.$/);
+    expect(teacher()).toMatch(/^A blunder: .* Better was Nxd4\.$/);
+    expect(teacher()).not.toMatch(/%|pawns/);
 
     // Back to the first move, then rewind the moves in between to the previous moment.
     fireEvent.click(screen.getByTitle('First'));
@@ -315,6 +317,23 @@ describe('GameAnalyzer → the teacher', () => {
     fireEvent.click(screen.getByRole('button', { name: /next key moment/i }));
     fireEvent.click(screen.getByRole('button', { name: /previous key moment/i }));
     expect(plyCounter()).toBe('8 / 10');
+  });
+
+  it('explains a key moment in plain words from the coach\'s facts', async () => {
+    mockGame();
+    post.mockImplementation(async (path: string, body: { played_san: string; own_move: boolean }) => (
+      path === '/api/coach/plain' && body.played_san === 'Nxf7' && body.own_move
+        ? { text: 'Left unprotected after this move: knight on f7. Better: the knight takes on d4.' }
+        : {}
+    ));
+    renderAnalyzer();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    fireEvent.click(screen.getByRole('button', { name: /next key moment/i }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(teacher()).toBe('A blunder: a move like this usually loses a piece or lets the other side attack the king. Left unprotected after this move: knight on f7. Better: the knight takes on d4.');
+    post.mockReset();
   });
 
   it('stops fast-forwarding when you step through the moves yourself', async () => {
@@ -347,7 +366,7 @@ describe('GameAnalyzer → the teacher', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /start review/i }));
       await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
-      expect(teacher()).toMatch(/^A mistake: the win chance/);
+      expect(teacher()).toMatch(/^A mistake: this gives away/);
       expect(screen.getByTestId('coach-character').getAttribute('data-mood')).toBe('worried');
 
       fireEvent.click(screen.getByRole('button', { name: 'More' }));

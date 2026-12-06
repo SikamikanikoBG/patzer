@@ -146,6 +146,8 @@ interface Phrases {
   opponentReply: (m: string) => string;
   /** No concrete loss to point at — see the `why` block in explainCoaching. */
   nothingConcrete: string;
+  /** A missed chance: the move was safe, the better one won something. */
+  missedChance: string;
   /** How to name whose move each ply of an engine line is. */
   side: { you: string; opponent: string; white: string; black: string };
   reasons: {
@@ -174,6 +176,7 @@ const PHRASES: Record<Language, Phrases> = {
     hangs: (p) => `Left unprotected after this move: ${p}. The opponent can win material.`,
     opponentReply: (m) => `The opponent's best answer and what follows: ${m}.`,
     nothingConcrete: "This move gives nothing away and allows no checkmate — it is simply weaker than the best move.",
+    missedChance: "What matters here is not what this move did but what it missed: the better move below wins something.",
     side: { you: "you", opponent: "the opponent", white: "White", black: "Black" },
     reasons: {
       mate: "it is checkmate", stopsMate: "it stops the checkmate threat", threatensMate: "it threatens checkmate",
@@ -196,7 +199,7 @@ const PHRASES: Record<Language, Phrases> = {
       missed_win: "missing a win", missed_tactic: "missing a tactic",
     },
     pattern: (n, t, l) => `A pattern from your recent games (${n} of your last ${t}): ${l}.`,
-    weakPhase: (w, wa, b, ba) => `Your weakest phase lately: ${w}, ${wa}% accuracy (${b}: ${ba}%).`,
+    weakPhase: (w, _wa, b) => `Your weakest phase lately: ${w} — you play ${b} better.`,
     phase: { opening: "the opening", middlegame: "the middlegame", endgame: "the endgame" },
     greatFinds: (n) => `Your recent games have ${n} great or brilliant moves.`,
     trainer: (n, m) => `This exact position is in your opening trainer (missed ${n}×); the right move there is ${m}.`,
@@ -217,6 +220,7 @@ const PHRASES: Record<Language, Phrases> = {
     hangs: (p) => `Остава без защита след хода: ${p}. Противникът може да спечели материал.`,
     opponentReply: (m) => `Най-силният отговор на противника и продължението: ${m}.`,
     nothingConcrete: "Този ход не подарява нищо и не допуска мат — той просто е по-слаб от най-добрия.",
+    missedChance: "Важното тук не е какво направи ходът, а какво пропусна: по-добрият ход по-долу печели нещо.",
     side: { you: "ти", opponent: "противникът", white: "белите", black: "черните" },
     reasons: {
       mate: "това е мат", stopsMate: "спира заплахата от мат", threatensMate: "заплашва мат",
@@ -239,7 +243,7 @@ const PHRASES: Record<Language, Phrases> = {
       missed_win: "пропусната победа", missed_tactic: "пропусната тактика",
     },
     pattern: (n, t, l) => `Навик от последните ти партии (${n} от последните ${t}): ${l}.`,
-    weakPhase: (w, wa, b, ba) => `Най-слабата ти фаза напоследък: ${w}, ${wa}% точност (${b}: ${ba}%).`,
+    weakPhase: (w, _wa, b) => `Най-слабата ти фаза напоследък: ${w} — ${b} ти се получава по-добре.`,
     phase: { opening: "дебютът", middlegame: "мителшпилът", endgame: "ендшпилът" },
     greatFinds: (n) => `В последните ти партии има ${n} страхотни или брилянтни хода.`,
     trainer: (n, m) => `Тази позиция е в тренажора ти за дебюти (пропусната ${n} пъти); верният ход там е ${m}.`,
@@ -260,6 +264,7 @@ const PHRASES: Record<Language, Phrases> = {
     hangs: (p) => `Queda sin protección tras esta jugada: ${p}. El rival puede ganar material.`,
     opponentReply: (m) => `La mejor respuesta del rival y la continuación: ${m}.`,
     nothingConcrete: "Esta jugada no regala nada ni permite mate: simplemente es más débil que la mejor.",
+    missedChance: "Lo importante aquí no es lo que hizo esta jugada, sino lo que se perdió: la jugada mejor de abajo gana algo.",
     side: { you: "tú", opponent: "el rival", white: "las blancas", black: "las negras" },
     reasons: {
       mate: "es jaque mate", stopsMate: "detiene la amenaza de mate", threatensMate: "amenaza mate",
@@ -282,7 +287,7 @@ const PHRASES: Record<Language, Phrases> = {
       missed_win: "dejar escapar una victoria", missed_tactic: "no ver una táctica",
     },
     pattern: (n, t, l) => `Un patrón de tus partidas recientes (${n} de las últimas ${t}): ${l}.`,
-    weakPhase: (w, wa, b, ba) => `Tu fase más débil últimamente: ${w}, con ${wa}% de precisión (${b}: ${ba}%).`,
+    weakPhase: (w, _wa, b) => `Tu fase más débil últimamente: ${w}; ${b} te sale mejor.`,
     phase: { opening: "la apertura", middlegame: "el medio juego", endgame: "el final" },
     greatFinds: (n) => `En tus partidas recientes hay ${n} jugadas geniales o brillantes.`,
     trainer: (n, m) => `Esta posición está en tu entrenador de aperturas (fallada ${n} veces); la jugada correcta es ${m}.`,
@@ -303,6 +308,7 @@ const PHRASES: Record<Language, Phrases> = {
     hangs: (p) => `Nach diesem Zug ungedeckt: ${p}. Der Gegner kann Material gewinnen.`,
     opponentReply: (m) => `Die beste Antwort des Gegners und die Fortsetzung: ${m}.`,
     nothingConcrete: "Dieser Zug verschenkt nichts und erlaubt kein Matt — er ist einfach schwächer als der beste Zug.",
+    missedChance: "Wichtig ist hier nicht, was dieser Zug getan hat, sondern was er verpasst hat: Der bessere Zug unten gewinnt etwas.",
     side: { you: "du", opponent: "der Gegner", white: "Weiß", black: "Schwarz" },
     reasons: {
       mate: "das ist Matt", stopsMate: "er verhindert die Mattdrohung", threatensMate: "er droht Matt",
@@ -325,7 +331,7 @@ const PHRASES: Record<Language, Phrases> = {
       missed_win: "Gewinn verpasst", missed_tactic: "Taktik übersehen",
     },
     pattern: (n, t, l) => `Ein Muster aus deinen letzten Partien (${n} von ${t}): ${l}.`,
-    weakPhase: (w, wa, b, ba) => `Deine schwächste Phase zuletzt: ${w}, ${wa} % Genauigkeit (${b}: ${ba} %).`,
+    weakPhase: (w, _wa, b) => `Deine schwächste Phase zuletzt: ${w} — ${b} gelingt dir besser.`,
     phase: { opening: "Eröffnung", middlegame: "Mittelspiel", endgame: "Endspiel" },
     greatFinds: (n) => `In deinen letzten Partien stehen ${n} großartige oder brillante Züge.`,
     trainer: (n, m) => `Diese Stellung steht in deinem Eröffnungstrainer (${n}× verpasst); richtig ist dort ${m}.`,
@@ -346,6 +352,7 @@ const PHRASES: Record<Language, Phrases> = {
     hangs: (p) => `После этого хода без защиты остаётся: ${p}. Соперник может выиграть материал.`,
     opponentReply: (m) => `Лучший ответ соперника и продолжение: ${m}.`,
     nothingConcrete: "Этот ход ничего не отдаёт и не допускает мата — он просто слабее лучшего.",
+    missedChance: "Здесь важно не то, что сделал этот ход, а то, что он упустил: лучший ход ниже что-то выигрывает.",
     side: { you: "ты", opponent: "соперник", white: "белые", black: "чёрные" },
     reasons: {
       mate: "это мат", stopsMate: "он отражает угрозу мата", threatensMate: "он угрожает матом",
@@ -368,7 +375,7 @@ const PHRASES: Record<Language, Phrases> = {
       missed_win: "упущен выигрыш", missed_tactic: "пропущена тактика",
     },
     pattern: (n, t, l) => `Закономерность из твоих последних партий (${n} из ${t}): ${l}.`,
-    weakPhase: (w, wa, b, ba) => `Твоя самая слабая фаза в последнее время: ${w}, точность ${wa}% (${b}: ${ba}%).`,
+    weakPhase: (w, _wa, b) => `Самая слабая фаза в последнее время: ${w} — ${b} получается лучше.`,
     phase: { opening: "дебют", middlegame: "миттельшпиль", endgame: "эндшпиль" },
     greatFinds: (n) => `В твоих последних партиях ${n} ${ruPlural(n, "отличный или блестящий ход", "отличных или блестящих хода", "отличных или блестящих ходов")}.`,
     trainer: (n, m) => `Эта позиция есть в твоём тренажёре дебютов (ошибок: ${n}); правильный ход там — ${m}.`,
@@ -389,6 +396,7 @@ const PHRASES: Record<Language, Phrases> = {
     hangs: (p) => `Sans protection après ce coup : ${p}. L'adversaire peut gagner du matériel.`,
     opponentReply: (m) => `La meilleure réponse de l'adversaire et la suite : ${m}.`,
     nothingConcrete: "Ce coup ne donne rien et ne permet aucun mat : il est simplement moins bon que le meilleur coup.",
+    missedChance: "L'important ici n'est pas ce que ce coup a fait, mais ce qu'il a manqué : le meilleur coup ci-dessous gagne quelque chose.",
     side: { you: "vous", opponent: "l'adversaire", white: "les Blancs", black: "les Noirs" },
     reasons: {
       mate: "c'est échec et mat", stopsMate: "il pare la menace de mat", threatensMate: "il menace mat",
@@ -411,7 +419,7 @@ const PHRASES: Record<Language, Phrases> = {
       missed_win: "laisser filer un gain", missed_tactic: "manquer une tactique",
     },
     pattern: (n, t, l) => `Une habitude dans vos parties récentes (${n} des ${t} dernières) : ${l}.`,
-    weakPhase: (w, wa, b, ba) => `Votre phase la plus faible ces derniers temps : ${w}, ${wa} % de précision (${b} : ${ba} %).`,
+    weakPhase: (w, _wa, b) => `Votre phase la plus faible ces derniers temps : ${w} — ${b} vous réussit mieux.`,
     phase: { opening: "l'ouverture", middlegame: "le milieu de partie", endgame: "la finale" },
     greatFinds: (n) => `Vos parties récentes comptent ${n} très bons coups ou coups brillants.`,
     trainer: (n, m) => `Cette position est dans votre entraîneur d'ouvertures (manquée ${n} fois) ; le bon coup y est : ${m}.`,
@@ -432,6 +440,7 @@ const PHRASES: Record<Language, Phrases> = {
     hangs: (p) => `Після цього ходу без захисту залишається: ${p}. Суперник може виграти матеріал.`,
     opponentReply: (m) => `Найкраща відповідь суперника й продовження: ${m}.`,
     nothingConcrete: "Цей хід нічого не віддає й не допускає мату — він просто слабший за найкращий.",
+    missedChance: "Тут важливо не те, що зробив цей хід, а те, що він пропустив: кращий хід нижче щось виграє.",
     side: { you: "ти", opponent: "суперник", white: "білі", black: "чорні" },
     reasons: {
       mate: "це мат", stopsMate: "він відбиває загрозу мату", threatensMate: "він загрожує матом",
@@ -454,7 +463,7 @@ const PHRASES: Record<Language, Phrases> = {
       missed_win: "упущено виграш", missed_tactic: "пропущено тактику",
     },
     pattern: (n, t, l) => `Закономірність із твоїх останніх партій (${n} із ${t}): ${l}.`,
-    weakPhase: (w, wa, b, ba) => `Твоя найслабша стадія останнім часом: ${w}, точність ${wa}% (${b}: ${ba}%).`,
+    weakPhase: (w, _wa, b) => `Найслабша фаза останнім часом: ${w} — ${b} виходить краще.`,
     phase: { opening: "дебют", middlegame: "мітельшпіль", endgame: "ендшпіль" },
     greatFinds: (n) => `У твоїх останніх партіях ${n} ${ukPlural(n, "чудовий або блискучий хід", "чудові або блискучі ходи", "чудових або блискучих ходів")}.`,
     trainer: (n, m) => `Ця позиція є у твоєму тренажері дебютів (помилок: ${n}); правильний хід там — ${m}.`,
@@ -604,7 +613,7 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
       // empty — but the TASK still asks the model to explain WHY, and a small
       // model fills that gap by inventing an undefended piece from the board
       // inventory. Saying there is nothing concrete is the honest answer.
-      else why.push(P.nothingConcrete);
+      else why.push(input.classification === "miss" ? P.missedChance : P.nothingConcrete);
     } else {
       const reasons = moveReasons(played, lang, aud);
       if (reasons.length) why.push(`${nat(input.played_san, input.fen)}: ${reasons.join("; ")}.`);
@@ -799,9 +808,9 @@ export function contradiction(text: string, classification: Classification, lang
 
 /** A plain, correct answer built from FACTS alone — used when the model
  *  can't produce a consistent one. */
-export function fallbackText(c: ExplainCoaching["facts"], lang: Language): string {
+export function fallbackText(c: ExplainCoaching["facts"], lang: Language, opts: { verdict?: boolean } = {}): string {
   const verdict = String(c.verdict ?? "");
-  const parts = [verdict.charAt(0).toUpperCase() + verdict.slice(1) + "."];
+  const parts = opts.verdict === false ? [] : [verdict.charAt(0).toUpperCase() + verdict.slice(1) + "."];
   for (const w of (c.why as string[]) ?? []) parts.push(w);
   if (c.opponent_reply) parts.push(String(c.opponent_reply));
   if (c.better_move) parts.push(`${betterWord(lang)} ${String(c.better_move)}.`);

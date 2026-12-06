@@ -39,7 +39,7 @@
 
 import { chatJsonRetry } from './llm.js';
 import { systemPrompt, sanToNatural, pvToNaturalSan, verdictPhrase, boardPiecesNatural } from './prompts.js';
-import { explainCoaching } from './coaching.js';
+import { explainCoaching, fallbackText } from './coaching.js';
 import { cpToWinPct } from '../chess/classifier.js';
 import type { AnalysisResult, AnalyzedMove, Audience, Classification, GamePhase, KeyMomentSummary, Language } from '../types.js';
 
@@ -48,7 +48,8 @@ import type { AnalysisResult, AnalyzedMove, Audience, Classification, GamePhase,
 // v2 = chess.com parity pass.
 // v3 = anti-hallucination FACTS pass: piece inventory + win-prob in key moments.
 // v4 = whose move it was; coaching facts in key moments; a summary with content.
-export const REVIEW_PROSE_VERSION = 4;
+// v5 = no numbers anywhere (R12); fallbacks explain from the coach's facts.
+export const REVIEW_PROSE_VERSION = 5;
 
 // JSON-mode rule append-on. R10 in the consolidated 10-rule scheme. We use
 // "R10:" numbering to extend prompts.ts's existing rule block cleanly.
@@ -68,12 +69,15 @@ interface ReviewText {
   taskMomentOwn: string;
   taskMomentOpponent: string;
   taskSummary: string;
-  fallbackPhase: (phase: string, accuracy: string, plies: number) => string;
-  fallbackMoment: (move: number, verdict: string, cpLoss: number) => string;
+  // Used when the model can't answer. Built from the deterministic facts and
+  // never from numbers: "the cost was 6.2 pawns" teaches a beginner nothing.
+  fallbackPhaseClean: (phase: string) => string;
+  fallbackPhaseCostly: (phase: string, move: number, played: string, better: string | null) => string;
   fallbackMomentOpponent: (move: number, verdict: string) => string;
-  fallbackSummary: (acc: string, brilliant: number, mistakes: number, blunders: number) => string;
-  fallbackSkillNone: string;
-  fallbackSkill: (elo: number) => string;
+  fallbackTurn: (move: number, by: string, played: string, verdict: string) => string;
+  fallbackFix: (move: number, played: string, better: string) => string;
+  fallbackClean: string;
+  fallbackHabit: string;
   fallbackOpening: (name: string) => string;
 }
 
@@ -93,6 +97,7 @@ const REVIEW_TEXT: Record<Language, ReviewText> = {
 - Name the concrete moves from FACTS.moves that mattered (in words, as given) and what they did — the good ones and the costly ones.
 - End with one concrete thing to do better in this phase, based on FACTS.
 - Do not repeat the accuracy number; the player already sees it.
+Never mention missing data, FACTS or the engine — if there is little to say, say less.
 Schema: { "prose": string }`,
     taskMomentOwn: `TASK: This key moment was the PLAYER's own move ("you"). Coach it. Slots:
 - title: ≤6 words, no period at the end.
@@ -111,13 +116,15 @@ ${MOMENT_SCHEMA}`,
 - one thing you did well (FACTS.your_best_moves) and the most important thing to fix (FACTS.your_costliest_moves, with the better move);
 - if FACTS.opponent_gifts is not empty, whether you used those chances.
 Do NOT restate accuracy percentages, Elo or the classification counts — the player already sees them. No empty phrases like "control the tempo" or "fight for the initiative" unless FACTS backs them up.
+Never mention missing data, FACTS or the engine — if there is little to say, say less.
 Schema: { "summary": string (3-5 sentences), "skill_assessment": string (1 sentence: what this game shows about your level and the one habit that would lift it), "opening_prose": string (≤2 sentences on the opening) }`,
-    fallbackPhase: (phase, accuracy, plies) => `Your ${phase} accuracy was ${accuracy}% across ${plies} plies.`,
-    fallbackMoment: (move, verdict, cpLoss) => `On move ${move} the game turned: ${verdict}. The cost was about ${(cpLoss / 100).toFixed(1)} pawns.`,
+    fallbackPhaseClean: (phase) => `No serious mistakes in the ${phase}.`,
+    fallbackPhaseCostly: (phase, n, played, better) => `In the ${phase}, the costly move was ${played} on move ${n}${better ? `; better was ${better}` : ''}.`,
     fallbackMomentOpponent: (move, verdict) => `On move ${move} the opponent played ${verdict}.`,
-    fallbackSummary: (acc, brilliant, mistakes, blunders) => `Your accuracy was ${acc}%. You had ${brilliant} brilliant moves, ${mistakes} mistakes, and ${blunders} blunders.`,
-    fallbackSkillNone: 'No skill estimate yet.',
-    fallbackSkill: (elo) => `This game played at roughly ${elo} Elo.`,
+    fallbackTurn: (n, by, played, verdict) => `The game turned on move ${n} (${by}): ${played} — ${verdict}.`,
+    fallbackFix: (n, played, better) => `The most important thing to fix: ${played} on move ${n} — better was ${better}.`,
+    fallbackClean: 'No big mistakes from you in this game — keep checking every move like this.',
+    fallbackHabit: 'The habit that helps most: before every move, check what the opponent can capture and every check they can give.',
     fallbackOpening: (name) => `You opened with ${name} — a solid choice.`,
   },
   bg: {
@@ -133,6 +140,7 @@ Schema: { "summary": string (3-5 sentences), "skill_assessment": string (1 sente
 - Назови конкретните ходове от FACTS.moves, които имаха значение (с думи, както са дадени), и какво направиха — и добрите, и скъпите.
 - Завърши с едно конкретно нещо, което да подобри в тази фаза, според FACTS.
 - Не повтаряй процента точност; играчът вече го вижда.
+Никога не споменавай липсващи данни, FACTS или двигателя — ако няма много за казване, кажи по-малко.
 Схема: { "prose": string }`,
     taskMomentOwn: `TASK: Този ключов момент е ход на САМИЯ играч ("ти"). Коучвай го. Слотове:
 - title: ≤6 думи, без точка в края.
@@ -151,13 +159,15 @@ Schema: { "summary": string (3-5 sentences), "skill_assessment": string (1 sente
 - едно нещо, което направи добре (FACTS.your_best_moves), и най-важното за поправяне (FACTS.your_costliest_moves, с по-добрия ход);
 - ако FACTS.opponent_gifts не е празно — дали използва тези шансове.
 НЕ повтаряй проценти точност, Elo или броя ходове по категории — играчът вече ги вижда. Без празни фрази като "контролираш темпото" или "борба за инициатива", освен ако FACTS ги подкрепя.
+Никога не споменавай липсващи данни, FACTS или двигателя — ако няма много за казване, кажи по-малко.
 Схема: { "summary": string (3-5 изречения), "skill_assessment": string (1 изречение: какво показва партията за нивото ти и единственият навик, който би го вдигнал), "opening_prose": string (≤2 изречения за дебюта) }`,
-    fallbackPhase: (phase, accuracy, plies) => `Във фазата ${phase} точността ти беше ${accuracy}% за ${plies} полу-хода.`,
-    fallbackMoment: (move, verdict, cpLoss) => `На ход ${move} играта се обърна: ${verdict}. Загубата беше около ${(cpLoss / 100).toFixed(1)} пешки.`,
+    fallbackPhaseClean: (phase) => `Без сериозни грешки в ${phase}а.`,
+    fallbackPhaseCostly: (phase, n, played, better) => `В ${phase}а скъпият ход беше ${played} на ход ${n}${better ? `; по-добре беше ${better}` : ''}.`,
     fallbackMomentOpponent: (move, verdict) => `На ход ${move} противникът изигра ${verdict}.`,
-    fallbackSummary: (acc, brilliant, mistakes, blunders) => `Точността ти беше ${acc}%. Имаше ${brilliant} брилянтни, ${mistakes} грешки и ${blunders} блъндера.`,
-    fallbackSkillNone: 'Все още нямаме оценка на нивото.',
-    fallbackSkill: (elo) => `Партията ти изглежда на ниво около ${elo} Elo.`,
+    fallbackTurn: (n, by, played, verdict) => `Партията се обърна на ход ${n} (${by}): ${played} — ${verdict}.`,
+    fallbackFix: (n, played, better) => `Най-важното за поправяне: ${played} на ход ${n} — по-добре беше ${better}.`,
+    fallbackClean: 'Без големи грешки от теб в тази партия — продължавай да проверяваш всеки ход така.',
+    fallbackHabit: 'Навикът, който помага най-много: преди всеки ход провери какво може да вземе противникът и всички шахове, които може да даде.',
     fallbackOpening: (name) => `Започна с ${name} — солиден избор.`,
   },
   es: {
@@ -173,6 +183,7 @@ Schema: { "summary": string (3-5 sentences), "skill_assessment": string (1 sente
 - Nombra las jugadas concretas de FACTS.moves que importaron (en palabras, tal como vienen) y qué hicieron: las buenas y las costosas.
 - Termina con una cosa concreta que mejorar en esta fase, según FACTS.
 - No repitas el porcentaje de precisión; el jugador ya lo ve.
+Nunca menciones datos que faltan, FACTS ni el motor: si hay poco que decir, di menos.
 Esquema: { "prose": string }`,
     taskMomentOwn: `TASK: Este momento clave fue una jugada del PROPIO jugador ("tú"). Entrénalo. Campos:
 - title: ≤6 palabras, sin punto final.
@@ -191,13 +202,15 @@ Esquema: { "title": string, "what_happened": string, "why_it_matters": string, "
 - una cosa que hiciste bien (FACTS.your_best_moves) y lo más importante que corregir (FACTS.your_costliest_moves, con la jugada mejor);
 - si FACTS.opponent_gifts no está vacío, si aprovechaste esas oportunidades.
 NO repitas porcentajes de precisión, Elo ni los recuentos por categoría: el jugador ya los ve. Sin frases vacías como "controlas el ritmo" o "la lucha por la iniciativa" salvo que FACTS lo respalde.
+Nunca menciones datos que faltan, FACTS ni el motor: si hay poco que decir, di menos.
 Esquema: { "summary": string (3-5 frases), "skill_assessment": string (1 frase: qué muestra esta partida de tu nivel y el hábito que lo subiría), "opening_prose": string (≤2 frases sobre la apertura) }`,
-    fallbackPhase: (phase, accuracy, plies) => `Tu precisión en la ${phase} fue del ${accuracy}% en ${plies} medias jugadas.`,
-    fallbackMoment: (move, verdict, cpLoss) => `En la jugada ${move} la partida cambió: ${verdict}. El coste fue de unos ${(cpLoss / 100).toFixed(1)} peones.`,
+    fallbackPhaseClean: (phase) => `Fase «${phase}»: sin errores serios.`,
+    fallbackPhaseCostly: (phase, n, played, better) => `Fase «${phase}»: la jugada costosa fue ${played} en la jugada ${n}${better ? `; era mejor ${better}` : ''}.`,
     fallbackMomentOpponent: (move, verdict) => `En la jugada ${move} el rival jugó ${verdict}.`,
-    fallbackSummary: (acc, brilliant, mistakes, blunders) => `Tu precisión fue del ${acc}%. Tuviste ${brilliant} jugadas brillantes, ${mistakes} errores y ${blunders} errores graves.`,
-    fallbackSkillNone: 'Aún no hay una estimación de nivel.',
-    fallbackSkill: (elo) => `Esta partida se jugó a un nivel de unos ${elo} Elo.`,
+    fallbackTurn: (n, by, played, verdict) => `La partida cambió en la jugada ${n} (${by}): ${played} — ${verdict}.`,
+    fallbackFix: (n, played, better) => `Lo más importante que corregir: ${played} en la jugada ${n}; era mejor ${better}.`,
+    fallbackClean: 'Ningún error grande tuyo en esta partida: sigue revisando cada jugada así.',
+    fallbackHabit: 'El hábito que más ayuda: antes de cada jugada, mira qué puede capturar el rival y todos los jaques que puede dar.',
     fallbackOpening: (name) => `Abriste con ${name}: una elección sólida.`,
   },
   de: {
@@ -213,6 +226,7 @@ Esquema: { "summary": string (3-5 frases), "skill_assessment": string (1 frase: 
 - Nenne die konkreten Züge aus FACTS.moves, die zählten (in Worten, wie angegeben), und was sie bewirkt haben — die guten und die teuren.
 - Schließe mit einer konkreten Sache, die in dieser Phase besser gehen sollte, laut FACTS.
 - Wiederhole die Genauigkeit nicht; der Spieler sieht sie schon.
+Erwähne nie fehlende Daten, FACTS oder die Engine — wenn es wenig zu sagen gibt, sag weniger.
 Schema: { "prose": string }`,
     taskMomentOwn: `TASK: Dieser Schlüsselmoment war ein Zug des Spielers SELBST ("du"). Coache ihn. Duze ihn, aber ohne Begrüßung und ohne "du" als Anrede. Felder:
 - title: ≤6 Wörter, kein Punkt am Ende.
@@ -231,13 +245,15 @@ Schema: { "title": string, "what_happened": string, "why_it_matters": string, "w
 - eine Sache, die gut war (FACTS.your_best_moves), und das Wichtigste zum Verbessern (FACTS.your_costliest_moves, mit dem besseren Zug);
 - wenn FACTS.opponent_gifts nicht leer ist: ob diese Chancen genutzt wurden.
 Wiederhole KEINE Genauigkeitswerte, Elo oder Zählungen nach Kategorie — der Spieler sieht sie schon. Keine leeren Phrasen wie "das Tempo kontrollieren" oder "Kampf um die Initiative", außer FACTS stützt sie.
+Erwähne nie fehlende Daten, FACTS oder die Engine — wenn es wenig zu sagen gibt, sag weniger.
 Schema: { "summary": string (3-5 Sätze), "skill_assessment": string (1 Satz: was die Partie über die Spielstärke zeigt und die eine Gewohnheit, die sie heben würde), "opening_prose": string (≤2 Sätze zur Eröffnung) }`,
-    fallbackPhase: (phase, accuracy, plies) => `In der Phase „${phase}“ lag deine Genauigkeit bei ${accuracy} % über ${plies} Halbzüge.`,
-    fallbackMoment: (move, verdict, cpLoss) => `Im ${move}. Zug kippte die Partie: ${verdict}. Das kostete etwa ${(cpLoss / 100).toFixed(1)} Bauern.`,
+    fallbackPhaseClean: (phase) => `Phase „${phase}“: keine ernsten Fehler.`,
+    fallbackPhaseCostly: (phase, n, played, better) => `Phase „${phase}“: teuer war ${played} im ${n}. Zug${better ? `; besser war ${better}` : ''}.`,
     fallbackMomentOpponent: (move, verdict) => `Im ${move}. Zug spielte der Gegner ${verdict}.`,
-    fallbackSummary: (acc, brilliant, mistakes, blunders) => `Deine Genauigkeit lag bei ${acc} %. Du hattest ${brilliant} brillante Züge, ${mistakes} Fehler und ${blunders} Patzer.`,
-    fallbackSkillNone: 'Noch keine Einschätzung der Spielstärke.',
-    fallbackSkill: (elo) => `Diese Partie entsprach etwa ${elo} Elo.`,
+    fallbackTurn: (n, by, played, verdict) => `Die Partie kippte im ${n}. Zug (${by}): ${played} — ${verdict}.`,
+    fallbackFix: (n, played, better) => `Das Wichtigste zum Verbessern: ${played} im ${n}. Zug — besser war ${better}.`,
+    fallbackClean: 'Keine großen Fehler in dieser Partie — prüf weiter jeden Zug so.',
+    fallbackHabit: 'Die Gewohnheit, die am meisten hilft: Prüf vor jedem Zug, was der Gegner schlagen kann und welche Schachs er geben kann.',
     fallbackOpening: (name) => `Du hast mit ${name} eröffnet — eine solide Wahl.`,
   },
   ru: {
@@ -253,6 +269,7 @@ Schema: { "summary": string (3-5 Sätze), "skill_assessment": string (1 Satz: wa
 - Назови конкретные ходы из FACTS.moves, которые имели значение (словами, как даны), и что они сделали — и удачные, и дорогие.
 - Закончи одной конкретной вещью, которую стоит улучшить в этой стадии, по FACTS.
 - Не повторяй процент точности: игрок его уже видит.
+Никогда не упоминай недостающие данные, FACTS или движок — если сказать нечего, скажи меньше.
 Схема: { "prose": string }`,
     taskMomentOwn: `TASK: Этот ключевой момент — ход САМОГО игрока ("ты"). Разбери его как тренер. Обращайся на "ты", без глаголов прошедшего времени с родом. Поля:
 - title: ≤6 слов, без точки в конце.
@@ -271,13 +288,15 @@ Schema: { "summary": string (3-5 Sätze), "skill_assessment": string (1 Satz: wa
 - одна удачная вещь (FACTS.your_best_moves) и самое важное, что исправить (FACTS.your_costliest_moves, с лучшим ходом);
 - если FACTS.opponent_gifts не пуст — использованы ли эти шансы.
 НЕ повторяй проценты точности, Эло и количество ходов по категориям — игрок их уже видит. Без пустых фраз вроде "контроль темпа" или "борьба за инициативу", если FACTS этого не подтверждает.
+Никогда не упоминай недостающие данные, FACTS или движок — если сказать нечего, скажи меньше.
 Схема: { "summary": string (3-5 предложений), "skill_assessment": string (1 предложение: что партия говорит об уровне и какая одна привычка его поднимет), "opening_prose": string (≤2 предложения о дебюте) }`,
-    fallbackPhase: (phase, accuracy, plies) => `В стадии «${phase}» твоя точность — ${accuracy}% на ${plies} полуходах.`,
-    fallbackMoment: (move, verdict, cpLoss) => `На ${move}-м ходу партия перевернулась: ${verdict}. Цена — около ${(cpLoss / 100).toFixed(1)} пешки.`,
+    fallbackPhaseClean: (phase) => `Стадия «${phase}»: без серьёзных ошибок.`,
+    fallbackPhaseCostly: (phase, n, played, better) => `Стадия «${phase}»: дорогой ход — ${played} на ${n}-м ходу${better ? `; лучше было ${better}` : ''}.`,
     fallbackMomentOpponent: (move, verdict) => `На ${move}-м ходу соперник сыграл: ${verdict}.`,
-    fallbackSummary: (acc, brilliant, mistakes, blunders) => `Твоя точность — ${acc}%. Блестящих ходов: ${brilliant}, ошибок: ${mistakes}, зевков: ${blunders}.`,
-    fallbackSkillNone: 'Оценки уровня пока нет.',
-    fallbackSkill: (elo) => `Эта партия сыграна примерно на уровне ${elo} Эло.`,
+    fallbackTurn: (n, by, played, verdict) => `Партия перевернулась на ${n}-м ходу (${by}): ${played} — ${verdict}.`,
+    fallbackFix: (n, played, better) => `Главное, что исправить: ${played} на ${n}-м ходу — лучше было ${better}.`,
+    fallbackClean: 'В этой партии без больших ошибок — продолжай так же проверять каждый ход.',
+    fallbackHabit: 'Привычка, которая помогает больше всего: перед каждым ходом проверь, что может взять соперник и какие шахи он может дать.',
     fallbackOpening: (name) => `Дебют партии — ${name}: крепкий выбор.`,
   },
   fr: {
@@ -293,6 +312,7 @@ Schema: { "summary": string (3-5 Sätze), "skill_assessment": string (1 Satz: wa
 - Nommez les coups concrets de FACTS.moves qui ont compté (en mots, tels qu'ils sont donnés) et ce qu'ils ont fait — les bons comme les coûteux.
 - Terminez par une chose concrète à améliorer dans cette phase, d'après FACTS.
 - Ne répétez pas le pourcentage de précision ; le joueur le voit déjà.
+Ne mentionnez jamais de données manquantes, FACTS ou le moteur — s'il y a peu à dire, dites moins.
 Schéma : { "prose": string }`,
     taskMomentOwn: `TASK: Ce moment clé était un coup du joueur LUI-MÊME ("vous"). Coachez-le, en le vouvoyant. Champs :
 - title : ≤6 mots, sans point final.
@@ -311,13 +331,15 @@ Schéma : { "title": string, "what_happened": string, "why_it_matters": string, 
 - une chose que vous avez bien faite (FACTS.your_best_moves) et la plus importante à corriger (FACTS.your_costliest_moves, avec le meilleur coup) ;
 - si FACTS.opponent_gifts n'est pas vide, si vous avez saisi ces occasions.
 Ne répétez PAS les pourcentages de précision, l'Elo ni le nombre de coups par catégorie — le joueur les voit déjà. Pas de phrases creuses comme "contrôler le tempo" ou "lutter pour l'initiative", sauf si FACTS les justifie.
+Ne mentionnez jamais de données manquantes, FACTS ou le moteur — s'il y a peu à dire, dites moins.
 Schéma : { "summary": string (3-5 phrases), "skill_assessment": string (1 phrase : ce que cette partie montre de votre niveau et la seule habitude qui le ferait monter), "opening_prose": string (≤2 phrases sur l'ouverture) }`,
-    fallbackPhase: (phase, accuracy, plies) => `Dans la phase « ${phase} », votre précision était de ${accuracy} % sur ${plies} demi-coups.`,
-    fallbackMoment: (move, verdict, cpLoss) => `Au coup ${move}, la partie a basculé : ${verdict}. Cela a coûté environ ${(cpLoss / 100).toFixed(1).replace('.', ',')} ${cpLoss >= 200 ? 'pions' : 'pion'}.`,
+    fallbackPhaseClean: (phase) => `Phase « ${phase} » : aucune erreur sérieuse.`,
+    fallbackPhaseCostly: (phase, n, played, better) => `Phase « ${phase} » : le coup coûteux était ${played} au coup ${n}${better ? ` ; mieux valait ${better}` : ''}.`,
     fallbackMomentOpponent: (move, verdict) => `Au coup ${move}, l'adversaire a joué ${verdict}.`,
-    fallbackSummary: (acc, brilliant, mistakes, blunders) => `Votre précision était de ${acc} %. Coups brillants : ${brilliant}, erreurs : ${mistakes}, gaffes : ${blunders}.`,
-    fallbackSkillNone: "Pas encore d'estimation du niveau.",
-    fallbackSkill: (elo) => `Cette partie correspond à environ ${elo} Elo.`,
+    fallbackTurn: (n, by, played, verdict) => `La partie a basculé au coup ${n} (${by}) : ${played} — ${verdict}.`,
+    fallbackFix: (n, played, better) => `Le plus important à corriger : ${played} au coup ${n} — mieux valait ${better}.`,
+    fallbackClean: 'Aucune grosse erreur de votre part dans cette partie — continuez à vérifier chaque coup ainsi.',
+    fallbackHabit: "L'habitude qui aide le plus : avant chaque coup, regardez ce que l'adversaire peut prendre et tous les échecs qu'il peut donner.",
     fallbackOpening: (name) => `Vous avez ouvert avec ${name} — un choix solide.`,
   },
   uk: {
@@ -333,6 +355,7 @@ Schéma : { "summary": string (3-5 phrases), "skill_assessment": string (1 phras
 - Назви конкретні ходи з FACTS.moves, які мали значення (словами, як подано), і що вони зробили — і вдалі, і дорогі.
 - Закінчи однією конкретною річчю, яку варто покращити в цій стадії, за FACTS.
 - Не повторюй відсоток точності: гравець його вже бачить.
+Ніколи не згадуй відсутні дані, FACTS чи рушій — якщо сказати мало що, скажи менше.
 Схема: { "prose": string }`,
     taskMomentOwn: `TASK: Цей ключовий момент — хід САМОГО гравця ("ти"). Розбери його як тренер. Звертайся на "ти", без дієслів минулого часу з родом. Поля:
 - title: ≤6 слів, без крапки в кінці.
@@ -351,13 +374,15 @@ Schéma : { "summary": string (3-5 phrases), "skill_assessment": string (1 phras
 - одна вдала річ (FACTS.your_best_moves) і найважливіше, що варто виправити (FACTS.your_costliest_moves, із кращим ходом);
 - якщо FACTS.opponent_gifts не порожній — чи використано ці шанси.
 НЕ повторюй відсотки точності, Ело та кількість ходів за категоріями — гравець їх уже бачить. Без порожніх фраз на кшталт "контроль темпу" чи "боротьба за ініціативу", якщо FACTS цього не підтверджує.
+Ніколи не згадуй відсутні дані, FACTS чи рушій — якщо сказати мало що, скажи менше.
 Схема: { "summary": string (3-5 речень), "skill_assessment": string (1 речення: що партія каже про рівень і яка одна звичка його підніме), "opening_prose": string (≤2 речення про дебют) }`,
-    fallbackPhase: (phase, accuracy, plies) => `У стадії «${phase}» твоя точність — ${accuracy}% за ${plies} півходів.`,
-    fallbackMoment: (move, verdict, cpLoss) => `На ${move}-му ході партія перевернулася: ${verdict}. Ціна — близько ${(cpLoss / 100).toFixed(1)} пішака.`,
+    fallbackPhaseClean: (phase) => `Стадія «${phase}»: без серйозних помилок.`,
+    fallbackPhaseCostly: (phase, n, played, better) => `Стадія «${phase}»: дорогий хід — ${played} на ${n}-му ході${better ? `; краще було ${better}` : ''}.`,
     fallbackMomentOpponent: (move, verdict) => `На ${move}-му ході суперник зіграв: ${verdict}.`,
-    fallbackSummary: (acc, brilliant, mistakes, blunders) => `Твоя точність — ${acc}%. Блискучих ходів: ${brilliant}, помилок: ${mistakes}, позіхів: ${blunders}.`,
-    fallbackSkillNone: 'Оцінки рівня поки немає.',
-    fallbackSkill: (elo) => `Цю партію зіграно приблизно на рівні ${elo} Ело.`,
+    fallbackTurn: (n, by, played, verdict) => `Партія перевернулася на ${n}-му ході (${by}): ${played} — ${verdict}.`,
+    fallbackFix: (n, played, better) => `Найважливіше, що виправити: ${played} на ${n}-му ході — краще було ${better}.`,
+    fallbackClean: 'У цій партії без великих помилок — і далі перевіряй кожен хід так.',
+    fallbackHabit: 'Звичка, яка допомагає найбільше: перед кожним ходом перевір, що може взяти суперник і які шахи він може дати.',
     fallbackOpening: (name) => `Дебют партії — ${name}: надійний вибір.`,
   },
 };
@@ -390,6 +415,8 @@ export interface GameReview {
   skill_assessment: string;
   phases: { opening: PhaseProse | null; middlegame: PhaseProse | null; endgame: PhaseProse | null };
   key_moments: KeyMomentProse[];
+  /** Some parts were written without the model (it was unreachable). */
+  degraded?: boolean;
 }
 
 export type ProgressEvent =
@@ -406,6 +433,8 @@ export interface BuildReviewArgs {
   userId?: number;
   onProgress?: (ev: ProgressEvent) => void;
   signal?: AbortSignal;
+  /** Called whenever a part had to be written without the model. */
+  onFallback?: () => void;
 }
 
 function totalSteps(args: BuildReviewArgs): number {
@@ -466,6 +495,7 @@ async function callPhase(
   userColor: 'white' | 'black',
   signal?: AbortSignal,
   userId?: number,
+  onFallback?: () => void,
 ): Promise<PhaseProse> {
   const userAcc = userColor === 'white' ? data.accuracy_white : data.accuracy_black;
   const userAcpl = userColor === 'white' ? data.acpl_white : data.acpl_black;
@@ -486,10 +516,6 @@ async function callPhase(
     audience,
     perspective: text.perspective,
     phase: phaseLabelLocal,
-    your_accuracy: userAcc,
-    opponent_accuracy: oppAcc,
-    your_acpl: userAcpl,
-    plies_in_phase: slice.length,
     moves: interesting,
   };
 
@@ -501,16 +527,25 @@ async function callPhase(
       { role: 'system', content: sys },
       { role: 'user', content: task },
     ], { temperature: 0.2, numPredict: 450, signal, purpose: 'review', userId });
-    const prose = (result.prose ?? '').trim() || fallbackPhase(phase, userAcc, slice.length, language);
+    let prose = (result.prose ?? '').trim();
+    if (!prose) { onFallback?.(); prose = fallbackPhase(phase, slice, userColor, language, audience); }
     return { from_ply: data.from_ply, to_ply: data.to_ply, accuracy: userAcc, acpl: userAcpl, prose };
   } catch {
-    return { from_ply: data.from_ply, to_ply: data.to_ply, accuracy: userAcc, acpl: userAcpl, prose: fallbackPhase(phase, userAcc, slice.length, language) };
+    onFallback?.();
+    return { from_ply: data.from_ply, to_ply: data.to_ply, accuracy: userAcc, acpl: userAcpl, prose: fallbackPhase(phase, slice, userColor, language, audience) };
   }
 }
 
-function fallbackPhase(phase: GamePhase, accuracy: number, plies: number, language: Language): string {
+/** The phase without the model: the player's costliest move in it and the
+ *  better one, or that there was no serious mistake. */
+function fallbackPhase(phase: GamePhase, slice: AnalyzedMove[], userColor: 'white' | 'black', language: Language, audience: Audience): string {
   const text = reviewText(language);
-  return text.fallbackPhase(text.phase[phase], accuracy.toFixed(1), plies);
+  const worst = slice
+    .filter((m) => sideOf(m.ply) === userColor && COSTLY.includes(m.classification))
+    .sort((a, b) => (moverWinPct(b).before - moverWinPct(b).after) - (moverWinPct(a).before - moverWinPct(a).after))[0];
+  if (!worst) return text.fallbackPhaseClean(text.phase[phase]);
+  const d = describeMove(worst, userColor, language, audience);
+  return text.fallbackPhaseCostly(text.phase[phase], d.move_number, d.played, d.better_move ?? null);
 }
 
 /** The FACTS for one key moment. Exported for tests. */
@@ -542,7 +577,7 @@ export async function keyMomentFacts(
     best_san: moment.best_san,
     classification: moment.classification,
     userId: userId ?? 0,
-    ownMove: byUser && userId != null,
+    ownMove: byUser,
   }, language, audience).catch(() => null);
   const c = coaching?.facts ?? {};
 
@@ -564,8 +599,6 @@ export async function keyMomentFacts(
       tone: (c.tone as string | undefined) ?? null,
       played,
       verdict: verdictPhrase(moment.classification, language),
-      win_pct_before: wp?.before ?? null,
-      win_pct_after: wp?.after ?? null,
       why: (c.why as string[] | undefined) ?? [],
       // The strongest answer to the move that was played.
       best_reply: (c.opponent_reply as string | null | undefined) ?? null,
@@ -587,8 +620,11 @@ async function callKeyMoment(
   const { language, audience, userColor, signal } = args;
   const text = reviewText(language);
   const byUser = moment.side === userColor;
+  // The facts first: they are also what the player gets if the model fails.
+  const facts = await keyMomentFacts(moment, moves, userColor, language, audience, args.userId).catch(() => null);
+  const plain = () => { args.onFallback?.(); return fallbackMoment(moment, facts?.moment ?? null, byUser, language); };
+  if (!facts) return { ...moment, title: text.keyMoment, prose: plain(), by_user: byUser };
   try {
-    const facts = await keyMomentFacts(moment, moves, userColor, language, audience, args.userId);
     const sys = systemPrompt(audience, language) + text.jsonHard;
     const task = `FACTS:\n${JSON.stringify(facts, null, 2)}\n\n${byUser ? text.taskMomentOwn : text.taskMomentOpponent}`;
     const result = await chatJsonRetry<{ title?: string; what_happened?: string; why_it_matters?: string; what_to_learn?: string; prose?: string }>([
@@ -597,17 +633,27 @@ async function callKeyMoment(
     ], { temperature: 0.2, numPredict: 500, signal, purpose: 'review', userId: args.userId });
     const title = (result.title ?? '').trim() || text.keyMoment;
     // Slot-fill OR legacy `prose` field — accept both for backward compat.
-    const prose = result.prose?.trim() || joinSlots(result.what_happened, result.why_it_matters, result.what_to_learn) || fallbackMoment(moment, byUser, language);
+    const prose = result.prose?.trim() || joinSlots(result.what_happened, result.why_it_matters, result.what_to_learn) || plain();
     return { ...moment, title, prose, by_user: byUser };
   } catch {
-    return { ...moment, title: text.keyMoment, prose: fallbackMoment(moment, byUser, language), by_user: byUser };
+    return { ...moment, title: text.keyMoment, prose: plain(), by_user: byUser };
   }
 }
 
-function fallbackMoment(m: KeyMomentSummary, byUser: boolean, language: Language): string {
-  const cls = verdictPhrase(m.classification, language);
+type MomentFacts = Awaited<ReturnType<typeof keyMomentFacts>>['moment'];
+
+/** A key moment without the model, from the coach's deterministic facts:
+ *  what the move did or allowed, the best answer, the better move and what
+ *  it does, and the rule of thumb. Exported for tests. */
+export function fallbackMoment(m: KeyMomentSummary, f: MomentFacts | null, byUser: boolean, language: Language): string {
+  const verdict = verdictPhrase(m.classification, language);
   const text = reviewText(language);
-  return byUser ? text.fallbackMoment(moveNumber(m.ply), cls, m.cp_loss) : text.fallbackMomentOpponent(moveNumber(m.ply), cls);
+  if (!f) return byUser ? fallbackText({ verdict }, language) : text.fallbackMomentOpponent(moveNumber(m.ply), verdict);
+  if (!byUser) {
+    // The opponent's move: what it was, and how to punish it.
+    return [text.fallbackMomentOpponent(moveNumber(m.ply), verdict), ...f.why, f.best_reply ?? ''].filter(Boolean).join(' ');
+  }
+  return fallbackText({ verdict, why: f.why, opponent_reply: f.best_reply, better_move: f.better_move, takeaway: f.takeaway }, language);
 }
 
 /** The FACTS for the summary. Exported for tests. */
@@ -637,7 +683,7 @@ export function summaryFacts(
   const turning = [...analysis.moves].filter((m) => BAD.includes(m.classification)).sort((a, b) => swing(b) - swing(a))[0];
   const costliest = mine.filter((m) => COSTLY.includes(m.classification) || (m.classification === 'inaccuracy' && swing(m) >= 8))
     .sort((a, b) => swing(b) - swing(a)).slice(0, 3)
-    .map((m) => ({ ...describe(m), win_pct_before: moverWinPct(m).before, win_pct_after: moverWinPct(m).after }));
+    .map(describe);
   const bestFinds = mine.filter((m) => m.classification === 'brilliant' || m.classification === 'great').slice(0, 2).map(describe);
   const gifts = theirs.filter((m) => COSTLY.includes(m.classification)).sort((a, b) => swing(b) - swing(a)).slice(0, 2).map((m) => {
     const answer = analysis.moves.find((x) => x.ply === m.ply + 1);
@@ -665,11 +711,8 @@ export function summaryFacts(
       your_best_moves: bestFinds,
       opponent_gifts: gifts,
       weakest_phase: weakest && Object.keys(phases).length > 1 ? text.phase[weakest[0]] : null,
-      // Context only — the task says not to repeat these numbers.
-      your_accuracy: userAcc,
-      opponent_accuracy: oppAcc,
-      estimated_elo: userElo,
-      your_move_counts: counts,
+      // No accuracy, Elo or counts: the page shows them, and a model that
+      // sees numbers quotes them instead of explaining (R12).
     },
     counts,
     userAcc,
@@ -690,32 +733,41 @@ async function callSummary(args: BuildReviewArgs): Promise<{ summary: string; sk
       { role: 'user', content: task },
     ], { temperature: 0.2, numPredict: 600, signal, purpose: 'review', userId: args.userId });
     return {
-      summary: (result.summary ?? '').trim() || fallbackSummary(userAcc, counts, language),
-      skill_assessment: (result.skill_assessment ?? '').trim() || fallbackSkill(userElo, language),
+      summary: (result.summary ?? '').trim() || (args.onFallback?.(), fallbackSummary(facts, language)),
+      skill_assessment: (result.skill_assessment ?? '').trim() || reviewText(language).fallbackHabit,
       opening_prose: (result.opening_prose ?? '').trim() || (analysis.opening_name ? fallbackOpening(analysis.opening_name, language) : ''),
     };
   } catch {
+    args.onFallback?.();
     return {
-      summary: fallbackSummary(userAcc, counts, language),
-      skill_assessment: fallbackSkill(userElo, language),
+      summary: fallbackSummary(facts, language),
+      skill_assessment: reviewText(language).fallbackHabit,
       opening_prose: analysis.opening_name ? fallbackOpening(analysis.opening_name, language) : '',
     };
   }
 }
 
-function fallbackSummary(acc: number, counts: Record<Classification, number>, language: Language): string {
-  return reviewText(language).fallbackSummary(acc.toFixed(1), counts.brilliant, counts.mistake, counts.blunder);
-}
-function fallbackSkill(elo: number | null, language: Language): string {
+/** The summary without the model: how the game turned, and the one thing to fix. */
+function fallbackSummary(facts: ReturnType<typeof summaryFacts>['facts'], language: Language): string {
   const text = reviewText(language);
-  return elo == null ? text.fallbackSkillNone : text.fallbackSkill(elo);
+  const parts: string[] = [];
+  const tp = facts.turning_point;
+  if (tp) parts.push(text.fallbackTurn(tp.move_number, tp.by, tp.played, tp.verdict));
+  const fix = facts.your_costliest_moves[0];
+  if (fix?.better_move) parts.push(text.fallbackFix(fix.move_number, fix.played, fix.better_move));
+  if (!facts.your_costliest_moves.length) parts.push(text.fallbackClean);
+  return parts.join(' ');
 }
 function fallbackOpening(name: string, language: Language): string {
   return reviewText(language).fallbackOpening(name);
 }
 
 /** Build the full Game Review. Emits onProgress events as steps complete. */
-export async function buildGameReview(args: BuildReviewArgs): Promise<GameReview> {
+export async function buildGameReview(argsIn: BuildReviewArgs): Promise<GameReview> {
+  // A review the model couldn't (fully) write is still shown, but marked, so
+  // it isn't cached for good: the next visit asks the model again.
+  let degraded = false;
+  const args: BuildReviewArgs = { ...argsIn, onFallback: () => { degraded = true; argsIn.onFallback?.(); } };
   const total = totalSteps(args);
   let done = 0;
   const fire = (step: ProgressEvent['step'], extra?: Partial<ProgressEvent>) => {
@@ -729,15 +781,15 @@ export async function buildGameReview(args: BuildReviewArgs): Promise<GameReview
   const phases: GameReview['phases'] = { opening: null, middlegame: null, endgame: null };
   const phaseSplit = args.analysis.phase_split;
   if (phaseSplit?.opening) {
-    phases.opening = await callPhase('opening', phaseSplit.opening, args.analysis.moves, args.language, args.audience, args.userColor, args.signal, args.userId);
+    phases.opening = await callPhase('opening', phaseSplit.opening, args.analysis.moves, args.language, args.audience, args.userColor, args.signal, args.userId, args.onFallback);
     done++; fire('phase:opening');
   }
   if (phaseSplit?.middlegame) {
-    phases.middlegame = await callPhase('middlegame', phaseSplit.middlegame, args.analysis.moves, args.language, args.audience, args.userColor, args.signal, args.userId);
+    phases.middlegame = await callPhase('middlegame', phaseSplit.middlegame, args.analysis.moves, args.language, args.audience, args.userColor, args.signal, args.userId, args.onFallback);
     done++; fire('phase:middlegame');
   }
   if (phaseSplit?.endgame) {
-    phases.endgame = await callPhase('endgame', phaseSplit.endgame, args.analysis.moves, args.language, args.audience, args.userColor, args.signal, args.userId);
+    phases.endgame = await callPhase('endgame', phaseSplit.endgame, args.analysis.moves, args.language, args.audience, args.userColor, args.signal, args.userId, args.onFallback);
     done++; fire('phase:endgame');
   }
 
@@ -764,6 +816,7 @@ export async function buildGameReview(args: BuildReviewArgs): Promise<GameReview
     skill_assessment: final.skill_assessment,
     phases,
     key_moments,
+    ...(degraded ? { degraded: true } : {}),
   };
 }
 

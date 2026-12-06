@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: the coach explains in plain words, not statistics
+
+- **No numbers from the coach anywhere.** "On move 50 the game turned: a missed win. The cost was about 10.0 pawns" told a
+  beginner nothing. The coach now says what the move attacked, left unprotected or allowed, what the better move would
+  have done and why, and one habit to take into the next game — in Game Review's teacher, the written report, the move
+  card, the in-game coach and hints. The model is told to explain like to someone who learned the rules recently, and is
+  no longer shown win chances, pawn scores, accuracy or Elo, so it can't quote them.
+- **The teacher at a key moment** explains the position from the coach's board facts (what was left unprotected, the
+  mate it allowed, the opponent's best answer, the better move and what it wins), even without an AI model.
+- **The headline** says who won and where the game turned, without accuracy percentages.
+- **When the AI model is unreachable** the written report is built from those same facts instead of numbers, and it is
+  no longer cached for good: the next visit asks the model again. Reports written before this release are rewritten on
+  the next visit.
+
 ## [7.26.0] — 2026-12-06
 
 ### Changed: Patzer looks like the chess.com app

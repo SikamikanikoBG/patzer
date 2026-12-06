@@ -76,8 +76,8 @@ describe('Game Review: whose move', () => {
     expect(facts.moment.your_answer?.verdict).toMatch(/top choice/);
     // "your pieces" are the player's (White's) even on Black's move.
     expect(facts.moment.your_pieces).toEqual(expect.arrayContaining([expect.stringMatching(/queen/)]));
-    // Win chances are the mover's: Black's collapses after the blunder.
-    expect(facts.moment.win_pct_after).toBeLessThan(10);
+    // No numbers for the model to quote (R12).
+    expect(JSON.stringify(facts)).not.toMatch(/win_pct|cp_loss|accuracy/);
   });
 
   it("describes the player's own move as theirs", async () => {
@@ -104,4 +104,35 @@ describe('Game Review: whose move', () => {
     const { facts } = review.summaryFacts(analysisOf(moves), '[Result "1-0"]', 'black', 'bg', 'intermediate');
     expect(facts.result).toBe('ти загуби');
   });
+});
+
+describe('Game Review without the model', () => {
+  // The model was unreachable on the live server and every key moment read
+  // "On move 10 the game turned: a missed win. The cost was about 6.2 pawns."
+  // — a number a beginner can do nothing with, cached for good.
+  const NUMBERS = /\d+(\.\d+)?\s*(pawns|%)|accuracy|Elo/i;
+
+  it("explains the player's own blunder from the facts: what it allows, the better move, the habit", async () => {
+    const moves = buildMoves();
+    const m = momentOf(moves[5]!);
+    const facts = await review.keyMomentFacts(m, moves, 'black', 'en', 'beginner');
+    const text = review.fallbackMoment(m, facts.moment, true, 'en');
+    expect(text).toMatch(/^A blunder/);
+    expect(text).toMatch(/checkmate at once/);
+    expect(text).toMatch(/Better: the pawn to g6/);
+    expect(text).toMatch(/Before every move/);
+    expect(text).not.toMatch(NUMBERS);
+  });
+
+  it('marks the review degraded (so it is not cached) and still writes no numbers', async () => {
+    const moves = buildMoves();
+    const analysis = { ...analysisOf(moves), key_moments: [momentOf(moves[5]!)] };
+    const pgn = '[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0';
+    const r = await review.buildGameReview({ pgn, analysis, language: 'bg', audience: 'beginner', userColor: 'white' });
+    expect(r.degraded).toBe(true);
+    expect(r.version).toBe(5);
+    const all = [r.summary, r.skill_assessment, ...r.key_moments.map((k) => k.prose)].join(' ');
+    expect(all).not.toMatch(/пешки|%|Elo|точност/);
+    expect(r.summary).toMatch(/Партията се обърна на ход 3 \(противникът\)/);
+  }, 30000);
 });
