@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.27.0] — 2026-12-06
+
 ### Changed: the coach explains in plain words, not statistics
 
 - **No numbers from the coach anywhere.** "On move 50 the game turned: a missed win. The cost was about 10.0 pawns" told a
