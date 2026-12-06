@@ -101,6 +101,7 @@ interface ServerMsg {
   game_id?: number;
   best_uci?: string;
   request_id?: number;
+  hint_id?: number;
   reply_san?: string | null;
   message?: string;
   ply?: number;
@@ -193,7 +194,7 @@ export default function Play() {
   const [blackMs, setBlackMs] = useState(0);
   const [result, setResult] = useState<GameResult | null>(null);
   const [coachConfigured, setCoachConfigured] = useState(false);
-  const [hint, setHint] = useState<{ from: string; to: string; san?: string; reply?: string | null } | null>(null);
+  const [hint, setHint] = useState<{ from: string; to: string; san?: string; reply?: string | null; hintId?: number } | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
   const [hintFailed, setHintFailed] = useState(false);
   const [botReady, setBotReady] = useState(false);
@@ -625,7 +626,7 @@ export default function Play() {
         pendingHintRequestId.current = null;
         setHintLoading(false);
         if (msg.best_uci) {
-          setHint({ from: msg.best_uci.slice(0, 2), to: msg.best_uci.slice(2, 4), san: msg.best_san, reply: msg.reply_san });
+          setHint({ from: msg.best_uci.slice(0, 2), to: msg.best_uci.slice(2, 4), san: msg.best_san, reply: msg.reply_san, hintId: msg.hint_id });
         } else if (!pvpGameId) {
           setHintFailed(true);
         }
@@ -812,6 +813,12 @@ export default function Play() {
   const movable = phase === 'playing' && !blunder && !previewing && !isBrowsing
     && (boardTurn === userColor ? true : canQueueMore);
   const canRequestBotHint = phase === 'playing' && botReady && connected && turn === userColor && !isBrowsing && !pending;
+  // Game Review records a hint only once it is on screen for the live position;
+  // a reply cleared by a move or a browse before React commits it never counts.
+  const shownHintId = !pvpGameId && canRequestBotHint ? hint?.hintId : undefined;
+  useEffect(() => {
+    if (shownHintId !== undefined) socketRef.current?.send({ type: 'hint_shown', hint_id: shownHintId });
+  }, [shownHintId]);
   function browseTo(index: number) {
     if (!pvpGameId && index < liveIndex && index !== browseIndex) cancelHint();
     setBrowseIndex(index < liveIndex ? index : null);

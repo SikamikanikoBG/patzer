@@ -210,6 +210,10 @@ for (let i = 0; i < ROUNDS; i++) {
   await page.waitForTimeout(1200);
   await page.getByRole('button', { name: /start|play/i }).last().click();
   await page.waitForTimeout(2000);
+  if (i === 0) {
+    await page.getByRole('button', { name: 'Hint', exact: true }).click();
+    await page.locator('svg.cg-shapes:has(line[marker-end])').first().waitFor({ state: 'visible', timeout: 6000 });
+  }
   await move(page, 'e2', 'e4', 'white');
   await page.waitForTimeout(1500);
   // Resign takes two taps: the first only arms the button.
@@ -226,10 +230,45 @@ for (let i = 0; i < ROUNDS; i++) {
   if (shown && !spinning) {
     await review.click();
     await page.waitForTimeout(1500);
-    if (/\/review\/\d+/.test(page.url())) reachable++;
+    const gameId = /\/review\/(\d+)/.exec(page.url())?.[1];
+    if (gameId) {
+      reachable++;
+      if (i === 0) {
+        const game = await page.request.get(`${BASE}/api/games/${gameId}`);
+        const { live_hints } = await game.json() as { live_hints?: Record<number, { uci: string; san: string }> };
+        ok(!!live_hints?.[1]?.uci, 'the hint shown on the board is saved with the first move');
+      }
+    }
   }
 }
 ok(reachable === ROUNDS, `every finished game offers its review, never "Saving game…" forever (${reachable}/${ROUNDS})`);
+
+console.log('\nGame Review keeps navigation visible with a live hint explanation');
+await page.setViewportSize({ width: 1440, height: 900 });
+const reviewPosition = new Chess();
+const reviewedMove = reviewPosition.move('e4');
+reviewPosition.move('e5');
+await page.route('**/api/games/999999', (route) => route.fulfill({ json: {
+  game: { id: 999999, pgn: reviewPosition.pgn(), white: 'Alice', black: 'Stockfish', result: 'loss', user_color: 'white' },
+  live_hints: { 1: { uci: 'e2e4', san: 'e4' } },
+  analysis: { depth: 16, accuracy_white: 90, accuracy_black: 85, moves_json: JSON.stringify([{
+    ply: 1, san: 'e4', uci: 'e2e4', fen_before: reviewedMove.before, fen_after: reviewedMove.after,
+    best_move_san: 'd4', best_move_uci: 'd2d4', best_pv: ['d4', 'd5'],
+    eval_before_cp: 30, eval_after_cp: 10, centipawn_loss: 20, classification: 'good',
+  }]) },
+} }));
+await page.route('**/api/games/999999/review', (route) => route.fulfill({ json: { review: null } }));
+await page.goto(`${BASE}/review/999999`);
+const reviewNext = page.getByRole('button', { name: 'Next', exact: true });
+await reviewNext.click();
+await page.getByText('You followed the live hint e4.', { exact: true }).waitFor();
+ok(await reviewNext.evaluate((button) => new Promise<boolean>((resolve) => {
+  const observer = new IntersectionObserver(([entry]) => {
+    observer.disconnect();
+    resolve(entry?.intersectionRatio === 1);
+  }, { threshold: 1 });
+  observer.observe(button);
+})), 'Next stays fully visible with a followed hint, line and evaluation');
 
 // Arming Resign on a phone must not move the flag: a late second tap would land on whatever slid into its place.
 const phone = await browser.newContext({ viewport: { width: 390, height: 640 }, isMobile: true });

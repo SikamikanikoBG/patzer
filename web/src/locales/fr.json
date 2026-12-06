@@ -255,6 +255,16 @@
     "clearSearch": "Effacer",
     "startingPosition": "position de départ",
     "best": "meilleur : {{san}}",
+    "liveHint": {
+      "followed": "Tu as suivi l’indice donné pendant la partie en jouant {{hint}}.",
+      "shown": "L’indice donné pendant la partie était {{hint}}.",
+      "agrees": "L’analyse de partie suggère aussi {{best}}.",
+      "suggests": "L’analyse de partie suggère {{best}} ici.",
+      "line": "Variante de l’analyse · {{line}}",
+      "evaluation": "Du point de vue des Blancs, l’évaluation est de {{before}} avec {{best}} et de {{after}} après {{played}}.",
+      "bestEvaluation": "L’analyse évalue {{best}} à {{evaluation}} du point de vue des Blancs.",
+      "disadvantage": "Les {{side}} gardent l’avantage selon l’analyse ({{evaluation}} du point de vue des Blancs)."
+    },
     "sideShort": {
       "white": "B",
       "black": "N"
