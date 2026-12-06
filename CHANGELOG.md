@@ -21,6 +21,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   evaluation pill at key moments and a big green *Start review* / *Next key moment* button. The player bars
   beside the board are flat with a square avatar.
 
+### Added: phones work like an app, and the coach has a body
+
+- **Game Review on a phone fits the screen, with no scrolling.** The coach and its speech bubble at the top, the
+  board with both players in the middle (as big as the screen allows), and a bottom bar with *More*, previous
+  key moment, step back, *Start review* / *Next key moment* and step forward. The move list, AI report,
+  accuracy, graph, engine lines, explorer, notes and export are in a sheet pulled up with *More*; picking a
+  move or a moment there closes it and shows the board. Long coach text scrolls inside the bubble.
+- **A tab bar at the bottom on phones:** Home, Play, Game Review, Learn and More (the full menu). During a game
+  or a review it steps aside for the screen's own bar, and the top bar shows a back arrow.
+- **The coach is an animated character:** an amber pony-knight in a green cardigan and glasses. It breathes and
+  blinks, talks and gestures while it explains, points at the board at a key moment, bobs along while the
+  board fast-forwards, and its face follows the move: worried at a blunder, mistake or miss, pleased at a great
+  move, surprised at a brilliant one, happy when you won. It keeps still if your device asks for reduced motion.
+
 ## [7.25.1] — 2026-12-06
 
 *Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99).*

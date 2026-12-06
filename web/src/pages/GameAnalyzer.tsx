@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Sparkles, Settings as SettingsIcon, Copy, Download, Check, ListOrdered, FileText, X, Star, Share2, FlipVertical2, NotebookPen, Search, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Sparkles, Settings as SettingsIcon, Copy, Download, Check, ListOrdered, FileText, X, Star, Share2, FlipVertical2, NotebookPen, Search, Loader2, MoreHorizontal, Play, SkipBack } from 'lucide-react';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
 import EvalBar from '../components/EvalBar';
@@ -15,6 +15,9 @@ import MoveExplanation from '../components/MoveExplanation';
 import GameReportPanel, { type GameReviewProse } from '../components/GameReportPanel';
 import KeyMomentsList from '../components/KeyMomentsList';
 import ReviewTeacher from '../components/ReviewTeacher';
+import type { CoachMood } from '../components/CoachCharacter';
+import { PHONE_QUERY, useMediaQuery } from '../lib/useMediaQuery';
+import { useImmersive } from '../state/immersive';
 import { adjacentMoment, fastForwardDelay, gameHeadline } from '../lib/gameStory';
 import OpeningBanner from '../components/OpeningBanner';
 import ClassificationBadge from '../components/ClassificationBadge';
@@ -340,6 +343,15 @@ export default function GameAnalyzer() {
     return () => { cancelled = true; window.clearTimeout(handle); };
   }, [linesEnabled, currentFen]);
 
+  // Phones and tablets get an app screen that never scrolls: coach, board and
+  // a bottom bar; everything else is in a sheet pulled up from the bottom.
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  useImmersive(isPhone, true);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetDrag = useDragControls();
+  // Picking a move or a moment in the sheet shows it on the board.
+  useEffect(() => { setSheetOpen(false); }, [ply]);
+
   if (isLoading || !data) return <AnalyzerSkeleton />;
 
   const move: AnalyzedMove | undefined = analysis?.moves[ply - 1];
@@ -439,6 +451,351 @@ export default function GameAnalyzer() {
   const analyzingLabel = t('review.analyzing', {
     progress: analyzeProgress ? String(analyzeProgress.percent) : '…',
   });
+
+  const teacherProps = analysis ? {
+    headline: headline,
+    moment: keyMoment && move ? {
+                  move,
+                  prose: momentProse?.prose,
+                  title: momentProse?.title,
+                  mine: data.game.user_color ? keyMoment.side === data.game.user_color : undefined,
+                } : null,
+    momentIndex: momentPlies.indexOf(ply),
+    momentCount: momentPlies.length,
+    travelling: travel ? { to: analysis.moves[travel.target - 1] ?? null, dir: travel.dir } : null,
+    hasPrev: prevMoment != null,
+    hasNext: nextMoment != null,
+    atStart: momentPlies.length > 0 && ply < momentPlies[0]!,
+    onPrev: () => { if (prevMoment != null) travelTo(prevMoment); },
+    onNext: () => { if (nextMoment != null) travelTo(nextMoment); },
+    coachConfigured: coachConfigured,
+    coachRequest: coachReq,
+  } : null;
+  const details = analysis ? (
+    <>
+          <OpeningBanner eco={eco} name={openingName} prose={reviewProse?.opening?.prose} />
+
+          {/* Eval graph lives here (moved from below the board) so the
+              board column stays short enough to fit the fold. */}
+          <div className="card p-2">
+            <EvalGraph
+              evals={analysis.moves.map((m) => ({ ply: m.ply, cp: m.eval_after_cp }))}
+              current={ply}
+              onClick={(p) => nav(p)}
+              markers={analysis.moves
+                .filter((m) => ['blunder','mistake','inaccuracy','miss','brilliant','great'].includes(m.classification))
+                .map((m) => ({ ply: m.ply, classification: m.classification }))}
+            />
+          </div>
+
+          <GameReportCard
+            whiteName={data.game.white}
+            blackName={data.game.black}
+            accuracyW={analysis.accuracy_white}
+            accuracyB={analysis.accuracy_black}
+            eloW={analysis.estimated_elo_white}
+            eloB={analysis.estimated_elo_black}
+            perfW={analysis.performance_white}
+            perfB={analysis.performance_black}
+            moves={analysis.moves}
+            phaseSplit={analysis.phase_split}
+            userColor={userColor}
+            onPick={onPick}
+            picked={pick}
+          />
+
+          {showDepthControl && (
+            <div className="card p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <label className="label">{t('review.depth')}</label>
+                <span className="font-mono text-sm font-semibold tabular-nums">{requestedDepth}</span>
+              </div>
+              <input
+                type="range" min={8} max={22} step={1}
+                value={requestedDepth}
+                onChange={(e) => setRequestedDepth(Number(e.target.value))}
+                className="w-full"
+              />
+              <div className="mt-1 flex justify-between text-[11px] text-chesscom-400">
+                <span>{t('review.depthFast')}</span>
+                <span>{t('review.depthQuality')}</span>
+                <span>{t('review.depthDeep')}</span>
+              </div>
+              <button
+                onClick={() => analyze(requestedDepth, true)}
+                disabled={busy}
+                className="btn-primary mt-3 w-full text-sm"
+              >
+                <Sparkles className="h-4 w-4" />
+                {busy ? analyzingLabel : `${t('review.reanalyze')} (depth ${requestedDepth})`}
+              </button>
+              {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} className="mt-2" />}
+            </div>
+          )}
+
+          {/* Tabbed workspace — Moves / AI report / Key moments / Engine / Coach.
+              This is the ONLY tabbed surface on the page: engine lines moved in
+              here (previously a peer card) so there is one mental model, not three. */}
+          <div ref={tabsRef} className="card overflow-hidden scroll-mt-2">
+            <div className="flex items-center gap-0.5 border-b border-chesscom-100 bg-chesscom-50/40 px-1 dark:border-chesscom-700 dark:bg-chesscom-900/40 sm:gap-1 sm:px-2">
+              <TabBtn active={tab === 'moves'} onClick={() => setTab('moves')} icon={ListOrdered} label={t('review.moves', { defaultValue: 'Moves' })} />
+              <TabBtn active={tab === 'report'} onClick={() => setTab('report')} icon={FileText} label={t('review.gameReport', { defaultValue: 'AI report' })} />
+              <TabBtn active={tab === 'moments'} onClick={() => setTab('moments')} icon={Sparkles} label={t('review.keyMoments', { defaultValue: 'Key moments' })} />
+              <button onClick={() => setShowDepthControl((s) => !s)} className="btn-ghost ml-auto p-1.5" title={t('review.depth')}>
+                <SettingsIcon className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="p-3">
+              {tab === 'moves' && pick && (
+                <div className="mb-2 flex items-center gap-1.5 rounded-lg border border-gold-500/40 bg-gold-50/60 px-2 py-1.5 text-xs dark:bg-gold-700/10">
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="font-semibold">{t(`classification.${pick.classification}`)}</span>
+                    <span className="text-chesscom-500"> · {pick.side === 'both' ? t('review.pickBoth', { defaultValue: 'both sides' }) : t(`review.${pick.side}`)}</span>
+                  </span>
+                  <span className="font-mono tabular-nums text-chesscom-500">{pickIndex >= 0 ? pickIndex + 1 : '–'}/{pickedPlies.length}</span>
+                  <button onClick={() => stepPick(-1)} className="btn-ghost p-1" title={t('review.prev')}><ChevronLeft className="h-4 w-4" /></button>
+                  <button onClick={() => stepPick(1)} className="btn-ghost p-1" title={t('review.next')}><ChevronRight className="h-4 w-4" /></button>
+                  <button onClick={() => setPick(null)} className="btn-ghost p-1" title={t('common.close', { defaultValue: 'Close' })}><X className="h-4 w-4" /></button>
+                </div>
+              )}
+              {tab === 'moves' && move && (
+                <MoveExplanation
+                  move={move}
+                  userColor={data.game.user_color}
+                  coachConfigured={coachConfigured}
+                  coachRequest={coachReq}
+                  playFrom={playOn ?? undefined}
+                />
+              )}
+              {tab === 'moves' && (
+                <MoveList
+                  moves={analysis.moves.map((m) => ({ ply: m.ply, san: m.san, classification: m.classification }))}
+                  current={ply}
+                  onSelect={nav}
+                  phaseSplit={analysis.phase_split}
+                  highlight={pickedSet}
+                  maxHeight={typeof window !== 'undefined' && window.innerWidth < 768 ? 320 : 460}
+                />
+              )}
+              {tab === 'report' && (
+                <GameReportPanel
+                  gameId={gameId}
+                  initial={reviewProse}
+                  onMomentJump={travelTo}
+                  onGenerated={setReviewProse}
+                  userColor={data.game.user_color}
+                />
+              )}
+              {tab === 'moments' && (
+                <KeyMomentsList
+                  items={analysis.key_moments.map((m) => {
+                    const proseHit = reviewProse?.key_moments.find((p) => p.ply === m.ply);
+                    return {
+                      ply: m.ply,
+                      side: m.side,
+                      san: m.san,
+                      classification: m.classification,
+                      cp_loss: m.cp_loss,
+                      win_pct_delta: m.win_pct_delta,
+                      best_san: m.best_san,
+                      title: proseHit?.title,
+                      prose: proseHit?.prose,
+                      mine: data.game.user_color ? m.side === data.game.user_color : undefined,
+                    };
+                  })}
+                  current={ply}
+                  onSelect={travelTo}
+                />
+              )}
+            </div>
+          </div>
+
+          <LinesPanel
+            enabled={linesEnabled}
+            onToggle={() => setLinesEnabled((s) => !s)}
+            lines={lines}
+            loading={linesLoading}
+            error={linesError}
+            playedUci={positions[ply + 1] ? (positions[ply + 1]!.from ?? '') + (positions[ply + 1]!.to ?? '') : null}
+            onAdvance={() => nav((p) => Math.min(positions.length - 1, p + 1))}
+            onHover={setLinesHover}
+          />
+
+          <ThreatPanel fen={currentFen} currentCpWhite={currentEvalCp} />
+
+          <ExplorerPanel fen={currentFen} onPreview={setExplorerHover} />
+
+          <GameMetaToolbar
+            gameId={gameId}
+            bookmarked={!!data.game.bookmarked}
+            notes={data.game.notes ?? ''}
+            onFlip={() => setFlipped((f) => !f)}
+            linkCopied={linkCopied}
+            onShare={() => {
+              const url = window.location.href;
+              navigator.clipboard?.writeText(url).then(() => {
+                setLinkCopied(true);
+                setTimeout(() => setLinkCopied(false), 1400);
+              }).catch(() => undefined);
+            }}
+          />
+
+          <ExportRow
+            pgn={data.game.pgn}
+            fen={pos?.fen ?? ''}
+            fileBase={`${(data.game.white || 'white').replace(/[^A-Za-z0-9]+/g, '_')}_vs_${(data.game.black || 'black').replace(/[^A-Za-z0-9]+/g, '_')}`}
+          />
+    </>
+  ) : null;
+
+
+  const userColor0 = data.game.user_color;
+  const r0 = data.game.result;
+  const summaryMood: CoachMood = userColor0 && ((r0 === '1-0' && userColor0 === 'white') || (r0 === '0-1' && userColor0 === 'black')) ? 'happy' : 'neutral';
+
+  if (isPhone) {
+    const step = 'btn-secondary h-12 w-11 shrink-0 p-0';
+    const reviewing = !!teacherProps && teacherProps.momentCount > 0;
+    return (
+      <div className="flex h-full flex-col" data-testid="phone-review">
+        <div className="shrink-0">
+          {teacherProps ? (
+            <ReviewTeacher {...teacherProps} summaryMood={summaryMood} variant="strip" />
+          ) : (
+            <div className="space-y-2 p-3">
+              <button onClick={() => analyze(requestedDepth, false)} disabled={busy} className="btn-primary h-12 w-full">
+                <Sparkles className="h-4 w-4" />
+                {busy ? analyzingLabel : t('review.runEngine', { defaultValue: 'Run engine analysis' })}
+              </button>
+              {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} />}
+            </div>
+          )}
+        </div>
+        {/* Players and board as one block in whatever height is left; the
+            board is the largest square that fits both ways (container units;
+            two player rows ≈ 84px). */}
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-1 [container-type:size]">
+          <div style={{ width: 'min(100cqw, calc(100cqh - 84px + 22px))' }}>
+            <div className="px-1">
+              <PlayerHeader
+                name={orientation === 'white' ? data.game.black : data.game.white}
+                accuracy={orientation === 'white' ? analysis?.accuracy_black : analysis?.accuracy_white}
+                elo={orientation === 'white' ? analysis?.estimated_elo_black : analysis?.estimated_elo_white}
+                side={orientation === 'white' ? 'black' : 'white'}
+                fen={pos?.fen ?? ''}
+              />
+            </div>
+            <div className="my-0.5 flex items-stretch gap-1">
+              <EvalBar cp={currentEvalCp} orientation={orientation} />
+              <div className={`relative aspect-square min-w-0 flex-1 board-theme-${user?.profile.board_theme ?? 'green'}`}>
+                <ChessBoard
+                  fen={pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
+                  orientation={orientation}
+                  lastMove={pos?.from && pos?.to ? [pos.from as never, pos.to as never] : undefined}
+                  arrows={arrow as never[]}
+                />
+                {move && pos?.to && (
+                  <ClassificationBadge classification={move.classification} square={pos.to} orientation={orientation} />
+                )}
+              </div>
+            </div>
+            <div className="px-1">
+              <PlayerHeader
+                name={orientation === 'white' ? data.game.white : data.game.black}
+                accuracy={orientation === 'white' ? analysis?.accuracy_white : analysis?.accuracy_black}
+                elo={orientation === 'white' ? analysis?.estimated_elo_white : analysis?.estimated_elo_black}
+                side={orientation}
+                fen={pos?.fen ?? ''}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom bar: everything a thumb needs. */}
+        <div className="shrink-0 border-t border-chesscom-200 bg-white px-2 pt-2 dark:border-black/40 dark:bg-[#262522]" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)' }}>
+          <div className="flex items-center gap-1.5">
+            <button onClick={() => setSheetOpen(true)} className={step} title={t('play.more')} aria-label={t('play.more')}>
+              <MoreHorizontal className="h-5 w-5" />
+            </button>
+            {reviewing && (
+              <button onClick={teacherProps!.onPrev} disabled={!teacherProps!.hasPrev || !!travel} className={step} title={t('review.teacher.prevMoment')} aria-label={t('review.teacher.prevMoment')}>
+                <SkipBack className="h-5 w-5" />
+              </button>
+            )}
+            <button onClick={() => nav((p) => Math.max(0, p - 1))} className={step} title={t('review.prev')}><ChevronLeft className="h-6 w-6" /></button>
+            {reviewing ? (
+              teacherProps!.atStart ? (
+                <button onClick={teacherProps!.onNext} disabled={!!travel} className="btn-primary h-12 min-w-0 flex-1 px-2 text-base">
+                  <Play className="h-5 w-5 shrink-0 fill-white" /> <span className="truncate">{t('review.teacher.start')}</span>
+                </button>
+              ) : (
+                <button onClick={teacherProps!.onNext} disabled={!teacherProps!.hasNext || !!travel} className="btn-primary h-12 min-w-0 flex-1 px-2 text-base" title={t('review.teacher.nextMoment')}>
+                  <span className="truncate">{t('review.teacher.nextMoment')}</span>
+                  <span className="shrink-0 font-mono text-xs opacity-80">{teacherProps!.momentIndex >= 0 ? teacherProps!.momentIndex + 1 : '–'}/{teacherProps!.momentCount}</span>
+                </button>
+              )
+            ) : (
+              <div className="flex h-12 min-w-0 flex-1 items-center justify-center rounded-xl bg-chesscom-100 font-mono text-sm tabular-nums dark:bg-black/30">
+                {ply} / {positions.length - 1}
+              </div>
+            )}
+            <button onClick={() => nav((p) => Math.min(positions.length - 1, p + 1))} className={step} title={t('review.next')}><ChevronRight className="h-6 w-6" /></button>
+          </div>
+        </div>
+
+        {/* Details sheet: the whole desktop right rail, scrolling inside. */}
+        <AnimatePresence>
+          {sheetOpen && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[45] bg-black/50"
+                onClick={() => setSheetOpen(false)}
+              />
+              <motion.div
+                initial={{ y: reduceMotion ? 0 : '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: reduceMotion ? 0 : '100%' }}
+                transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 36 }}
+                drag={reduceMotion ? false : 'y'}
+                dragControls={sheetDrag}
+                dragListener={false}
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0, bottom: 0.5 }}
+                onDragEnd={(_, info) => { if (info.offset.y > 80 || info.velocity.y > 500) setSheetOpen(false); }}
+                className="fixed inset-x-0 bottom-0 z-[46] flex max-h-[85dvh] flex-col rounded-t-2xl bg-panel shadow-lift dark:bg-chesscom-950"
+                style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+                data-testid="review-sheet"
+              >
+                <div className="shrink-0 touch-none" onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('a,button')) sheetDrag.start(e); }}>
+                  <div className="flex justify-center pt-2"><span className="h-1.5 w-10 rounded-full bg-chesscom-300 dark:bg-white/20" /></div>
+                  <div className="flex items-center gap-2 px-3 pb-2 pt-1">
+                    <Link to="/review" className="btn-ghost h-9 shrink-0 px-2 text-sm"><ChevronLeft className="h-4 w-4" />{t('common.back')}</Link>
+                    <div className="min-w-0 flex-1 truncate text-center text-sm font-bold">
+                      {data.game.white} – {data.game.black} <span className="font-normal text-chesscom-500">· {data.game.result}</span>
+                    </div>
+                    <button onClick={() => setSheetOpen(false)} className="btn-ghost h-9 w-9 shrink-0 p-0" aria-label={t('common.close', { defaultValue: 'Close' })}><X className="h-5 w-5" /></button>
+                  </div>
+                </div>
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 pb-4">
+                  {details ?? (
+                    <GameMetaToolbar
+                      gameId={gameId}
+                      bookmarked={!!data.game.bookmarked}
+                      notes={data.game.notes ?? ''}
+                      onFlip={() => setFlipped((f) => !f)}
+                      linkCopied={linkCopied}
+                      onShare={() => { navigator.clipboard?.writeText(window.location.href).catch(() => undefined); }}
+                    />
+                  )}
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -541,200 +898,11 @@ export default function GameAnalyzer() {
             </div>
           )}
 
-          {analysis && (
+          {analysis && teacherProps && (
             <>
-              <ReviewTeacher
-                headline={headline}
-                moment={keyMoment && move ? {
-                  move,
-                  prose: momentProse?.prose,
-                  title: momentProse?.title,
-                  mine: data.game.user_color ? keyMoment.side === data.game.user_color : undefined,
-                } : null}
-                momentIndex={momentPlies.indexOf(ply)}
-                momentCount={momentPlies.length}
-                travelling={travel ? { to: analysis.moves[travel.target - 1] ?? null, dir: travel.dir } : null}
-                hasPrev={prevMoment != null}
-                hasNext={nextMoment != null}
-                atStart={momentPlies.length > 0 && ply < momentPlies[0]!}
-                onPrev={() => { if (prevMoment != null) travelTo(prevMoment); }}
-                onNext={() => { if (nextMoment != null) travelTo(nextMoment); }}
-                coachConfigured={coachConfigured}
-                coachRequest={coachReq}
-              />
+              <ReviewTeacher {...teacherProps} summaryMood={summaryMood} />
 
-              <OpeningBanner eco={eco} name={openingName} prose={reviewProse?.opening?.prose} />
-
-              {/* Eval graph lives here (moved from below the board) so the
-                  board column stays short enough to fit the fold. */}
-              <div className="card p-2">
-                <EvalGraph
-                  evals={analysis.moves.map((m) => ({ ply: m.ply, cp: m.eval_after_cp }))}
-                  current={ply}
-                  onClick={(p) => nav(p)}
-                  markers={analysis.moves
-                    .filter((m) => ['blunder','mistake','inaccuracy','miss','brilliant','great'].includes(m.classification))
-                    .map((m) => ({ ply: m.ply, classification: m.classification }))}
-                />
-              </div>
-
-              <GameReportCard
-                whiteName={data.game.white}
-                blackName={data.game.black}
-                accuracyW={analysis.accuracy_white}
-                accuracyB={analysis.accuracy_black}
-                eloW={analysis.estimated_elo_white}
-                eloB={analysis.estimated_elo_black}
-                perfW={analysis.performance_white}
-                perfB={analysis.performance_black}
-                moves={analysis.moves}
-                phaseSplit={analysis.phase_split}
-                userColor={userColor}
-                onPick={onPick}
-                picked={pick}
-              />
-
-              {showDepthControl && (
-                <div className="card p-4">
-                  <div className="mb-2 flex items-center justify-between">
-                    <label className="label">{t('review.depth')}</label>
-                    <span className="font-mono text-sm font-semibold tabular-nums">{requestedDepth}</span>
-                  </div>
-                  <input
-                    type="range" min={8} max={22} step={1}
-                    value={requestedDepth}
-                    onChange={(e) => setRequestedDepth(Number(e.target.value))}
-                    className="w-full"
-                  />
-                  <div className="mt-1 flex justify-between text-[11px] text-chesscom-400">
-                    <span>{t('review.depthFast')}</span>
-                    <span>{t('review.depthQuality')}</span>
-                    <span>{t('review.depthDeep')}</span>
-                  </div>
-                  <button
-                    onClick={() => analyze(requestedDepth, true)}
-                    disabled={busy}
-                    className="btn-primary mt-3 w-full text-sm"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    {busy ? analyzingLabel : `${t('review.reanalyze')} (depth ${requestedDepth})`}
-                  </button>
-                  {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} className="mt-2" />}
-                </div>
-              )}
-
-              {/* Tabbed workspace — Moves / AI report / Key moments / Engine / Coach.
-                  This is the ONLY tabbed surface on the page: engine lines moved in
-                  here (previously a peer card) so there is one mental model, not three. */}
-              <div ref={tabsRef} className="card overflow-hidden scroll-mt-2">
-                <div className="flex items-center gap-0.5 border-b border-chesscom-100 bg-chesscom-50/40 px-1 dark:border-chesscom-700 dark:bg-chesscom-900/40 sm:gap-1 sm:px-2">
-                  <TabBtn active={tab === 'moves'} onClick={() => setTab('moves')} icon={ListOrdered} label={t('review.moves', { defaultValue: 'Moves' })} />
-                  <TabBtn active={tab === 'report'} onClick={() => setTab('report')} icon={FileText} label={t('review.gameReport', { defaultValue: 'AI report' })} />
-                  <TabBtn active={tab === 'moments'} onClick={() => setTab('moments')} icon={Sparkles} label={t('review.keyMoments', { defaultValue: 'Key moments' })} />
-                  <button onClick={() => setShowDepthControl((s) => !s)} className="btn-ghost ml-auto p-1.5" title={t('review.depth')}>
-                    <SettingsIcon className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <div className="p-3">
-                  {tab === 'moves' && pick && (
-                    <div className="mb-2 flex items-center gap-1.5 rounded-lg border border-gold-500/40 bg-gold-50/60 px-2 py-1.5 text-xs dark:bg-gold-700/10">
-                      <span className="min-w-0 flex-1 truncate">
-                        <span className="font-semibold">{t(`classification.${pick.classification}`)}</span>
-                        <span className="text-chesscom-500"> · {pick.side === 'both' ? t('review.pickBoth', { defaultValue: 'both sides' }) : t(`review.${pick.side}`)}</span>
-                      </span>
-                      <span className="font-mono tabular-nums text-chesscom-500">{pickIndex >= 0 ? pickIndex + 1 : '–'}/{pickedPlies.length}</span>
-                      <button onClick={() => stepPick(-1)} className="btn-ghost p-1" title={t('review.prev')}><ChevronLeft className="h-4 w-4" /></button>
-                      <button onClick={() => stepPick(1)} className="btn-ghost p-1" title={t('review.next')}><ChevronRight className="h-4 w-4" /></button>
-                      <button onClick={() => setPick(null)} className="btn-ghost p-1" title={t('common.close', { defaultValue: 'Close' })}><X className="h-4 w-4" /></button>
-                    </div>
-                  )}
-                  {tab === 'moves' && move && (
-                    <MoveExplanation
-                      move={move}
-                      userColor={data.game.user_color}
-                      coachConfigured={coachConfigured}
-                      coachRequest={coachReq}
-                      playFrom={playOn ?? undefined}
-                    />
-                  )}
-                  {tab === 'moves' && (
-                    <MoveList
-                      moves={analysis.moves.map((m) => ({ ply: m.ply, san: m.san, classification: m.classification }))}
-                      current={ply}
-                      onSelect={nav}
-                      phaseSplit={analysis.phase_split}
-                      highlight={pickedSet}
-                      maxHeight={typeof window !== 'undefined' && window.innerWidth < 768 ? 320 : 460}
-                    />
-                  )}
-                  {tab === 'report' && (
-                    <GameReportPanel
-                      gameId={gameId}
-                      initial={reviewProse}
-                      onMomentJump={travelTo}
-                      onGenerated={setReviewProse}
-                      userColor={data.game.user_color}
-                    />
-                  )}
-                  {tab === 'moments' && (
-                    <KeyMomentsList
-                      items={analysis.key_moments.map((m) => {
-                        const proseHit = reviewProse?.key_moments.find((p) => p.ply === m.ply);
-                        return {
-                          ply: m.ply,
-                          side: m.side,
-                          san: m.san,
-                          classification: m.classification,
-                          cp_loss: m.cp_loss,
-                          win_pct_delta: m.win_pct_delta,
-                          best_san: m.best_san,
-                          title: proseHit?.title,
-                          prose: proseHit?.prose,
-                          mine: data.game.user_color ? m.side === data.game.user_color : undefined,
-                        };
-                      })}
-                      current={ply}
-                      onSelect={travelTo}
-                    />
-                  )}
-                </div>
-              </div>
-
-              <LinesPanel
-                enabled={linesEnabled}
-                onToggle={() => setLinesEnabled((s) => !s)}
-                lines={lines}
-                loading={linesLoading}
-                error={linesError}
-                playedUci={positions[ply + 1] ? (positions[ply + 1]!.from ?? '') + (positions[ply + 1]!.to ?? '') : null}
-                onAdvance={() => nav((p) => Math.min(positions.length - 1, p + 1))}
-                onHover={setLinesHover}
-              />
-
-              <ThreatPanel fen={currentFen} currentCpWhite={currentEvalCp} />
-
-              <ExplorerPanel fen={currentFen} onPreview={setExplorerHover} />
-
-              <GameMetaToolbar
-                gameId={gameId}
-                bookmarked={!!data.game.bookmarked}
-                notes={data.game.notes ?? ''}
-                onFlip={() => setFlipped((f) => !f)}
-                linkCopied={linkCopied}
-                onShare={() => {
-                  const url = window.location.href;
-                  navigator.clipboard?.writeText(url).then(() => {
-                    setLinkCopied(true);
-                    setTimeout(() => setLinkCopied(false), 1400);
-                  }).catch(() => undefined);
-                }}
-              />
-
-              <ExportRow
-                pgn={data.game.pgn}
-                fen={pos?.fen ?? ''}
-                fileBase={`${(data.game.white || 'white').replace(/[^A-Za-z0-9]+/g, '_')}_vs_${(data.game.black || 'black').replace(/[^A-Za-z0-9]+/g, '_')}`}
-              />
+              {details}
             </>
           )}
         </div>

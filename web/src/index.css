@@ -298,3 +298,38 @@ cg-board square.last-move.premove-dest {
 .dark .text-chesscom-500 { color: #a3a09c; }
 .dark .text-chesscom-400 { color: #8f8c88; }
 .dark .text-chesscom-600 { color: #bababa; }
+
+/* The Game Review coach (CoachCharacter.tsx). Every part turns around a point
+   given in the 100×130 viewBox, so `transform-box: view-box`. */
+.coach .coach-body { transform-box: view-box; transform-origin: 50px 130px; animation: coach-breathe 3.4s ease-in-out infinite; }
+.coach .coach-head { transform-box: view-box; transform-origin: 50px 82px; animation: coach-look 6s ease-in-out infinite; }
+.coach .coach-eyes { transform-box: view-box; transform-origin: 50px 48px; animation: coach-blink 4.6s infinite; }
+.coach .coach-arm-r { transform-box: view-box; transform-origin: 67px 93px; transition: transform 0.45s cubic-bezier(.3,1.4,.5,1); }
+.coach .coach-arm-l { transform-box: view-box; transform-origin: 33px 93px; }
+.coach .coach-brow { transition: d 0.3s ease; }
+.coach .coach-pupils { transition: transform 0.3s ease; }
+.coach-point .coach-arm-r { transform: rotate(-125deg); }
+.coach-talking .coach-arm-r { animation: coach-gesture 1.2s ease-in-out infinite; }
+.coach-talking.coach-point .coach-arm-r { animation: coach-point-gesture 1.2s ease-in-out infinite; }
+.coach-talking .coach-arm-l { animation: coach-gesture-l 1.6s ease-in-out infinite; }
+.coach-talking .coach-mouth-talk { transform-box: fill-box; transform-origin: center; animation: coach-talk 0.26s ease-in-out infinite alternate; }
+.coach-happy .coach-root { animation: coach-hop 0.55s ease-out 2; }
+.coach-surprised .coach-root { animation: coach-hop 0.4s ease-out 1; }
+.coach-worried .coach-head { animation: coach-worry 2.6s ease-in-out infinite; }
+.coach-busy .coach-body { animation: coach-bob 0.32s ease-in-out infinite; }
+.coach-busy .coach-pupils { transform: translate(-1.6px, 1.2px); }
+
+@keyframes coach-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.018) translateY(-0.6px); } }
+@keyframes coach-look { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 60% { transform: rotate(2.5deg); } }
+@keyframes coach-worry { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(-2deg) translateY(1px); } }
+@keyframes coach-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }
+@keyframes coach-talk { from { transform: scaleY(0.3); } to { transform: scaleY(1.05); } }
+@keyframes coach-gesture { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-38deg); } }
+@keyframes coach-point-gesture { 0%, 100% { transform: rotate(-125deg); } 50% { transform: rotate(-112deg); } }
+@keyframes coach-gesture-l { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(14deg); } }
+@keyframes coach-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7px); } }
+@keyframes coach-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .coach, .coach * { animation: none !important; transition: none !important; }
+}

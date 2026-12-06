@@ -4,10 +4,11 @@
 // moment to the next, and the board fast-forwards (or rewinds) the moves in
 // between so you see how the game got there.
 
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Play, Volume2, FastForward, Rewind, Star } from 'lucide-react';
-import { LogoMark } from './Logo';
+import CoachCharacter, { type CoachMood } from './CoachCharacter';
 import CoachPanel from './CoachPanel';
 import { CLASS_STYLE, GLYPH_SVG } from '../lib/classification';
 import { moveLabel } from '../lib/gameStory';
@@ -42,6 +43,19 @@ interface Props {
   onNext: () => void;
   coachConfigured: boolean;
   coachRequest: (() => { url: string; body: Record<string, unknown> }) | null;
+  /** How the coach looks while it sums the game up (won: happy …). */
+  summaryMood?: CoachMood;
+  /** 'card' on a desktop; 'strip' on a phone: no header or footer (the page's
+   *  bottom bar has the buttons), and long text scrolls inside the bubble. */
+  variant?: 'card' | 'strip';
+}
+
+/** The coach's face for a classified move. */
+export function moodFor(cls: string): CoachMood {
+  if (cls === 'blunder' || cls === 'mistake' || cls === 'miss') return 'worried';
+  if (cls === 'brilliant') return 'surprised';
+  if (cls === 'great' || cls === 'best' || cls === 'excellent') return 'happy';
+  return 'neutral';
 }
 
 export default function ReviewTeacher(p: Props) {
@@ -98,25 +112,50 @@ export default function ReviewTeacher(p: Props) {
     body = p.headline;
   }
 
-  const onSpeak = () => speak(body, {
-    lang: normalizeLanguage(i18n.language),
-    voice: user?.profile.tts_voice, rate: user?.profile.tts_rate, pitch: user?.profile.tts_pitch,
-  });
+  // The coach talks for as long as it would take to say the new words (a
+  // little under a reading pace), then rests.
+  const [talking, setTalking] = useState(false);
+  const talkFor = (text: string) => {
+    setTalking(true);
+    return window.setTimeout(() => setTalking(false), Math.min(6000, 600 + text.length * 38));
+  };
+  useEffect(() => {
+    if (p.travelling) { setTalking(false); return; }
+    const id = talkFor(body);
+    return () => window.clearTimeout(id);
+  }, [body, !!p.travelling]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onSpeak = () => {
+    talkFor(body);
+    speak(body, {
+      lang: normalizeLanguage(i18n.language),
+      voice: user?.profile.tts_voice, rate: user?.profile.tts_rate, pitch: user?.profile.tts_pitch,
+    });
+  };
+  const mood: CoachMood = p.travelling ? 'neutral' : p.moment ? moodFor(p.moment.move.classification) : (p.summaryMood ?? 'neutral');
+  const strip = p.variant === 'strip';
 
   // At a key moment chess.com shows the evaluation in a small pill on the
   // bubble: white on a white advantage, dark on a black one.
   const evalPill = !p.travelling && p.moment ? fmtEval(p.moment.move.eval_after_cp, p.moment.move.mate_after) : null;
 
   return (
-    <div className="card overflow-hidden p-0" data-testid="review-teacher">
-      <div className="flex items-center justify-center gap-2 bg-chesscom-100 py-2.5 text-base font-extrabold text-chesscom-900 dark:bg-chesscom-900 dark:text-white">
-        <Star className="h-5 w-5 fill-green-400 text-green-400" />
-        {t('home.reviewTitle')}
-      </div>
-      <div className="flex items-start gap-3 p-3">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-chesscom-900 shadow-soft">
-          <LogoMark size={40} />
+    <div className={strip ? 'flex min-h-0 flex-col' : 'card overflow-hidden p-0'} data-testid="review-teacher">
+      {!strip && (
+        <div className="flex items-center justify-center gap-2 bg-chesscom-100 py-2.5 text-base font-extrabold text-chesscom-900 dark:bg-chesscom-900 dark:text-white">
+          <Star className="h-5 w-5 fill-green-400 text-green-400" />
+          {t('home.reviewTitle')}
         </div>
+      )}
+      <div className={strip ? 'flex min-h-0 items-end gap-2 px-2 pt-2' : 'flex items-end gap-2 p-3 pl-1'}>
+        <CoachCharacter
+          size={strip ? 58 : 84}
+          mood={mood}
+          talking={talking && !p.travelling}
+          pointing={!!p.moment && !p.travelling}
+          busy={!!p.travelling}
+          className="-mb-1"
+        />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={p.travelling ? 'travel' : p.moment ? `m${p.moment.move.ply}` : 'summary'}
@@ -126,7 +165,7 @@ export default function ReviewTeacher(p: Props) {
             transition={{ duration: 0.2 }}
             // The bubble is white in both themes, like chess.com's coach; its
             // tail points at the teacher.
-            className="relative min-w-0 flex-1 rounded-lg bg-white p-3 text-[#312e2b] shadow-soft ring-1 ring-black/5 before:absolute before:-left-[6px] before:top-5 before:h-3 before:w-3 before:rotate-45 before:bg-white"
+            className={`relative min-w-0 flex-1 rounded-lg bg-white text-[#312e2b] shadow-soft ring-1 ring-black/5 before:absolute before:-left-[6px] before:bottom-6 before:h-3 before:w-3 before:rotate-45 before:bg-white ${strip ? 'mb-2 p-2.5' : 'mb-3 p-3'}`}
           >
             {header && (
               <div className="flex items-start gap-2">
@@ -139,7 +178,14 @@ export default function ReviewTeacher(p: Props) {
               </div>
             )}
             <div className="flex items-start gap-2">
-              <p className="min-w-0 flex-1 text-[15px] leading-relaxed" data-testid="teacher-text">
+              <p
+                className={`min-w-0 flex-1 ${strip
+                  // On a phone the bubble gets the height the board leaves
+                  // spare; longer text scrolls inside it.
+                  ? 'max-h-[clamp(3.5rem,calc(100dvh-100vw-17rem),10rem)] overflow-y-auto overscroll-contain text-sm leading-snug [scrollbar-width:thin]'
+                  : 'text-[15px] leading-relaxed'}`}
+                data-testid="teacher-text"
+              >
                 {p.travelling && (p.travelling.dir === 1
                   ? <FastForward className="mr-1 inline h-4 w-4 text-green-500" />
                   : <Rewind className="mr-1 inline h-4 w-4 text-green-500" />)}
@@ -159,9 +205,10 @@ export default function ReviewTeacher(p: Props) {
           </motion.div>
         </AnimatePresence>
       </div>
-      {!p.travelling && extra && <div className="px-3 pb-2">{extra}</div>}
+      {/* On a phone the coach's own answer lives in the details sheet. */}
+      {!strip && !p.travelling && extra && <div className="px-3 pb-2">{extra}</div>}
 
-      {p.momentCount > 0 && (
+      {!strip && p.momentCount > 0 && (
         <div className="flex items-center gap-2 border-t border-chesscom-200 p-3 dark:border-chesscom-900">
           <button onClick={p.onPrev} disabled={!p.hasPrev || !!p.travelling} className="btn-secondary h-12 w-12 shrink-0 p-0" title={t('review.teacher.prevMoment')} aria-label={t('review.teacher.prevMoment')}>
             <ChevronLeft className="h-6 w-6" />

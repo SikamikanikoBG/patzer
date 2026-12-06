@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LogOut, Home, Swords, BookOpen, Settings as SettingsIcon, Users, Server, Menu, X, BarChart3, Target, Search, Keyboard, BookMarked, ListChecks, Microscope, GraduationCap } from 'lucide-react';
+import { LogOut, Home, Swords, BookOpen, Settings as SettingsIcon, Users, Server, Menu, X, BarChart3, Target, Search, Keyboard, BookMarked, ListChecks, Microscope, GraduationCap, MoreHorizontal, ChevronLeft } from 'lucide-react';
 import { api } from '../api';
 import UpdateNotice from './UpdateNotice';
 import { useAuth } from '../state/auth';
@@ -11,6 +11,7 @@ import GitHubStar from './GitHubStar';
 import { LogoMark, LogoLockup } from './Logo';
 import { LANGUAGES, normalizeLanguage } from '../lib/languages';
 import { endSession } from '../lib/logout';
+import { useIsFill, useIsImmersive } from '../state/immersive';
 
 // Layout — chess.com style: on a desktop a dark sidebar down the left with
 // the logo, every destination (icon and title) and the account at the bottom;
@@ -31,6 +32,9 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   const [navOpen, setNavOpen] = useState(false);
   const [showChangelog, setShowChangelog] = useState(false);
   const [version, setVersion] = useState<string>('');
+  // A game on a phone fills the screen with its own bottom bar.
+  const immersive = useIsImmersive();
+  const fill = useIsFill();
 
   useEffect(() => {
     api.get<{ version: string }>('/api/meta')
@@ -102,7 +106,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-panel dark:bg-chesscom-950 lg:pl-[184px]">
+    <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950 lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
       <UpdateNotice />
       {/* Desktop sidebar — chess.com's left rail. */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-[#262522] px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]">
@@ -179,6 +183,16 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
       {/* Tablet / phone top bar. */}
       <header className="sticky top-0 z-30 bg-[#262522] text-white shadow-soft lg:hidden">
         <div className="flex h-14 items-center gap-2 px-3 sm:px-6">
+          {immersive && (
+            <button
+              onClick={() => (window.history.length > 1 ? nav(-1) : nav('/'))}
+              className="-ml-1 rounded-md p-1.5 text-white/80 hover:bg-black/20"
+              aria-label={t('common.back')}
+              title={t('common.back')}
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </button>
+          )}
           <NavLink to="/" className="flex shrink-0 items-center gap-2">
             <LogoMark size={28} />
             <span className="text-lg font-extrabold tracking-tight">{t('app.name')}</span>
@@ -249,20 +263,25 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
                 <LogOut className="h-4 w-4" />
                 {t('common.logout')}
               </button>
+              {version && (
+                <button onClick={() => setShowChangelog(true)} className="w-full px-3 text-left text-xs text-chesscom-400 hover:text-white" title={t('common.viewChangelog')}>
+                  Patzer v{version}
+                </button>
+              )}
             </div>
           </aside>
         </>
       )}
 
       {/* Main content */}
-      <main className="flex-1">
-        <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
+      <main className={cn('flex-1', fill && 'min-h-0', !immersive && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0')}>
+        <div className={fill ? 'h-full' : 'mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6'}>
           <Outlet />
         </div>
       </main>
 
       {/* Footer with version chip and the one place the repo is advertised. */}
-      <footer className="px-3 py-3 text-xs text-chesscom-400">
+      <footer className="hidden px-3 py-3 text-xs text-chesscom-400 lg:block">
         <div className="flex items-center justify-center gap-2">
           {version && (
             <button
@@ -277,6 +296,45 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
           <GitHubStar />
         </div>
       </footer>
+
+      {/* Phone tab bar, like a mobile app: the four places used most, and
+          everything else behind More. */}
+      {!immersive && (
+        <nav
+          aria-label={t('common.menu', { defaultValue: 'Menu' })}
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-black/30 bg-[#262522] text-white lg:hidden"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+          data-testid="tab-bar"
+        >
+          <div className="mx-auto flex h-16 max-w-xl items-stretch">
+            {destinations.filter((d) => ['/', '/play', '/review', '/learn'].includes(d.to)).map(({ to, icon: Icon, label }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                className={({ isActive }) => cn(
+                  'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors',
+                  isActive ? 'text-white' : 'text-white/55',
+                )}
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon className={cn('h-6 w-6', isActive && 'text-green-400')} strokeWidth={2.2} />
+                    <span className="max-w-full truncate px-1">{label}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+            <button
+              onClick={() => setNavOpen(true)}
+              className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-white/55"
+            >
+              <MoreHorizontal className="h-6 w-6" strokeWidth={2.2} />
+              <span>{t('play.more')}</span>
+            </button>
+          </div>
+        </nav>
+      )}
 
       {showChangelog && <ChangelogModal onClose={() => setShowChangelog(false)} />}
     </div>

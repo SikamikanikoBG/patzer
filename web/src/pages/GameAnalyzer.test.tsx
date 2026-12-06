@@ -20,6 +20,7 @@ vi.mock('framer-motion', () => ({
   },
   AnimatePresence: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   useReducedMotion: () => false,
+  useDragControls: () => ({ start: () => undefined }),
 }));
 
 vi.mock('../components/ChessBoard', () => ({
@@ -326,6 +327,34 @@ describe('GameAnalyzer → the teacher', () => {
     fireEvent.click(screen.getByTitle('Previous'));
     await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
     expect(Number(plyCounter()!.split(' ')[0])).toBe(Number(at!.split(' ')[0]) - 1);
+  });
+
+  it('on a phone: one screen with the coach, the board and a bottom bar; the rest in a sheet', async () => {
+    const realMatchMedia = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('max-width: 1023px'), media: q,
+      addEventListener: () => undefined, removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      mockGame();
+      renderAnalyzer();
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(screen.getByTestId('phone-review')).toBeTruthy();
+      expect(screen.getByTestId('coach-character').getAttribute('data-mood')).toBe('neutral');
+      expect(teacher()).toMatch(/^You lost/);
+      // The engine lines, explorer and move list are not on the page until asked for.
+      expect(screen.queryByTestId('review-sheet')).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+      await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+      expect(teacher()).toMatch(/^A mistake: the win chance/);
+      expect(screen.getByTestId('coach-character').getAttribute('data-mood')).toBe('worried');
+
+      fireEvent.click(screen.getByRole('button', { name: 'More' }));
+      expect(screen.getByTestId('review-sheet')).toBeTruthy();
+    } finally {
+      window.matchMedia = realMatchMedia;
+    }
   });
 });
 

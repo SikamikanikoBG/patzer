@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({ role: 'user' }));
@@ -16,6 +16,7 @@ vi.mock('./GitHubStar', () => ({ default: () => null }));
 import i18n from '../i18n';
 import Layout from './Layout';
 import { LANGUAGE_CODES } from '../lib/languages';
+import { useImmersive } from '../state/immersive';
 
 beforeEach(async () => {
   auth.role = 'user';
@@ -79,5 +80,26 @@ describe('desktop sidebar', () => {
   it('keeps Review current on a game inside it', () => {
     const nav = renderNav('/review/12');
     expect(within(nav).getByRole('link', { name: i18n.t('home.reviewTitle') }).getAttribute('aria-current')).toBe('page');
+  });
+});
+
+describe('phone tab bar', () => {
+  function Immersive() { useImmersive(true, true); return null; }
+
+  it('shows Home, Play, Review, Learn and More', () => {
+    const { getByTestId } = render(<MemoryRouter initialEntries={['/review']}><Layout /></MemoryRouter>);
+    const bar = getByTestId('tab-bar');
+    expect([...bar.querySelectorAll('a, button')].map((e) => e.textContent)).toEqual(['Home', 'Play', 'Game Review', 'Learn', 'More']);
+    expect(within(bar).getByRole('link', { name: 'Game Review' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('steps aside, with a back button up top, while a game fills the screen', () => {
+    const { queryByTestId, getByRole } = render(
+      <MemoryRouter initialEntries={['/review/3']}>
+        <Routes><Route element={<Layout />}><Route path="/review/:id" element={<Immersive />} /></Route></Routes>
+      </MemoryRouter>,
+    );
+    expect(queryByTestId('tab-bar')).toBeNull();
+    expect(getByRole('button', { name: 'Back' })).toBeTruthy();
   });
 });
