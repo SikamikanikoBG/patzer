@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.26.0] — 2026-12-06
+
 ### Changed: Patzer looks like the chess.com app
 
 - **Left sidebar on desktop.** The top bar is replaced by a dark sidebar with the logo, every page (icon and
