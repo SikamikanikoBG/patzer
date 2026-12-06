@@ -45,6 +45,7 @@ interface SysSettings {
   smtp_pass_set?: boolean;
   smtp_env_override?: boolean;
   email_enabled?: boolean;
+  auth_disabled?: boolean;
 }
 
 type SignupMode = 'open' | 'invite' | 'closed';
@@ -104,9 +105,11 @@ export default function AdminSystem() {
   const [openrouterKey, setOpenrouterKey] = useState('');
   const [openrouterKeySet, setOpenrouterKeySet] = useState(false);
   const [openrouterEnvOverride, setOpenrouterEnvOverride] = useState(false);
+  const [authDisabled, setAuthDisabled] = useState(false);
 
   function loadSettings() {
     return api.get<SysSettings>('/api/admin/system').then((d) => {
+      setAuthDisabled(!!d.auth_disabled);
       setS({
         llm_provider: d.llm_provider === 'vllm' ? 'vllm' : d.llm_provider === 'deepseek' ? 'deepseek' : d.llm_provider === 'lmstudio' ? 'lmstudio' : d.llm_provider === 'gemini' ? 'gemini' : d.llm_provider === 'openrouter' ? 'openrouter' : 'ollama',
         ollama_url: d.ollama_url ?? '', ollama_model: d.ollama_model ?? '',
@@ -331,6 +334,13 @@ export default function AdminSystem() {
         <h1 className="text-3xl font-bold tracking-tight">{t('admin.system')}</h1>
         <p className="mt-1 text-sm text-ink-500">{t('admin.system_intro')}</p>
       </header>
+
+      {authDisabled && (
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300/50 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-700/40 dark:bg-amber-900/20 dark:text-amber-300">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{t('admin.authDisabledWarning')}</span>
+        </div>
+      )}
 
       <section className="card overflow-hidden">
         <div className="flex items-center gap-3 border-b border-ink-100 bg-ink-50/60 px-5 py-3 dark:border-ink-700 dark:bg-ink-900/40">
