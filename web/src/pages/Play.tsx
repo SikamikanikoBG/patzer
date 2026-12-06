@@ -959,7 +959,8 @@ export default function Play() {
                 ))}
               </div>
             </div>
-            <button onClick={startBot} className="btn-primary w-full text-base"><Swords className="h-4 w-4" />{t('play.start')}</button>
+            {/* On a phone the button stays in reach above the tab bar. */}
+            <button onClick={startBot} className="btn-primary sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 h-12 w-full text-base shadow-[0_4px_0_#45753c,0_8px_24px_rgba(0,0,0,0.35)] lg:static lg:h-auto lg:shadow-none"><Swords className="h-4 w-4" />{t('play.start')}</button>
           </div>
         )}
 
