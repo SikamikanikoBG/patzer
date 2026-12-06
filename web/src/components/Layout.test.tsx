@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { act, cleanup, render, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({ role: 'user' }));
@@ -16,6 +16,7 @@ vi.mock('./GitHubStar', () => ({ default: () => null }));
 import i18n from '../i18n';
 import Layout from './Layout';
 import { LANGUAGE_CODES } from '../lib/languages';
+import { useImmersive } from '../state/immersive';
 
 beforeEach(async () => {
   auth.role = 'user';
@@ -30,13 +31,6 @@ afterEach(() => {
 function renderNav(path = '/') {
   const { container } = render(<MemoryRouter initialEntries={[path]}><Layout /></MemoryRouter>);
   return container.querySelector('nav')!;
-}
-
-/** happy-dom does no layout, so give the pill strip the sizes of a bar that
- *  is too narrow for its pills. */
-function narrowBar(scrollWidth = 900, clientWidth = 400) {
-  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(scrollWidth);
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(clientWidth);
 }
 
 describe('desktop navigation labels', () => {
@@ -59,52 +53,53 @@ describe('desktop navigation labels', () => {
     }
   });
 
-  it('keeps the admin dropdown outside the scrolling pills', async () => {
+  it('lists the admin pages in the sidebar for admins only', async () => {
     auth.role = 'admin';
     await i18n.changeLanguage('de');
-    const nav = renderNav();
+    let nav = renderNav();
+    const group = within(nav).getByRole('group', { name: i18n.t('common.admin') });
+    expect(within(group).getByRole('link', { name: i18n.t('admin.users') })).toBeTruthy();
+    expect(within(group).getByRole('link', { name: i18n.t('admin.system') })).toBeTruthy();
 
-    fireEvent.click(within(nav).getByRole('button', { name: i18n.t('common.admin') }));
-    const menu = within(nav).getByRole('menu');
-    expect(menu.closest('.overflow-x-auto')).toBeNull();
-    expect(within(menu).getByRole('menuitem', { name: i18n.t('admin.users') })).toBeTruthy();
-    expect(within(menu).getByRole('menuitem', { name: i18n.t('admin.system') })).toBeTruthy();
+    cleanup();
+    auth.role = 'user';
+    nav = renderNav();
+    expect(within(nav).queryByRole('group')).toBeNull();
   });
 });
 
-describe('desktop navigation that does not fit', () => {
-  it('shows no arrows when every pill fits', () => {
-    const nav = renderNav();
-    expect(nav.querySelector('[data-nav-scroll]')).toBeNull();
-  });
-
-  it('offers an arrow towards the hidden pills, and one back after scrolling', () => {
-    narrowBar();
-    const nav = renderNav();
-    const strip = nav.querySelector<HTMLElement>('.overflow-x-auto')!;
-    expect(nav.querySelector('[data-nav-scroll="left"]')).toBeNull();
-    const right = nav.querySelector<HTMLElement>('[data-nav-scroll="right"]')!;
-    expect(right).not.toBeNull();
-
-    const scrollBy = vi.fn();
-    strip.scrollBy = scrollBy;
-    fireEvent.click(right);
-    expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ left: 240 }));
-
-    // Scrolled to the far end: only the way back is offered.
-    vi.spyOn(strip, 'scrollLeft', 'get').mockReturnValue(500);
-    fireEvent.scroll(strip);
-    expect(nav.querySelector('[data-nav-scroll="right"]')).toBeNull();
-    fireEvent.click(nav.querySelector<HTMLElement>('[data-nav-scroll="left"]')!);
-    expect(scrollBy).toHaveBeenLastCalledWith(expect.objectContaining({ left: -240 }));
-  });
-
-  it('scrolls the current page into view', () => {
-    const scrolled: Element[] = [];
-    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) { scrolled.push(this); };
+describe('desktop sidebar', () => {
+  it('marks the current page', () => {
     const nav = renderNav('/lab');
     const lab = within(nav).getByRole('link', { name: i18n.t('lab.nav', { defaultValue: 'Lab' }) });
     expect(lab.getAttribute('aria-current')).toBe('page');
-    expect(scrolled).toContain(lab);
+    // Home is the root: it is not "current" on every page.
+    expect(within(nav).getByRole('link', { name: i18n.t('app.home') }).getAttribute('aria-current')).toBeNull();
+  });
+
+  it('keeps Review current on a game inside it', () => {
+    const nav = renderNav('/review/12');
+    expect(within(nav).getByRole('link', { name: i18n.t('home.reviewTitle') }).getAttribute('aria-current')).toBe('page');
+  });
+});
+
+describe('phone tab bar', () => {
+  function Immersive() { useImmersive(true, true); return null; }
+
+  it('shows Home, Play, Review, Learn and More', () => {
+    const { getByTestId } = render(<MemoryRouter initialEntries={['/review']}><Layout /></MemoryRouter>);
+    const bar = getByTestId('tab-bar');
+    expect([...bar.querySelectorAll('a, button')].map((e) => e.textContent)).toEqual(['Home', 'Play', 'Game Review', 'Learn', 'More']);
+    expect(within(bar).getByRole('link', { name: 'Game Review' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('steps aside, with a back button up top, while a game fills the screen', () => {
+    const { queryByTestId, getByRole } = render(
+      <MemoryRouter initialEntries={['/review/3']}>
+        <Routes><Route element={<Layout />}><Route path="/review/:id" element={<Immersive />} /></Route></Routes>
+      </MemoryRouter>,
+    );
+    expect(queryByTestId('tab-bar')).toBeNull();
+    expect(getByRole('button', { name: 'Back' })).toBeTruthy();
   });
 });

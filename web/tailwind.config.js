@@ -18,10 +18,13 @@ export default {
           400: '#7d7670',
           500: '#5d5955',
           600: '#4b4744',
-          700: '#3a3735',
-          800: '#312e2b', // primary panel bg in dark mode
-          900: '#262421', // top nav bg
-          950: '#1a1816',
+          // Dark-mode shades as chess.com's own app uses them: the page is
+          // the lightest dark (#302e2b), panels sit on it one step darker
+          // (#262522) and wells inside a panel darker still (#1f1e1b).
+          700: '#3c3a37', // borders, secondary buttons
+          800: '#262522', // panels / sidebar (dark mode)
+          900: '#1f1e1b', // wells inside a panel, inputs
+          950: '#302e2b', // page background (dark mode)
         },
         // Board + brand-green family (also used for the primary "Play" CTA).
         board: { dark: '#769656', light: '#eeeed2', dest: '#baca44' },
@@ -68,7 +71,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"Inter"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        // chess.com sets its UI in the platform font, heavy weights for titles.
+        sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
         mono: ['"Roboto Mono"', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
       },
       // Chess.com-style shadows — pure black alpha base reads warmer over the

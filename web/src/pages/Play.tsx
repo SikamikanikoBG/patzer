@@ -18,6 +18,7 @@ import { ReconnectingSocket, type SocketLike } from '../lib/reconnectingSocket';
 import { soundForMove, inferMoveFlagsFromSan, playSound } from '../lib/sounds';
 import type { Difficulty, Classification } from '../types';
 import { parseFromPosition } from '../lib/fromPosition';
+import { useImmersive } from '../state/immersive';
 
 const DIFFICULTIES: Difficulty[] = ['kid','beginner','easy','medium','hard','master','stockfish'];
 const TIME_CONTROLS = ['untimed','bullet','blitz','rapid','classical'] as const;
@@ -152,6 +153,8 @@ export default function Play() {
   const fromPos = useMemo(() => parseFromPosition(params.get('fen'), params.get('moves'), params.get('color')), [params]);
 
   const [phase, setPhase] = useState<'setup' | 'playing' | 'over'>('setup');
+  // During a game the phone's action bar replaces the app's tab bar.
+  useImmersive(phase !== 'setup');
   const [setupTab, setSetupTab] = useState<'bot' | 'friend'>('bot');
 
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
@@ -956,7 +959,8 @@ export default function Play() {
                 ))}
               </div>
             </div>
-            <button onClick={startBot} className="btn-primary w-full text-base"><Swords className="h-4 w-4" />{t('play.start')}</button>
+            {/* On a phone the button stays in reach above the tab bar. */}
+            <button onClick={startBot} className="btn-primary sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 h-12 w-full text-base shadow-[0_4px_0_#45753c,0_8px_24px_rgba(0,0,0,0.35)] lg:static lg:h-auto lg:shadow-none"><Swords className="h-4 w-4" />{t('play.start')}</button>
           </div>
         )}
 

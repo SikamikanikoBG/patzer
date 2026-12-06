@@ -13,17 +13,18 @@
 html, body, #root { height: 100%; }
 html, body { overflow-x: clip; }
 body {
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-size: 14px;
   line-height: 1.45;
-  /* v5 chess.com palette: light = warm off-white, dark = deep sage. */
+  /* chess.com palette: light = warm off-white, dark = the warm charcoal of
+     chess.com's own app (page #302e2b, panels #262522). */
   background: #f1f1f0;
   color: #262421;
 }
 
 .dark body {
-  background: #262421;
-  color: #f1f1f0;
+  background: #302e2b;
+  color: #ffffff;
 }
 
 /* Polished chessground tweaks */
@@ -115,20 +116,44 @@ cg-board square.last-move.premove-dest {
 @layer components {
   /* Buttons — rounded-md (6px) per chess.com spec. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-gold-500/50 focus-visible:ring-offset-panel dark:focus-visible:ring-offset-chesscom-900 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition-colors duration-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-gold-500/50 focus-visible:ring-offset-panel dark:focus-visible:ring-offset-chesscom-900 disabled:opacity-50 disabled:pointer-events-none;
   }
+  /* chess.com's buttons are chunky: a solid face sitting on a darker ledge
+     (the bottom shadow) that the button sinks into when pressed. */
+  .btn-3d {
+    @apply rounded-lg font-bold;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    transform: translateY(0);
+  }
+  .btn-3d:active { transform: translateY(2px); }
   /* PRIMARY CTA = chess.com green. Reserve for the most important action on
-     each screen (Start game, Generate review, Send challenge). */
-  .btn-primary { @apply btn bg-green-500 text-white hover:bg-green-600 active:bg-green-700 shadow-soft; }
-  .btn-secondary { @apply btn bg-chesscom-100 text-chesscom-900 hover:bg-chesscom-200 dark:bg-chesscom-700 dark:text-chesscom-100 dark:hover:bg-chesscom-600; }
-  .btn-ghost { @apply btn text-chesscom-700 hover:bg-chesscom-100 dark:text-chesscom-200 dark:hover:bg-chesscom-800; }
-  .btn-danger { @apply btn bg-bad text-white hover:bg-red-600; }
+     each screen (Start game, Start review, Send challenge). */
+  .btn-primary {
+    @apply btn btn-3d bg-green-400 text-white hover:bg-[#a3d160];
+    box-shadow: 0 4px 0 0 #45753c;
+  }
+  .btn-primary:active { box-shadow: 0 2px 0 0 #45753c; }
+  .btn-secondary {
+    @apply btn btn-3d bg-chesscom-100 text-chesscom-900 hover:bg-chesscom-200 dark:bg-chesscom-700 dark:text-white dark:hover:bg-[#4b4845];
+    box-shadow: 0 3px 0 0 #c4bfb9;
+    text-shadow: none;
+  }
+  .dark .btn-secondary { box-shadow: 0 3px 0 0 #1f1e1b; }
+  .btn-secondary:active { box-shadow: 0 1px 0 0 #c4bfb9; }
+  .dark .btn-secondary:active { box-shadow: 0 1px 0 0 #1f1e1b; }
+  .btn-ghost { @apply btn text-chesscom-700 hover:bg-chesscom-100 dark:text-chesscom-200 dark:hover:bg-white/10; }
+  .btn-danger {
+    @apply btn btn-3d bg-bad text-white hover:bg-[#ff5a47];
+    box-shadow: 0 3px 0 0 #a8261a;
+  }
   /* Alias for .btn-primary — kept for any unmigrated callsite. */
   .btn-play { @apply btn-primary; }
 
   /* Cards — rounded-lg (8px), 1px solid border, soft shadow. Chess.com-tight. */
+  /* Panels: chess.com's dark panels have no border or shadow, just a
+     darker face on the page. */
   .card {
-    @apply rounded-lg bg-white border border-chesscom-200 shadow-soft dark:bg-chesscom-800 dark:border-chesscom-700;
+    @apply rounded-lg bg-white border border-chesscom-200 shadow-soft dark:bg-chesscom-800 dark:border-transparent dark:shadow-none;
   }
 
   .card-hover {
@@ -265,4 +290,46 @@ cg-board square.last-move.premove-dest {
   .mood-sleeping .mood-glyph {
     animation: none;
   }
+}
+
+/* chess.com's secondary text on its dark panels is a light grey (#bababa /
+   #989795). Components written for the light theme use the mid greys
+   without a dark variant, which on #262522 were almost unreadable. */
+.dark .text-chesscom-500 { color: #a3a09c; }
+.dark .text-chesscom-400 { color: #8f8c88; }
+.dark .text-chesscom-600 { color: #bababa; }
+
+/* The Game Review coach (CoachCharacter.tsx). Every part turns around a point
+   given in the 100×130 viewBox, so `transform-box: view-box`. */
+.coach .coach-body { transform-box: view-box; transform-origin: 50px 130px; animation: coach-breathe 3.4s ease-in-out infinite; }
+.coach .coach-head { transform-box: view-box; transform-origin: 50px 82px; animation: coach-look 6s ease-in-out infinite; }
+.coach .coach-eyes { transform-box: view-box; transform-origin: 50px 48px; animation: coach-blink 4.6s infinite; }
+.coach .coach-arm-r { transform-box: view-box; transform-origin: 67px 93px; transition: transform 0.45s cubic-bezier(.3,1.4,.5,1); }
+.coach .coach-arm-l { transform-box: view-box; transform-origin: 33px 93px; }
+.coach .coach-brow { transition: d 0.3s ease; }
+.coach .coach-pupils { transition: transform 0.3s ease; }
+.coach-point .coach-arm-r { transform: rotate(-125deg); }
+.coach-talking .coach-arm-r { animation: coach-gesture 1.2s ease-in-out infinite; }
+.coach-talking.coach-point .coach-arm-r { animation: coach-point-gesture 1.2s ease-in-out infinite; }
+.coach-talking .coach-arm-l { animation: coach-gesture-l 1.6s ease-in-out infinite; }
+.coach-talking .coach-mouth-talk { transform-box: fill-box; transform-origin: center; animation: coach-talk 0.26s ease-in-out infinite alternate; }
+.coach-happy .coach-root { animation: coach-hop 0.55s ease-out 2; }
+.coach-surprised .coach-root { animation: coach-hop 0.4s ease-out 1; }
+.coach-worried .coach-head { animation: coach-worry 2.6s ease-in-out infinite; }
+.coach-busy .coach-body { animation: coach-bob 0.32s ease-in-out infinite; }
+.coach-busy .coach-pupils { transform: translate(-1.6px, 1.2px); }
+
+@keyframes coach-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.018) translateY(-0.6px); } }
+@keyframes coach-look { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 60% { transform: rotate(2.5deg); } }
+@keyframes coach-worry { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(-2deg) translateY(1px); } }
+@keyframes coach-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }
+@keyframes coach-talk { from { transform: scaleY(0.3); } to { transform: scaleY(1.05); } }
+@keyframes coach-gesture { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-38deg); } }
+@keyframes coach-point-gesture { 0%, 100% { transform: rotate(-125deg); } 50% { transform: rotate(-112deg); } }
+@keyframes coach-gesture-l { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(14deg); } }
+@keyframes coach-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7px); } }
+@keyframes coach-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .coach, .coach * { animation: none !important; transition: none !important; }
 }

@@ -123,7 +123,8 @@ export default function App() {
 
   // Apply site theme (light / dark / auto) — toggles `dark` class on <html>
   useEffect(() => {
-    const theme = user?.profile?.site_theme ?? 'auto';
+    // Signed out (login, sign-up) the app wears chess.com's dark look too.
+    const theme = user?.profile?.site_theme ?? 'dark';
     const mql = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
       const wantDark = theme === 'dark' || (theme === 'auto' && mql.matches);
