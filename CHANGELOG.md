@@ -6,7 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed: games imported in the background show up at once, with their analysis in progress
+## [7.25.1] — 2026-12-06
+
+*Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99).*
+
+### Fixed: games imported in the background show up at once, with their analysis in progress (#127, @66Ton99)
 
 - **Game Review and Home refresh their game lists on their own** — every 30 s, every 2 s while a listed game is
   being analyzed, and on returning to the tab. A game the Chess.com sync imported used to stay hidden until the
@@ -20,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   starting another Stockfish on the same PGN, when that run is at least as deep as the one asked for. A shallower
   background run (they analyze at depth 14) is waited out, and then the asked-for depth runs, so Analyze at depth 16
   never returns a depth-14 result.
+- **An Import that finds nothing new looks again shortly.** A game that has just ended reaches the Chess.com
+  archive up to about a minute later, so an empty Chess.com Import is re-checked in the background after about
+  30 s, 1.5 min and 3 min, and the game shows up without another click.
 
 ## [7.25.0] — 2026-12-05
 
