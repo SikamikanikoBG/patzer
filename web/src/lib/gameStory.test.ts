@@ -42,21 +42,21 @@ describe('firstSentence', () => {
 describe('gameHeadline', () => {
   const base = { white: 'Dad', black: 'Kid', accuracyWhite: 87.4, accuracyBlack: 61.2, moments: [] as StoryMoment[] };
 
-  it('says who won, with the turning point from the player’s side', () => {
+  it('says who won and where it turned — no accuracy numbers', () => {
     expect(gameHeadline({ ...base, result: '1-0', userColor: 'white', moments: [m(30, 'blunder', 40, 'Bxf7')] }, t))
-      .toBe("You won with 87% accuracy; the turning point was your opponent's 15…Bxf7 (Blunder).");
+      .toBe("You won — the turning point was your opponent's 15…Bxf7 (Blunder). Let's look at it together.");
     expect(gameHeadline({ ...base, result: '0-1', userColor: 'white', moments: [m(29, 'mistake', 25, 'Nd5')] }, t))
-      .toBe("You lost with 87% accuracy against your opponent's 61%; the turning point was your 15.Nd5 (Mistake).");
+      .toBe("You lost — the turning point was your 15.Nd5 (Mistake). Let's look at it together.");
   });
 
   it('praises a game without a big mistake', () => {
     expect(gameHeadline({ ...base, result: '1/2-1/2', userColor: 'black' }, t))
-      .toBe('A draw — 61% accuracy for you, 87% for your opponent, with no big mistakes.');
+      .toBe('A draw, with no big mistakes — well played.');
   });
 
   it('speaks neutrally when the game is not the player’s', () => {
     expect(gameHeadline({ ...base, result: '0-1', userColor: null, accuracyBlack: 92, moments: [m(21, 'miss', 30, 'Rc1')] }, t))
-      .toBe("Kid won with 92% accuracy; the turning point was White's 11.Rc1 (Miss).");
+      .toBe("Kid won — the turning point was White's 11.Rc1 (Miss). Let's look at it together.");
   });
 
   it('prefers the AI report’s own first sentence', () => {

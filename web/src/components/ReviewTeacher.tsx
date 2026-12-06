@@ -12,9 +12,9 @@ import CoachCharacter, { type CoachMood } from './CoachCharacter';
 import CoachPanel from './CoachPanel';
 import { CLASS_STYLE, GLYPH_SVG } from '../lib/classification';
 import { moveLabel } from '../lib/gameStory';
-import { moverWinPct } from './MoveExplanation';
 import { speak } from '../lib/tts';
 import { normalizeLanguage } from '../lib/languages';
+import { usePlainExplanation } from '../lib/usePlainExplanation';
 import { useAuth } from '../state/auth';
 import type { AnalyzedMove } from '../types';
 
@@ -62,6 +62,10 @@ export default function ReviewTeacher(p: Props) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
 
+  // Without the AI report the coach still explains the moment in plain words,
+  // from the server's facts (what the move allowed, the better move, the habit).
+  const plain = usePlainExplanation(p.moment?.move, !!p.moment?.mine, !!p.moment && !p.moment.prose);
+
   let header: React.ReactNode = null;
   let body: string;
   let extra: React.ReactNode = null;
@@ -74,7 +78,6 @@ export default function ReviewTeacher(p: Props) {
   } else if (p.moment) {
     const m = p.moment.move;
     const s = CLASS_STYLE[m.classification];
-    const wp = moverWinPct(m);
     const side = m.ply % 2 === 1 ? 'white' : 'black';
     const who = p.moment.mine == null
       ? t(side === 'white' ? 'review.why.whiteMove' : 'review.why.blackMove')
@@ -93,12 +96,9 @@ export default function ReviewTeacher(p: Props) {
         <div className="mt-0.5 pl-8 text-[10px] font-bold uppercase tracking-wide text-[#8b8987]">{who}</div>
       </div>
     );
-    const why = t(`review.why.${m.classification}`, { before: wp.before, after: wp.after, drop: wp.drop, pawns: (m.centipawn_loss / 100).toFixed(1) });
-    const better = m.best_move_san && m.best_move_san !== m.san
-      ? ' ' + ((m.best_pv?.length ?? 0) > 1
-        ? t('review.teacher.betterLine', { best: m.best_move_san, line: m.best_pv.slice(0, 4).join(' ') })
-        : t('review.teacher.better', { best: m.best_move_san }))
-      : '';
+    const why = t(`review.why.${m.classification}`);
+    const better = plain.text ? ' ' + plain.text
+      : m.best_move_san && m.best_move_san !== m.san ? ' ' + t('review.teacher.better', { best: m.best_move_san }) : '';
     body = p.moment.prose ? `${p.moment.title ? p.moment.title + ' — ' : ''}${p.moment.prose}` : why + better;
     // No AI report yet: the coach can still explain this position on request.
     if (!p.moment.prose && p.coachConfigured && p.coachRequest) {

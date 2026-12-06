@@ -486,8 +486,11 @@ describe('POST /explain (regression #37)', () => {
     expect(user.indexOf('"tone": "correct"')).toBeLessThan(user.indexOf('"material_balance"'));
     expect(user).toContain('checkmate at once');
     expect(user).toContain('No praise at all.');
-    // Play sends no evaluation; the coach's engine run fills it in.
-    expect(user).toContain('"win_pct_after": 0');
+    // Play sends no evaluation; the coach's engine run fills it in — in
+    // words only: numbers teach a beginner nothing and the model quotes them.
+    expect(user).toMatch(/"evaluation_state": "[^"]+"/);
+    expect(user).not.toMatch(/win_pct|cp_loss/);
+    expect(system).toContain('Never quote numbers');
   });
 
   it('lets a correct answer through on the first try', async () => {
@@ -508,5 +511,33 @@ describe('POST /hint', () => {
     expect(user).toContain('allowing a quick checkmate');
     expect(user).not.toContain('pawn to g6');
     expect(user).toContain('Do NOT name the best move');
+  });
+});
+
+describe('POST /plain — the coach in plain words, no model', () => {
+  async function plain(body: unknown) {
+    const res = await coach.request('/plain', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, json: await res.json() as { text: string; actions: unknown[] } };
+  }
+
+  it('explains the player\'s blunder: the mate it allows, the better move, the habit — and no numbers', async () => {
+    const r = await plain({ fen: SCHOLAR, played_san: 'Nf6', best_san: 'g6', classification: 'blunder', own_move: true, language: 'en' });
+    expect(r.status).toBe(200);
+    expect(r.json.text).toMatch(/checkmate at once/);
+    expect(r.json.text).toMatch(/Better: the pawn to g6/);
+    expect(r.json.text).toMatch(/Before every move/);
+    expect(r.json.text).not.toMatch(/\d+(\.\d+)?\s*(pawns|%)/);
+    // The verdict is already in the teacher's header.
+    expect(r.json.text).not.toMatch(/^A blunder/);
+  });
+
+  it('gives no rule of thumb for the opponent\'s move', async () => {
+    const r = await plain({ fen: SCHOLAR, played_san: 'Nf6', best_san: 'g6', classification: 'blunder', own_move: false, language: 'en' });
+    expect(r.json.text).not.toMatch(/Before every move/);
+    expect(r.json.actions).toEqual([]);
   });
 });

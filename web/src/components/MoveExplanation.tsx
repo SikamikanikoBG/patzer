@@ -1,6 +1,6 @@
 // "Why this move?" — the card at the top of Game Review's Moves tab. For the
 // current move it says, in words, why the engine classified it the way it
-// did (the win-chance numbers behind the label), what the engine wanted
+// did (in plain words — the win-chance numbers are only the small badge), what the engine wanted
 // instead and how that line goes on, and then the coach explains it in plain
 // language: what the move does, what it allows, and what the better move
 // would have achieved.
@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import { Swords } from 'lucide-react';
 import { CLASS_STYLE, GLYPH_SVG } from '../lib/classification';
 import CoachPanel from './CoachPanel';
+import { usePlainExplanation } from '../lib/usePlainExplanation';
 import type { AnalyzedMove } from '../types';
 
 /** Lichess win-chance curve (same as the server's cpToWinPct), 0..100 for White. */
@@ -48,8 +49,10 @@ export default function MoveExplanation({ move, userColor, coachConfigured, coac
     ? t(side === 'white' ? 'review.why.whiteMove' : 'review.why.blackMove')
     : t(side === userColor ? 'review.why.yourMove' : 'review.why.opponentMove');
   const wp = moverWinPct(move);
-  const pawns = (move.centipawn_loss / 100).toFixed(1);
-  const reason = t(`review.why.${move.classification}`, { before: wp.before, after: wp.after, drop: wp.drop, pawns });
+  const reason = t(`review.why.${move.classification}`);
+  // With no AI coach the plain-words facts are the explanation; with one, the
+  // coach below says the same thing better and this would only repeat it.
+  const plain = usePlainExplanation(move, userColor != null && side === userColor, !coachConfigured);
   const showBest = !!move.best_move_san && move.best_move_san !== move.san;
   const line = move.best_pv?.slice(0, 6).join(' ');
   const num = `${Math.ceil(move.ply / 2)}${side === 'white' ? '.' : '…'}`;
@@ -72,7 +75,7 @@ export default function MoveExplanation({ move, userColor, coachConfigured, coac
         </div>
       </div>
 
-      <p className="mt-2 text-sm text-chesscom-800 dark:text-chesscom-100">{reason}</p>
+      <p className="mt-2 text-sm text-chesscom-800 dark:text-chesscom-100">{reason}{plain.text && <> {plain.text}</>}</p>
 
       {showBest && (
         <div className="mt-2 rounded-md bg-white px-2.5 py-1.5 text-xs dark:bg-chesscom-800">
