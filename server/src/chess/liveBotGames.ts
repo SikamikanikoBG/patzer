@@ -14,11 +14,20 @@ import { db } from '../db.js';
 // those rows are finished games and feed the game list, Insights, ratings and
 // the analysis pipeline.
 
+export interface LiveHint {
+  uci: string;
+  san: string;
+}
+
+/** The latest shown hint for each upcoming move's one-based ply. */
+export type LiveHints = Record<number, LiveHint>;
+
 export interface LiveBotRow {
   difficulty: string;
   user_color: 'white' | 'black';
   time_control: string;
   pgn: string;
+  live_hints_json: string;
   white_time_ms: number | null;
   black_time_ms: number | null;
   last_move_at: string;
@@ -32,6 +41,7 @@ export interface LiveBotSnapshot {
   /** The preset key ('blitz', 'untimed', …), not a "600+0" string. */
   tcKey: string;
   pgn: string;
+  liveHints?: LiveHints;
   whiteTimeMs: number;
   blackTimeMs: number;
   lastMoveAt: number;
@@ -49,16 +59,16 @@ export interface Resumable {
 export function persistLiveBotGame(snap: LiveBotSnapshot): void {
   try {
     db.prepare(`
-      INSERT INTO live_bot_games (user_id, difficulty, user_color, time_control, pgn,
+      INSERT INTO live_bot_games (user_id, difficulty, user_color, time_control, pgn, live_hints_json,
                                   white_time_ms, black_time_ms, last_move_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET
         difficulty = excluded.difficulty, user_color = excluded.user_color,
-        time_control = excluded.time_control, pgn = excluded.pgn,
+        time_control = excluded.time_control, pgn = excluded.pgn, live_hints_json = excluded.live_hints_json,
         white_time_ms = excluded.white_time_ms, black_time_ms = excluded.black_time_ms,
         last_move_at = excluded.last_move_at, updated_at = excluded.updated_at
     `).run(
-      snap.user_id, snap.difficulty, snap.user_color, snap.tcKey, snap.pgn,
+      snap.user_id, snap.difficulty, snap.user_color, snap.tcKey, snap.pgn, JSON.stringify(snap.liveHints ?? {}),
       snap.whiteTimeMs, snap.blackTimeMs,
       new Date(snap.lastMoveAt).toISOString(), new Date().toISOString(),
     );
@@ -78,7 +88,7 @@ export function clearLiveBotGame(userId: number): void {
 }
 
 export function loadLiveBotGame(userId: number): LiveBotRow | null {
-  const row = db.prepare(`SELECT difficulty, user_color, time_control, pgn,
+  const row = db.prepare(`SELECT difficulty, user_color, time_control, pgn, live_hints_json,
                                  white_time_ms, black_time_ms, last_move_at, updated_at
                           FROM live_bot_games WHERE user_id = ?`).get(userId) as LiveBotRow | undefined;
   return row ?? null;

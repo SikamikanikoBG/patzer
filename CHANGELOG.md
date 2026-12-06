@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: live hints on Game Review move cards
+
+- **Game Review** shows the last bot-game **Hint** you saw for a move, whether you followed it, and how it compares with the review's recommendation. Hints are saved with the game from now on; older games show the usual move card.
+
 ## [7.27.0] — 2026-12-06
 
 ### Changed: the coach explains in plain words, not statistics

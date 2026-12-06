@@ -255,6 +255,16 @@
     "clearSearch": "Clear",
     "startingPosition": "starting position",
     "best": "best: {{san}}",
+    "liveHint": {
+      "followed": "You followed the live hint {{hint}}.",
+      "shown": "The live hint was {{hint}}.",
+      "agrees": "Game Review also suggests {{best}}.",
+      "suggests": "Game Review suggests {{best}} here.",
+      "line": "Review line · {{line}}",
+      "evaluation": "From White’s perspective, {{best}} scores {{before}} versus {{after}} after {{played}}.",
+      "bestEvaluation": "Game Review evaluates {{best}} at {{evaluation}} from White’s perspective.",
+      "disadvantage": "Game Review still favors {{side}} ({{evaluation}} from White’s perspective)."
+    },
     "sideShort": {
       "white": "W",
       "black": "B"

@@ -33,6 +33,7 @@ import type { AnalysisResult, AnalyzedMove, KeyMomentSummary, PhaseSplit } from 
 
 interface GameDetail {
   game: { id: number; pgn: string; white: string; black: string; result: string; user_color: 'white' | 'black' | null; eco?: string | null; opening_name?: string | null; bookmarked?: number | null; notes?: string | null; start_fen?: string | null };
+  live_hints?: Record<number, { uci: string; san: string }>;
   analysis: {
     depth: number; accuracy_white: number; accuracy_black: number;
     estimated_elo_white: number | null; estimated_elo_black: number | null;
@@ -355,6 +356,12 @@ export default function GameAnalyzer() {
   if (isLoading || !data) return <AnalyzerSkeleton />;
 
   const move: AnalyzedMove | undefined = analysis?.moves[ply - 1];
+  const liveHint = data.live_hints?.[ply];
+  const hasLiveHints = Object.keys(data.live_hints ?? {}).length > 0;
+  const played = positions[ply];
+  const liveHintCard = liveHint && played?.uci
+    ? <LiveHintExplanation hint={liveHint} playedUci={played.uci} move={move} userColor={data.game.user_color} />
+    : null;
   const userColor = data.game.user_color ?? 'white';
   // "Play from here" (in the move card): the position on the board, at any
   // move — you keep your colour and Patzer takes the other side. To redo a
@@ -778,6 +785,12 @@ export default function GameAnalyzer() {
                   </div>
                 </div>
                 <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 pb-4">
+                  {liveHintCard && (
+                    <div className="card px-3 py-2 text-sm">
+                      <p className="font-medium text-chesscom-900 dark:text-chesscom-100">{ply % 2 === 1 ? t('review.sideShort.white') : t('review.sideShort.black')}: {played?.san}</p>
+                      {liveHintCard}
+                    </div>
+                  )}
                   {details ?? (
                     <GameMetaToolbar
                       gameId={gameId}
@@ -817,7 +830,7 @@ export default function GameAnalyzer() {
             is what's capped by viewport height (aspect-square keeps it square
             while the height limit shrinks both dimensions). The eval graph
             moved into the right rail to leave more vertical room here. */}
-        <div className="mx-auto w-full lg:mx-0 lg:flex-1 lg:max-w-[760px]">
+        <div className={`mx-auto w-full lg:mx-0 lg:flex-1 lg:max-w-[760px] ${hasLiveHints ? 'lg:min-h-0 lg:overflow-y-auto' : ''}`}>
           <PlayerHeader
             name={orientation === 'white' ? data.game.black : data.game.white}
             accuracy={orientation === 'white' ? analysis?.accuracy_black : analysis?.accuracy_white}
@@ -833,7 +846,7 @@ export default function GameAnalyzer() {
           <div className="relative my-2 flex items-stretch justify-center gap-2">
             <EvalBar cp={currentEvalCp} orientation={orientation} />
             <div
-              className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} lg:max-w-[calc(100vh-24rem)]`}
+              className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} ${hasLiveHints ? 'lg:max-w-[max(16rem,calc(100vh-30rem))]' : 'lg:max-w-[calc(100vh-24rem)]'}`}
             >
               <ChessBoard
                 fen={pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
@@ -855,20 +868,25 @@ export default function GameAnalyzer() {
             highlighted
           />
 
-          <div className="mt-2 flex items-center justify-between rounded-lg bg-white px-3 py-2 text-sm shadow-soft dark:bg-chesscom-800">
-            <div className="min-w-0 truncate text-chesscom-500">
-              {move ? (
-                <>
-                  <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{ply % 2 === 1 ? t('review.sideShort.white') : t('review.sideShort.black')}: {move.san}</span>
-                  {move.best_move_san && move.best_move_san !== move.san && (
-                    <span className="ml-2 text-xs text-chesscom-400">{t('review.best', { san: move.best_move_san })}</span>
-                  )}
-                </>
-              ) : <span className="italic">{t('review.startingPosition')}</span>}
+          <div className="mt-2 rounded-lg bg-white px-3 py-2 text-sm shadow-soft dark:bg-chesscom-800">
+            <div className="flex items-center justify-between">
+              <div className="min-w-0 truncate text-chesscom-500">
+                {move || liveHintCard ? (
+                  <>
+                    <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{ply % 2 === 1 ? t('review.sideShort.white') : t('review.sideShort.black')}: {move?.san ?? played?.san}</span>
+                    {!liveHintCard && move?.best_move_san && move.best_move_san !== move.san && (
+                      <span className="ml-2 text-xs text-chesscom-400">{t('review.best', { san: move.best_move_san })}</span>
+                    )}
+                  </>
+                ) : <span className="italic">{t('review.startingPosition')}</span>}
+              </div>
+              {(!liveHintCard || move?.eval_after_cp != null) && (
+                <div className="font-mono text-base font-semibold tabular-nums">
+                  {fmtCp(currentEvalCp)}
+                </div>
+              )}
             </div>
-            <div className="font-mono text-base font-semibold tabular-nums">
-              {fmtCp(currentEvalCp)}
-            </div>
+            {liveHintCard}
           </div>
           <div className="mt-3 flex items-center justify-center gap-1.5 sm:gap-2">
             <button onClick={() => nav(0)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.first')}><ChevronsLeft className="h-5 w-5" /></button>
@@ -907,6 +925,40 @@ export default function GameAnalyzer() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function LiveHintExplanation({ hint, playedUci, move, userColor }: {
+  hint: { uci: string; san: string };
+  playedUci: string;
+  move: AnalyzedMove | undefined;
+  userColor: 'white' | 'black' | null;
+}) {
+  const { t } = useTranslation();
+  const best = move?.best_move_san;
+  const bestUci = move?.best_move_uci;
+  const agrees = bestUci ? bestUci === hint.uci : best === hint.san;
+  const followed = playedUci === hint.uci;
+  const line = best && move?.best_pv?.[0] === best ? move.best_pv.join(' ') : null;
+  // The engine's score comes from its best line, which can differ from its final recommendation.
+  const before = !move?.best_pv?.length || line ? move?.eval_before_cp : undefined;
+  const after = move?.eval_after_cp;
+  const disadvantaged = before != null && ((userColor === 'white' && before < 0) || (userColor === 'black' && before > 0));
+
+  return (
+    <div className="mt-2 space-y-0.5 border-t border-chesscom-200 pt-2 text-xs text-chesscom-700 dark:border-chesscom-700 dark:text-chesscom-200">
+      <p className="font-medium">{t(followed ? 'review.liveHint.followed' : 'review.liveHint.shown', { hint: hint.san })}</p>
+      {best && <p>{t(agrees ? 'review.liveHint.agrees' : 'review.liveHint.suggests', { best })}</p>}
+      {best && !agrees && line && <p>{t('review.liveHint.line', { line })}</p>}
+      {best && !agrees && before != null && (
+        <p>{followed && after != null
+          ? t('review.liveHint.evaluation', { best, played: hint.san, before: fmtCp(before), after: fmtCp(after) })
+          : t('review.liveHint.bestEvaluation', { best, evaluation: fmtCp(before) })}</p>
+      )}
+      {best && agrees && disadvantaged && (
+        <p>{t('review.liveHint.disadvantage', { side: t(userColor === 'white' ? 'review.black' : 'review.white'), evaluation: fmtCp(before) })}</p>
+      )}
     </div>
   );
 }
