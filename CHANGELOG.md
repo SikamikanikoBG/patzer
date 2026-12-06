@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: games imported in the background show up at once, with their analysis in progress
+
+- **Game Review and Home refresh their game lists on their own** — every 30 s, every 2 s while a listed game is
+  being analyzed, and on returning to the tab. A game the Chess.com sync imported used to stay hidden until the
+  next reload, by which time its analysis had usually finished, so it looked as if games only appeared once
+  analyzed. A game being analyzed now carries an **Analyzing… (N%)** badge.
+- **An analysis Patzer started by itself is shown as running.** Analyses from the Chess.com sync and from the end
+  of a game now report progress like the Analyze button's own (`GET /api/analyze/status`, plus
+  `analysis_progress` on the game and `analyzing` / `analysis_percent` in the game list). Opening such a game shows
+  the progress bar with **Analyze** locked, and loads the result when the run ends.
+- **No second run of the same game.** Analyze on a game that is already being analyzed joins that run instead of
+  starting another Stockfish on the same PGN, when that run is at least as deep as the one asked for. A shallower
+  background run (they analyze at depth 14) is waited out, and then the asked-for depth runs, so Analyze at depth 16
+  never returns a depth-14 result.
+
 ## [7.25.0] — 2026-12-05
 
 ### Added: a teacher on Game Review, with key-moment walkthrough

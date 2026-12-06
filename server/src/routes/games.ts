@@ -4,10 +4,12 @@ import { db } from '../db.js';
 import { requireAuth } from '../auth/middleware.js';
 import { getPlayer } from '../chess/chesscom.js';
 import { importChessComGames } from '../chess/chesscomImport.js';
+import { scheduleChessComRecheck } from '../chess/chesscomRecheck.js';
 import { fetchRecentGames as fetchLichessGames, toImportRow } from '../chess/lichess.js';
 import { SCORING_VERSION } from '../chess/classifier.js';
 import { Chess } from 'chess.js';
 import { clearLiveBotGame, loadLiveBotGame, resumableSummary } from '../chess/liveBotGames.js';
+import { analysisJobFor, progressOf } from '../analysisJobs.js';
 
 const router = new Hono();
 router.use('*', requireAuth);
@@ -41,8 +43,15 @@ router.get('/', (c) => {
     WHERE ${filters.join(' AND ')}
     ORDER BY g.end_time DESC NULLS LAST, g.id DESC
     LIMIT ?
-  `).all(SCORING_VERSION, SCORING_VERSION, SCORING_VERSION, SCORING_VERSION, SCORING_VERSION, ...params, limit);
-  return c.json({ games: rows });
+  `).all(SCORING_VERSION, SCORING_VERSION, SCORING_VERSION, SCORING_VERSION, SCORING_VERSION, ...params, limit) as { id: number }[];
+  // A game whose analysis is running (the Chess.com sync, the end-of-game
+  // analysis, an Analyze click) is listed as such, so the list can say so and
+  // keep refreshing until the result is in. Every row here is the user's own.
+  const games = rows.map((row) => {
+    const job = analysisJobFor(row.id);
+    return { ...row, analyzing: job ? 1 : 0, analysis_percent: job ? job.percent : null };
+  });
+  return c.json({ games });
 });
 
 // Games you can walk back into: the bot game you left mid-move, and any PvP
@@ -137,10 +146,14 @@ router.get('/:id', (c) => {
   // If the analysis was made at an older scoring_version, hide it — UI will
   // show the Analyze CTA (and we set a flag so the frontend can auto-fire it).
   const stale = !!(analysis && analysis.scoring_version < SCORING_VERSION);
+  // A run already going for this game, however it was started: the page shows
+  // its progress and keeps Analyze locked instead of offering a second run.
+  const job = analysisJobFor(id);
   return c.json({
     game,
     analysis: stale ? null : analysis,
     analysis_stale: stale,
+    analysis_progress: job ? progressOf(job) : null,
   });
 });
 
@@ -168,7 +181,11 @@ router.post('/import/chesscom', async (c) => {
   const player = await getPlayer(username);
   if (!player) return c.json({ error: 'player_not_found' }, 404);
 
-  return c.json(await importChessComGames(user.id, username, parsed.data.limit));
+  const result = await importChessComGames(user.id, username, parsed.data.limit);
+  // Nothing new yet: a game that has just ended may not be in the archive for
+  // another minute, so look again shortly in the background.
+  if (result.imported === 0) scheduleChessComRecheck(user.id, username, parsed.data.limit);
+  return c.json(result);
 });
 
 const lichessImportSchema = z.object({

@@ -8,6 +8,7 @@ import { db } from './db.js';
 import { importChessComGames } from './chess/chesscomImport.js';
 import { analyzePgn, saveAnalysis } from './routes/analyze.js';
 import { kickAutoReview } from './autoReview.js';
+import { runAnalysisJob } from './analysisJobs.js';
 
 // Poll interval in minutes; 0 disables the timer (a one-off sync still runs on
 // boot so a restart always catches up).
@@ -66,18 +67,23 @@ async function importAll(): Promise<void> {
 
 async function analyzePending(): Promise<void> {
   const rows = db.prepare(`
-    SELECT g.id, g.pgn
+    SELECT g.id, g.pgn, g.user_id
     FROM games g
     LEFT JOIN analyses a ON a.game_id = g.id
     WHERE g.source = 'chesscom' AND a.game_id IS NULL
     ORDER BY g.id DESC
     LIMIT ?
-  `).all(MAX_ANALYZE_PER_RUN) as { id: number; pgn: string }[];
+  `).all(MAX_ANALYZE_PER_RUN) as { id: number; pgn: string; user_id: number }[];
 
   for (const row of rows) {
     try {
-      const analysis = await analyzePgn(row.pgn, 14);
-      saveAnalysis(row.id, analysis);
+      // Registered as the game's analysis run, so the UI shows it as running
+      // (with progress) and Analyze joins it instead of starting another.
+      await runAnalysisJob(row.id, row.user_id, 14, async (onProgress) => {
+        const analysis = await analyzePgn(row.pgn, 14, onProgress);
+        saveAnalysis(row.id, analysis);
+        return analysis;
+      });
       console.log(`[chesscom-sync] analyzed game ${row.id}`);
     } catch (err) {
       console.warn(`[chesscom-sync] analyze game ${row.id}:`, err instanceof Error ? err.message : err);
