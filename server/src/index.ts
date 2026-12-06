@@ -32,9 +32,12 @@ import learnRoutes from './routes/learn.js';
 import { attachPlayWebSocket } from './ws/play.js';
 import { attachLobbyWebSocket } from './ws/lobby.js';
 import { prepareSsoOnlyFirstRun, warnIfNoPublicBaseUrl } from './auth/oidc.js';
+import { hostGuard } from './auth/hostGuard.js';
 
 const app = new Hono();
 app.use('*', logger());
+// AUTH_MODE=none only: refuse any Host the operator didn't list (DNS rebinding).
+app.use('*', hostGuard);
 
 // Defense-in-depth headers. The 3.0.0 release fixed the link-scheme XSS in the
 // coach renderer; if a future regression brings dangerouslySetInnerHTML back

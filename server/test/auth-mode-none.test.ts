@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Hono } from 'hono';
-import { createServer, type Server } from 'node:http';
+import { getRequestListener } from '@hono/node-server';
+import { createServer, request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import WebSocket from 'ws';
 
@@ -15,6 +16,16 @@ process.env.DB_PATH = join(dir, 'none.db');
 process.env.AUTH_MODE = 'none';
 delete process.env.OIDC_ISSUER;
 delete process.env.OIDC_CLIENT_ID;
+
+// One real HTTP server for the whole file, listening before the config is
+// loaded so its own address can be on the host list, as an operator's
+// ALLOWED_HOSTS=192.168.1.10:8800 would be.
+const server = createServer();
+await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+const port = (server.address() as AddressInfo).port;
+const self = `127.0.0.1:${port}`;
+process.env.ALLOWED_HOSTS = `${self}, Chess.LAN`;
+process.env.PUBLIC_BASE_URL = 'https://chess.example.com/';
 
 type Router = { request: (path: string, init?: RequestInit) => Response | Promise<Response> };
 let db: typeof import('../src/db.js')['db'];
@@ -34,10 +45,11 @@ beforeAll(async () => {
   app.get('/admin', requireAdmin, (c) => c.json({ id: c.get('user').id }));
 });
 
-afterAll(() => {
+afterAll(async () => {
+  await new Promise<void>((r) => server.close(() => r()));
   try { db.close(); } catch { /* ignore */ }
   rmSync(dir, { recursive: true, force: true });
-  delete process.env.AUTH_MODE;
+  for (const k of ['AUTH_MODE', 'ALLOWED_HOSTS', 'PUBLIC_BASE_URL']) delete process.env[k];
 });
 
 describe('AUTH_MODE=none', () => {
@@ -83,37 +95,56 @@ describe('AUTH_MODE=none', () => {
 });
 
 // With no cookie needed, a WebSocket handshake from any website would be the
-// admin (cross-site WebSocket hijacking). Only this server's own Origin passes.
-describe('AUTH_MODE=none WebSocket handshakes', () => {
-  let server: Server;
-  let port: number;
-
+// admin (cross-site WebSocket hijacking), and a website that rebinds its own
+// name to this server's address would be the admin over plain HTTP too (DNS
+// rebinding). Only the hosts the operator listed get an answer.
+describe('AUTH_MODE=none host and origin checks', () => {
   beforeAll(async () => {
     const { attachLobbyWebSocket } = await import('../src/ws/lobby.js');
     const { attachPlayWebSocket } = await import('../src/ws/play.js');
-    server = createServer();
+    const { hostGuard } = await import('../src/auth/hostGuard.js');
+    const api = new Hono();
+    api.use('*', hostGuard);
+    api.use('/api/*', async (c, next) => {
+      if (c.req.method === 'GET' || c.req.header('X-Requested-With') === 'patzer') return next();
+      return c.json({ error: 'csrf_required' }, 403);
+    });
+    api.get('/api/health', (c) => c.json({ ok: true }));
+    api.route('/api/auth', auth as unknown as Hono);
+    server.on('request', getRequestListener(api.fetch));
     attachLobbyWebSocket(server);
     attachPlayWebSocket(server);
-    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-    port = (server.address() as AddressInfo).port;
   });
 
-  afterAll(async () => {
-    await new Promise<void>((r) => server.close(() => r()));
-  });
-
-  // 'open', or the HTTP status the handshake was refused with.
-  function handshake(path: string, origin?: string): Promise<'open' | number> {
+  // 'open', or the HTTP status the handshake was refused with. `host` stands
+  // in for the name the browser used: a rebound evil.example still connects
+  // to this server's address, but says `Host: evil.example`.
+  function handshake(path: string, origin?: string, host?: string): Promise<'open' | number> {
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`, origin ? { origin } : {});
+      const ws = new WebSocket(`ws://${self}${path}`, {
+        ...(origin ? { origin } : {}),
+        ...(host ? { headers: { Host: host } } : {}),
+      });
       ws.on('open', () => { ws.terminate(); resolve('open'); });
       ws.on('unexpected-response', (_req, res) => { resolve(res.statusCode ?? 0); ws.terminate(); });
       ws.on('error', (err) => reject(err));
     });
   }
 
+  function get(path: string, host: string, init: { method?: string; headers?: Record<string, string> } = {}): Promise<{ status: number; body: string }> {
+    return new Promise((resolve, reject) => {
+      const req = httpRequest({ host: '127.0.0.1', port, path, method: init.method ?? 'GET', headers: { Host: host, ...init.headers } }, (res) => {
+        let body = '';
+        res.on('data', (d) => { body += d; });
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, body }));
+      });
+      req.on('error', reject);
+      req.end();
+    });
+  }
+
   it.each(['/ws/lobby', '/ws/play'])('accepts %s from the page this server serves', async (path) => {
-    expect(await handshake(path, `http://127.0.0.1:${port}`)).toBe('open');
+    expect(await handshake(path, `http://${self}`)).toBe('open');
   });
 
   it.each(['/ws/lobby', '/ws/play'])('refuses %s from another website', async (path) => {
@@ -125,9 +156,41 @@ describe('AUTH_MODE=none WebSocket handshakes', () => {
     expect(await handshake('/ws/lobby')).toBe(403);
   });
 
-  it('accepts the public base URL, where a reverse proxy makes Host differ', async () => {
-    expect(await handshake('/ws/lobby', 'https://chess.example.com')).toBe(403);
-    db.prepare(`INSERT INTO settings (key, value) VALUES ('public_base_url', 'https://chess.example.com')`).run();
-    expect(await handshake('/ws/lobby', 'https://chess.example.com')).toBe('open');
+  it.each(['/ws/lobby', '/ws/play'])('refuses %s from a rebound name, whose Origin matches its Host', async (path) => {
+    expect(await handshake(path, 'http://evil.example', 'evil.example')).toBe(403);
+    expect(await handshake(path, `http://evil.example:${port}`, `evil.example:${port}`)).toBe(403);
+  });
+
+  it('accepts every listed host: ALLOWED_HOSTS (any case) and the public base URL', async () => {
+    expect(await handshake('/ws/lobby', 'http://chess.lan', 'chess.lan')).toBe('open');
+    expect(await handshake('/ws/lobby', 'https://chess.example.com', 'chess.example.com')).toBe('open');
+    // Behind a TLS proxy the page is https:// while the handshake reaches us over http.
+    expect(await handshake('/ws/lobby', 'https://chess.lan', 'chess.lan')).toBe('open');
+  });
+
+  it('ignores the Admin → System public base URL: the list is fixed at boot', async () => {
+    db.prepare(`INSERT INTO settings (key, value) VALUES ('public_base_url', 'https://later.example')`).run();
+    expect(await handshake('/ws/lobby', 'https://later.example', 'later.example')).toBe(403);
+    expect((await get('/api/auth/me', 'later.example')).status).toBe(403);
+  });
+
+  it('answers HTTP on a listed host, and is the admin there', async () => {
+    for (const host of [self, 'chess.lan', 'chess.example.com']) {
+      const res = await get('/api/auth/me', host);
+      expect(res.status).toBe(200);
+      expect(JSON.parse(res.body)).toMatchObject({ user: { username: 'owner' } });
+    }
+  });
+
+  it('refuses HTTP from a rebound name, even with the CSRF header a same-origin page can set', async () => {
+    const me = await get('/api/auth/me', 'evil.example');
+    expect(me.status).toBe(403);
+    expect(me.body).not.toContain('owner');
+    const post = await get('/api/auth/logout', 'evil.example', { method: 'POST', headers: { 'X-Requested-With': 'patzer' } });
+    expect(post.status).toBe(403);
+  });
+
+  it('still answers the container healthcheck on localhost', async () => {
+    expect((await get('/api/health', 'localhost:8800')).status).toBe(200);
   });
 });

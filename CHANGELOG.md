@@ -14,8 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   server logs one at boot.
 - **No cross-site WebSocket hijacking.** In this mode the lobby and play WebSockets refuse a handshake whose
   `Origin` is not this server (its Host or the public base URL), since no cookie protects them any more.
-- **Fails safe.** Only the exact value `none` (any case) opens it; any other value keeps sign-in on and logs
-  why. It is ignored when single sign-on is configured.
+- **It needs the address you open Patzer at**, in `PUBLIC_BASE_URL` or the new `ALLOWED_HOSTS`, and refuses
+  every request for any other host name. A web page you visit can therefore not act as you by pointing its own
+  domain at your server (DNS rebinding), and WebSockets opened by another website are refused too.
+- **Fails safe.** Only the exact value `none` (any case) opens it; any other value, or no host list, keeps
+  sign-in on and logs why. It is ignored when single sign-on is configured.
+- The README lists what this mode does not protect against.
 
 ## [7.27.0] — 2026-12-06
 

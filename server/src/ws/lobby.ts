@@ -1,7 +1,7 @@
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Server } from 'node:http';
 import { lookupUser, SESSION_COOKIE_NAME } from '../auth/sessions.js';
-import { wsOriginAllowed } from '../auth/wsOrigin.js';
+import { wsHandshakeAllowed } from '../auth/hostGuard.js';
 import type { AuthedUser } from '../types.js';
 
 // In-memory presence: user_id → set of connected lobby WebSockets.
@@ -52,7 +52,7 @@ export function attachLobbyWebSocket(server: Server) {
 
   server.on('upgrade', (req, socket, head) => {
     if (!req.url?.startsWith('/ws/lobby')) return;
-    if (!wsOriginAllowed(req)) {
+    if (!wsHandshakeAllowed(req)) {
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
       socket.destroy();
       return;
