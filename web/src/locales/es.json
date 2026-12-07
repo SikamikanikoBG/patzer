@@ -201,6 +201,16 @@
     "moves": "Jugadas",
     "openCoach": "Preguntar al entrenador",
     "summary": "Resumen",
+    "liveHint": {
+      "followed": "Seguiste la pista de la partida y jugaste {{hint}}.",
+      "shown": "La pista durante la partida fue {{hint}}.",
+      "agrees": "El análisis de partida también sugiere {{best}}.",
+      "suggests": "El análisis de partida sugiere {{best}} en esta posición.",
+      "line": "Variante del análisis · {{line}}",
+      "evaluation": "Desde el punto de vista de las blancas, la evaluación es {{before}} con {{best}} y {{after}} después de {{played}}.",
+      "bestEvaluation": "El análisis de partida evalúa {{best}} en {{evaluation}} desde el punto de vista de las blancas.",
+      "disadvantage": "El análisis de partida sigue dando ventaja a {{side}} ({{evaluation}} desde el punto de vista de las blancas)."
+    },
     "white": "Blancas",
     "black": "Negras",
     "result": "Resultado",

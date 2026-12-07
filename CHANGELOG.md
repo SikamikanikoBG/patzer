@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added: `AUTH_MODE=none` for a single-person install
+### Added: `AUTH_MODE=none` for a single-person install (#116, @defunes43)
 
 - **Sign-in can be turned off** with `AUTH_MODE=none`, for one person running Patzer on a home network or
   behind a VPN. The setup wizard still creates the admin; after that every request and WebSocket is that
@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Fails safe.** Only the exact value `none` (any case) opens it; any other value, or no host list, keeps
   sign-in on and logs why. It is ignored when single sign-on is configured.
 - The README lists what this mode does not protect against.
+
+### Added: live hints on Game Review move cards (#136, @JacobStephens2)
+
+- **Game Review** shows the last bot-game **Hint** you saw for a move, whether you followed it, and how it compares with the review's recommendation. Hints are saved with the game from now on; older games show the usual move card.
 
 ## [7.27.0] — 2026-12-06
 

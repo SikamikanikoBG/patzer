@@ -255,6 +255,16 @@
     "clearSearch": "Очистити",
     "startingPosition": "початкова позиція",
     "best": "найкращий: {{san}}",
+    "liveHint": {
+      "followed": "Ви скористалися підказкою й зіграли {{hint}}.",
+      "shown": "Під час партії підказка пропонувала {{hint}}.",
+      "agrees": "Аналіз партії теж пропонує {{best}}.",
+      "suggests": "У цій позиції аналіз партії пропонує {{best}}.",
+      "line": "Варіант з аналізу · {{line}}",
+      "evaluation": "З погляду білих оцінка за {{best}} становить {{before}}, а після {{played}} — {{after}}.",
+      "bestEvaluation": "Аналіз партії оцінює {{best}} у {{evaluation}} з погляду білих.",
+      "disadvantage": "За аналізом {{side}} досі мають перевагу ({{evaluation}} з погляду білих)."
+    },
     "sideShort": {
       "white": "Б",
       "black": "Ч"

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Chess } from 'chess.js';
 
 const { get, post } = vi.hoisted(() => ({
   get: vi.fn(),
@@ -481,4 +482,112 @@ describe('GameAnalyzer → analysis already running on the server', () => {
     });
     expect(get.mock.calls.filter(([p]) => String(p).startsWith('/api/analyze/status')).length).toBe(callsAtEnd);
   });
+});
+describe('GameAnalyzer live hints on the move card', () => {
+  async function showRookMove({ played, best, hint, hasAnalysis = true }: {
+    played: 'Rb5' | 'Rb2'; best?: 'Rb5' | 'Rb2'; hint?: 'Rb5' | 'Rb2'; hasAnalysis?: boolean;
+  }) {
+    const chess = new Chess('8/7k/8/8/8/8/8/1R5K w - - 0 1');
+    const move = chess.move(played);
+    chess.move('Kg6');
+    const rookUci = (san: string) => `b1b${san.at(-1)}`;
+    const moves = [{
+      ply: 1, san: played, uci: rookUci(played), fen_before: move.before, fen_after: move.after,
+      best_move_san: best, best_move_uci: best && rookUci(best), best_pv: best ? [best, 'Kg6'] : [],
+      eval_before_cp: -120, eval_after_cp: -240, centipawn_loss: 120, classification: 'mistake',
+    }];
+    const analysis = { depth: 16, accuracy_white: 90, accuracy_black: 85 };
+    let analyzed = hasAnalysis;
+    get.mockImplementation(async (path: string) => {
+      if (path === '/api/games/1') return {
+        game: { id: 1, pgn: chess.pgn(), white: 'Player', black: 'Stockfish', user_color: 'white' },
+        live_hints: hint ? { 1: { san: hint, uci: rookUci(hint) } } : undefined,
+        analysis: analyzed ? { ...analysis, moves_json: JSON.stringify(moves) } : null,
+      };
+      return {};
+    });
+    post.mockImplementation(async (path: string) => {
+      if (path !== '/api/analyze') return {};
+      analyzed = true;
+      return { analysis: { ...analysis, moves, key_moments: [] }, cached: false };
+    });
+    renderAnalyzer();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  }
+
+  it('names the latest hint without saying the earlier move followed it', async () => {
+    await showRookMove({ played: 'Rb5', hint: 'Rb2', best: 'Rb2' });
+    expect(screen.getByText('The live hint was Rb2.')).toBeDefined();
+    expect(screen.getByText('Game Review also suggests Rb2.')).toBeDefined();
+    expect(screen.queryByText(/You followed the live hint/)).toBeNull();
+  });
+
+  it('explains the review alternative with its line and the followed move’s evaluation', async () => {
+    await showRookMove({ played: 'Rb2', hint: 'Rb2', best: 'Rb5' });
+    expect(screen.getByText('You followed the live hint Rb2.')).toBeDefined();
+    expect(screen.getByText('Game Review suggests Rb5 here.')).toBeDefined();
+    expect(screen.getByText('Review line · Rb5 Kg6')).toBeDefined();
+    expect(screen.getByText('From White’s perspective, Rb5 scores −1.20 versus −2.40 after Rb2.')).toBeDefined();
+    expect(screen.queryByText(/deeper/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.queryByText(/live hint/i)).toBeNull();
+  });
+
+  it('confirms agreement and explains the disadvantage still present', async () => {
+    await showRookMove({ played: 'Rb2', hint: 'Rb2', best: 'Rb2' });
+    expect(screen.getByText('You followed the live hint Rb2.')).toBeDefined();
+    expect(screen.getByText('Game Review also suggests Rb2.')).toBeDefined();
+    expect(screen.getByText('Game Review still favors Black (−1.20 from White’s perspective).')).toBeDefined();
+  });
+
+  it('does not attribute the played move’s evaluation to the unplayed hint', async () => {
+    await showRookMove({ played: 'Rb5', hint: 'Rb2', best: 'Rb5' });
+    expect(screen.getByText('The live hint was Rb2.')).toBeDefined();
+    expect(screen.getByText('Game Review suggests Rb5 here.')).toBeDefined();
+    expect(screen.getByText('Game Review evaluates Rb5 at −1.20 from White’s perspective.')).toBeDefined();
+    expect(screen.queryByText(/versus/)).toBeNull();
+  });
+
+  it('shows a saved hint before analysis is available', async () => {
+    await showRookMove({ played: 'Rb2', hint: 'Rb2', hasAnalysis: false });
+    expect(screen.getByText('You followed the live hint Rb2.')).toBeDefined();
+    expect(screen.queryByText(/Game Review suggests/)).toBeNull();
+  });
+
+  it('keeps the usual review after analyzing an old game with no saved hint', async () => {
+    await showRookMove({ played: 'Rb5', best: 'Rb2', hasAnalysis: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Run engine analysis' }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByText('best: Rb2')).toBeDefined();
+    expect(screen.queryByText(/live hint/i)).toBeNull();
+  });
+});
+
+it('does not assign the scored line to a different review recommendation', async () => {
+  const chess = new Chess('8/7k/8/8/8/8/8/1R5K w - - 0 1');
+  const played = chess.move('Rb2');
+  chess.move('Kg6');
+  get.mockImplementation(async (path: string) => {
+    if (path !== '/api/games/1') return {};
+    return {
+      game: { id: 1, pgn: chess.pgn(), white: 'Player', black: 'Stockfish', user_color: 'white' },
+      live_hints: { 1: { san: 'Rb2', uci: 'b1b2' } },
+      analysis: {
+        depth: 16, accuracy_white: 90, accuracy_black: 85,
+        moves_json: JSON.stringify([{
+          ply: 1, san: 'Rb2', uci: 'b1b2', fen_before: played.before, fen_after: played.after,
+          best_move_san: 'Rb5', best_move_uci: 'b1b5', best_pv: ['Rb2', 'Kg6'],
+          eval_before_cp: -120, eval_after_cp: -240, centipawn_loss: 120, classification: 'mistake',
+        }]),
+      },
+    };
+  });
+
+  renderAnalyzer();
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+  expect(screen.getByText('Game Review suggests Rb5 here.')).toBeDefined();
+  expect(screen.queryByText(/Rb5 scores|Game Review evaluates Rb5 at/)).toBeNull();
 });

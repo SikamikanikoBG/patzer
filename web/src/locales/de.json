@@ -255,6 +255,16 @@
     "clearSearch": "Leeren",
     "startingPosition": "Grundstellung",
     "best": "besser: {{san}}",
+    "liveHint": {
+      "followed": "Du bist dem Hinweis aus der Partie gefolgt und hast {{hint}} gespielt.",
+      "shown": "Der Hinweis in der Partie lautete {{hint}}.",
+      "agrees": "Die Partieanalyse empfiehlt ebenfalls {{best}}.",
+      "suggests": "Die Partieanalyse empfiehlt hier {{best}}.",
+      "line": "Analysevariante · {{line}}",
+      "evaluation": "Aus Sicht von Weiß liegt die Bewertung bei {{before}} mit {{best}} und bei {{after}} nach {{played}}.",
+      "bestEvaluation": "Die Partieanalyse bewertet {{best}} mit {{evaluation}} aus Sicht von Weiß.",
+      "disadvantage": "Laut Partieanalyse bleibt {{side}} im Vorteil ({{evaluation}} aus Sicht von Weiß)."
+    },
     "sideShort": {
       "white": "W",
       "black": "S"

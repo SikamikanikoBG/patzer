@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import { createPvpGamePair } from '../chess/pvpGames.js';
 import { resolveTimeControl } from '../chess/timeClass.js';
 import { applyTakeback } from '../chess/takeback.js';
-import { persistLiveBotGame, clearLiveBotGame, loadLiveBotGame } from '../chess/liveBotGames.js';
+import { persistLiveBotGame, clearLiveBotGame, loadLiveBotGame, type LiveHint, type LiveHints } from '../chess/liveBotGames.js';
 import { lookupUser, SESSION_COOKIE_NAME } from '../auth/sessions.js';
 import { wsHandshakeAllowed } from '../auth/hostGuard.js';
 import { StockfishEngine } from '../chess/stockfish.js';
@@ -70,6 +70,7 @@ const TIME_CONTROLS: Record<string, { initial: number; increment: number } | nul
 // ---- BOT SESSION ----
 
 const readHintLimit = db.prepare('SELECT hint_mode, hint_depth, hint_duration_ms FROM profiles WHERE user_id = ?');
+let nextHintId = 0;
 
 interface BotSession {
   kind: 'bot';
@@ -79,6 +80,10 @@ interface BotSession {
   analysisEngine: StockfishEngine | null; // lazy, used for hints + classification + blunder preview at full strength
   analysisQueue: Promise<void>;       // serializes evaluations on the analysis engine
   hintSearch: { requestId: number | undefined; engine: StockfishEngine } | null;
+  /** Hints the player saw, by the one-based ply of the move they were for. */
+  liveHints: LiveHints;
+  /** The latest hint sent, recorded in liveHints once the page confirms it was shown. */
+  hintOffer: { id: number; ply: number; hint: LiveHint } | null;
   difficulty: Difficulty;
   userColor: 'white' | 'black';
   /** The preset key ('blitz', 'untimed', ...) — persisted so a resumed game
@@ -300,6 +305,7 @@ function snapshot(session: BotSession): void {
     user_color: session.userColor,
     tcKey: session.tcKey,
     pgn: session.chess.pgn(),
+    liveHints: session.liveHints,
     whiteTimeMs: session.whiteTimeMs,
     blackTimeMs: session.blackTimeMs,
     lastMoveAt: session.lastMoveAt,
@@ -354,12 +360,26 @@ async function requestBotHint(ws: WebSocket, session: BotSession | null, request
     if (result.pv[0] === result.bestMoveUci && result.pv[1]) {
       try { replySan = line.move(result.pv[1]).san; } catch { /* the suggestion can still be shown */ }
     }
-    respond({ best_uci: result.bestMoveUci, best_san: bestSan, reply_san: replySan, eval_cp: result.cp });
+    const hintId = ++nextHintId;
+    session.hintOffer = { id: hintId, ply: session.chess.history().length + 1, hint: { uci: result.bestMoveUci, san: bestSan } };
+    respond({ best_uci: result.bestMoveUci, best_san: bestSan, reply_san: replySan, eval_cp: result.cp, hint_id: hintId });
   } catch {
     if (isCurrent()) respond({ best_uci: null, error: 'unavailable' });
   } finally {
     if (session.hintSearch?.engine === engine) session.hintSearch = null;
   }
+}
+
+// The page reports a hint once it is on screen, so a reply discarded after a
+// move or a browse never counts as seen. The latest one per move is kept.
+function recordShownHint(session: BotSession, hintId: unknown): void {
+  const offer = session.hintOffer;
+  if (!offer || offer.id !== hintId || session.saved || session.chess.isGameOver()) return;
+  const ply = session.chess.history().length + 1;
+  if (offer.ply !== ply || session.chess.turn() !== session.userColor[0]) return;
+  session.hintOffer = null;
+  session.liveHints[ply] = offer.hint;
+  snapshot(session);
 }
 
 async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
@@ -407,6 +427,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         session = {
           kind: 'bot', user,
           chess: fromPosition ?? new Chess(), engine, analysisEngine: null, analysisQueue: Promise.resolve(), hintSearch: null,
+          liveHints: {}, hintOffer: null,
           difficulty, userColor,
           tcKey,
           timeControl: tc,
@@ -480,6 +501,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         session = {
           kind: 'bot', user,
           chess, engine, analysisEngine: null, analysisQueue: Promise.resolve(), hintSearch: null,
+          liveHints: JSON.parse(row.live_hints_json) as LiveHints, hintOffer: null,
           difficulty, userColor: row.user_color,
           tcKey,
           timeControl: tc,
@@ -528,6 +550,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         const move = session.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
         if (!move) { send(ws, 'error', { message: 'illegal move' }); return; }
         cancelBotHint(session);
+        session.hintOffer = null;
 
         send(ws, 'move_made', {
           fen: session.chess.fen(), san: move.san, uci, by: 'user',
@@ -614,6 +637,8 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         await requestBotHint(ws, session, typeof msg.request_id === 'number' ? msg.request_id : undefined);
       } else if (type === 'cancel_hint' && session?.hintSearch && session.hintSearch.requestId === msg.request_id) {
         cancelBotHint(session);
+      } else if (type === 'hint_shown' && session) {
+        recordShownHint(session, msg.hint_id);
       }
     } catch (err) {
       send(ws, 'error', { message: err instanceof Error ? err.message : String(err) });
@@ -697,9 +722,11 @@ async function endBotGame(ws: WebSocket, session: BotSession, result: '1-0' | '0
     ? `${session.timeControl.initial / 1000}+${session.timeControl.increment / 1000}`
     : 'untimed';
   const tcClass = classifyTimeControl(tcString);
+  // A hint for the unplayed turn before a resignation or timeout has no move card.
+  const { [session.chess.history().length + 1]: _unplayed, ...playedHints } = session.liveHints;
   const r = db.prepare(`
-    INSERT INTO games (user_id, source, external_id, pgn, white, black, result, time_control, end_time, user_color, rated, time_class, start_fen)
-    VALUES (?, 'played', ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+    INSERT INTO games (user_id, source, external_id, pgn, white, black, result, time_control, end_time, user_color, rated, time_class, start_fen, live_hints_json)
+    VALUES (?, 'played', ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
   `).run(
     userId,
     `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -711,6 +738,7 @@ async function endBotGame(ws: WebSocket, session: BotSession, result: '1-0' | '0
     session.userColor,
     tcClass,
     session.startFen,
+    JSON.stringify(playedHints),
   );
   const gameId = Number(r.lastInsertRowid);
   // Saved first, announced second, with the id on the announcement: the page

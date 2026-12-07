@@ -133,6 +133,7 @@ ensureColumn('profiles', 'hint_duration_ms',
 // started from. Such games are saved but kept out of the opening tree and
 // Insights — they never had an opening.
 ensureColumn('games', 'start_fen', 'TEXT');
+ensureColumn('games', 'live_hints_json', `TEXT NOT NULL DEFAULT '{}'`);
 ensureColumn('profiles', 'sound_enabled', `INTEGER NOT NULL DEFAULT 1`);
 // v7.5.0 — "Living pieces" for kid profiles. When on, the board shows mood
 // bubbles over the viewer's pieces (hero / stressed / guarding / sleeping)
@@ -387,6 +388,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS live_bot_games (
   last_move_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 )`);
+ensureColumn('live_bot_games', 'live_hints_json', `TEXT NOT NULL DEFAULT '{}'`);
 // An abandoned game is worth keeping for a while — you may well come back to it
 // tomorrow — but not forever. A fortnight is long enough to be generous and
 // short enough that the table stays small.
