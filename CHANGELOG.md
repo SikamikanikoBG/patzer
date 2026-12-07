@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.28.0] — 2026-12-07
+
+*Merged contributions in this release — thank you, [@defunes43](https://github.com/defunes43) and [@JacobStephens2](https://github.com/JacobStephens2).*
+
 ### Added: `AUTH_MODE=none` for a single-person install (#116, @defunes43)
 
 - **Sign-in can be turned off** with `AUTH_MODE=none`, for one person running Patzer on a home network or
