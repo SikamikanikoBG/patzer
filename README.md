@@ -156,6 +156,15 @@ To use a different host port, run with `-p 9000:8800` (or set `HOST_PORT=9000` i
 
 If you're terminating TLS at a reverse proxy, set `COOKIE_SECURE=true` in the container's environment so session cookies aren't shipped over plaintext HTTP.
 
+Running Patzer for yourself alone, on a box only your home network or VPN can reach? `AUTH_MODE=none` turns sign-in off: after the setup wizard, every visitor is the admin it created, with no login screen. Tell it the address you open it at, with `PUBLIC_BASE_URL` or `ALLOWED_HOSTS` (e.g. `ALLOWED_HOSTS=192.168.1.10:8800,chess.lan`); without one, sign-in stays on. Patzer then refuses any request for another host name, and any WebSocket opened by another website, so a web page you visit can't act as you, even by pointing its own domain at your server (DNS rebinding). Behind a reverse proxy, the proxy must pass the original `Host` header through. It is ignored when SSO is configured.
+
+What `AUTH_MODE=none` does **not** protect against:
+
+- **Anyone who can reach the server is the admin**: every device on your Wi-Fi, guests included, and anything on it that is compromised. They can read and delete every game, change Admin → System (including AI provider keys) and create accounts. Never expose it to the Internet, not even behind a port forward "just for a while".
+- **Other people in your household.** There is one account; everyone using it shares the games, ratings and settings.
+- **Plain HTTP on your network.** Nothing is encrypted unless you put TLS in front, so anyone who can watch your network traffic sees what you do.
+- **A public proxy or tunnel in front.** A reverse proxy, Cloudflare Tunnel or Tailscale Funnel that is reachable from outside makes the server reachable from outside, and the host check passes because the proxy uses a name on your list.
+
 To sign in through Authentik, Keycloak or another OpenID Connect provider instead of (or next to) Patzer passwords, see [Single sign-on](docs/OIDC.md). With `OIDC_ONLY=true` a fresh install skips the setup wizard below: the first SSO login creates the admin.
 
 ## Compared to alternatives
@@ -280,6 +289,8 @@ All user-facing configuration is done **through the UI** and persisted in SQLite
 | `LICHESS_EXPLORER_URL` | `https://explorer.lichess.ovh` | Opening-explorer upstream for the *Master games* panel (a self-hosted `lila-openingexplorer` works) |
 | `UPDATE_CHECK` | `1` | Set to `0` to disable the six-hourly "a newer release exists" check for the whole deployment (there's also a toggle in *Admin → System*) |
 | `SESSION_SECRET` | (auto-generated) | Cookie signing secret. Persisted on first run. |
+| `AUTH_MODE` | (sign-in on) | `none` turns sign-in off for a single-person install on a trusted network: every request is the oldest admin account. Needs `PUBLIC_BASE_URL` or `ALLOWED_HOSTS`. Any other value keeps sign-in on; ignored when SSO is configured |
+| `ALLOWED_HOSTS` | (empty) | With `AUTH_MODE=none`: comma-separated `host[:port]` names the server answers to, as in the address bar (e.g. `192.168.1.10:8800,chess.lan`); the host of `PUBLIC_BASE_URL` is always included. Requests for any other host get 403 |
 | `COOKIE_SECURE`  | `false` | Set to `true` when terminating TLS at a reverse proxy so session cookies are flagged `Secure`. |
 | `ENGINE_BACKEND` | `local` | `chessapi` sends Game Review positions to the hosted chess-api.com engine instead of the bundled Stockfish (opt-in — for a Pi or a public demo instance) |
 | `CHESSCOM_SYNC_MINUTES` | `15` | How often linked Chess.com accounts are synced, analyzed and reviewed in the background; `0` turns the timer off |

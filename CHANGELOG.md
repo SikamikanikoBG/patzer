@@ -6,7 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added: live hints on Game Review move cards
+### Added: `AUTH_MODE=none` for a single-person install (#116, @defunes43)
+
+- **Sign-in can be turned off** with `AUTH_MODE=none`, for one person running Patzer on a home network or
+  behind a VPN. The setup wizard still creates the admin; after that every request and WebSocket is that
+  admin, with no login screen, and "Log out" is hidden. *Admin → System* shows a standing warning, and the
+  server logs one at boot.
+- **No cross-site WebSocket hijacking.** In this mode the lobby and play WebSockets refuse a handshake whose
+  `Origin` is not this server (its Host or the public base URL), since no cookie protects them any more.
+- **It needs the address you open Patzer at**, in `PUBLIC_BASE_URL` or the new `ALLOWED_HOSTS`, and refuses
+  every request for any other host name. A web page you visit can therefore not act as you by pointing its own
+  domain at your server (DNS rebinding), and WebSockets opened by another website are refused too.
+- **Fails safe.** Only the exact value `none` (any case) opens it; any other value, or no host list, keeps
+  sign-in on and logs why. It is ignored when single sign-on is configured.
+- The README lists what this mode does not protect against.
+
+### Added: live hints on Game Review move cards (#136, @JacobStephens2)
 
 - **Game Review** shows the last bot-game **Hint** you saw for a move, whether you followed it, and how it compares with the review's recommendation. Hints are saved with the game from now on; older games show the usual move card.
 

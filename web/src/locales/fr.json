@@ -538,6 +538,7 @@
     "deleteConfirm": "Supprimer l'utilisateur {{name}} ? Cette action ne peut pas être annulée.",
     "audience": "Niveau",
     "system_intro": "Paramètres système généraux. Ils s'appliquent à tous.",
+    "authDisabledWarning": "La connexion est désactivée (AUTH_MODE=none) : toute personne qui peut joindre ce serveur est connectée en tant que vous, l'administrateur. Gardez-le sur un réseau de confiance ou derrière un VPN.",
     "ollamaConfig": "Ollama (coach IA)",
     "ollamaUrl": "URL Ollama",
     "ollamaModel": "Modèle par défaut",

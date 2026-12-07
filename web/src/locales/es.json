@@ -469,6 +469,7 @@
     "deleteConfirm": "¿Eliminar al usuario {{name}}? Esta acción no se puede deshacer.",
     "audience": "Nivel del público",
     "system_intro": "Configuración global del sistema. Se aplica a todos los usuarios.",
+    "authDisabledWarning": "El inicio de sesión está desactivado (AUTH_MODE=none): cualquiera que pueda llegar a este servidor entra como tú, el administrador. Mantenlo en una red de confianza o detrás de una VPN.",
     "ollamaConfig": "Ollama (Entrenador de IA)",
     "ollamaUrl": "URL de Ollama",
     "ollamaModel": "Modelo por defecto",

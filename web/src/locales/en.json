@@ -538,6 +538,7 @@
     "deleteConfirm": "Delete user {{name}}? This cannot be undone.",
     "audience": "Audience",
     "system_intro": "System-wide settings. These apply to everyone.",
+    "authDisabledWarning": "Sign-in is turned off (AUTH_MODE=none): anyone who can reach this server is signed in as you, the admin. Keep it on a trusted network or behind a VPN.",
     "ollamaConfig": "Ollama (AI Coach)",
     "ollamaUrl": "Ollama URL",
     "ollamaModel": "Default model",
