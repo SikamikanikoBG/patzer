@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -909,6 +909,94 @@ describe('switching providers keeps each one\'s settings', () => {
     expect([llm.llmUrl(), llm.llmModel()]).toEqual([fakes.gemini.url, MODEL.gemini]);
     setSetting('llm_provider', 'ollama');
     expect([llm.llmUrl(), llm.llmModel()]).toEqual([fakes.ollama.url, MODEL.ollama]);
+  });
+});
+
+// Coach env overrides (#132): COACH_PROVIDER / COACH_URL / COACH_MODEL /
+// COACH_API_KEY win over the saved settings, following the same pattern as
+// the per-provider *_API_KEY vars.
+describe('Coach env overrides (#132)', () => {
+  afterEach(() => {
+    delete process.env.COACH_PROVIDER;
+    delete process.env.COACH_URL;
+    delete process.env.COACH_MODEL;
+    delete process.env.COACH_API_KEY;
+  });
+
+  it('COACH_PROVIDER wins over the saved provider; an unknown value is ignored', () => {
+    setSetting('llm_provider', 'ollama');
+    expect(llm.llmProvider()).toBe('ollama');
+    process.env.COACH_PROVIDER = 'deepseek';
+    expect(llm.llmProvider()).toBe('deepseek');
+    process.env.COACH_PROVIDER = 'not-a-provider';
+    expect(llm.llmProvider()).toBe('ollama');
+  });
+
+  it('COACH_URL and COACH_MODEL win over the saved URL and model', () => {
+    useProvider('ollama', fakes.ollama.url);
+    expect([llm.llmUrl(), llm.llmModel()]).toEqual([fakes.ollama.url, MODEL.ollama]);
+    process.env.COACH_URL = `${fakes.vllm.url}/`;
+    process.env.COACH_MODEL = 'coach-model';
+    expect([llm.llmUrl(), llm.llmModel()]).toEqual([fakes.vllm.url, 'coach-model']);
+  });
+
+  it('COACH_API_KEY is sent as the Bearer token instead of the provider key', async () => {
+    // The vLLM fake records the header without rejecting unknown keys (the
+    // hosted fakes only accept their own key, which is the point of a key).
+    useProvider('vllm', fakes.vllm.url);
+    process.env.COACH_API_KEY = 'sk-coach-override';
+    const r = await llm.testModel(fakes.vllm.url, MODEL.vllm, 5000, 'vllm');
+    expect(r).toMatchObject({ ok: true, sample: 'OK' });
+    expect(fakes.vllm.seen[0]!.auth).toBe('Bearer sk-coach-override');
+  });
+
+  it('COACH_API_KEY alone counts as configured', () => {
+    useProvider('deepseek', '');
+    delete process.env.DEEPSEEK_API_KEY;
+    setSetting('deepseek_api_key', '');
+    expect(llm.llmConfigured()).toBe(false);
+    process.env.COACH_API_KEY = 'sk-coach-override';
+    expect(llm.llmConfigured()).toBe(true);
+  });
+
+  it('GET /system reports the overrides and the effective values', async () => {
+    useProvider('deepseek', fakes.deepseek.url);
+    process.env.COACH_PROVIDER = 'gemini';
+    process.env.COACH_URL = fakes.gemini.url;
+    process.env.COACH_MODEL = 'gemini-env-model';
+    process.env.COACH_API_KEY = 'sk-coach-override';
+    const res = await admin.request('/system', { headers: { Cookie: adminCookie } });
+    expect(res.status).toBe(200);
+    const body = await res.json() as Record<string, unknown>;
+    expect(body).toMatchObject({
+      llm_provider: 'gemini',
+      coach_provider_env_override: true,
+      coach_url_env_override: true,
+      coach_model_env_override: true,
+      coach_api_key_env_override: true,
+      coach_effective_url: fakes.gemini.url,
+      coach_effective_model: 'gemini-env-model',
+    });
+  });
+
+  it('PATCH does not store llm_provider while COACH_PROVIDER owns it', async () => {
+    const patch = async (body: unknown) => admin.request('/system', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify(body),
+    });
+    const get = async () => {
+      const res = await admin.request('/system', { headers: { Cookie: adminCookie } });
+      return res.json() as Promise<Record<string, unknown>>;
+    };
+    expect((await patch({ llm_provider: 'ollama' })).status).toBe(200);
+    expect(await get()).toMatchObject({ llm_provider: 'ollama' });
+    process.env.COACH_PROVIDER = 'deepseek';
+    expect((await patch({ llm_provider: 'vllm' })).status).toBe(200);
+    expect(await get()).toMatchObject({ llm_provider: 'deepseek' });
+    delete process.env.COACH_PROVIDER;
+    // The env-owned value was never stored: the saved provider is still ollama.
+    expect(await get()).toMatchObject({ llm_provider: 'ollama' });
   });
 });
 

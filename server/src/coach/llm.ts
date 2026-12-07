@@ -233,6 +233,8 @@ const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
 export interface LlmModel { name: string; size: number; details?: { parameter_size?: string } }
 
 export function llmProvider(): LlmProvider {
+  const env = coachProviderOverride();
+  if (env) return env;
   const p = getSetting('llm_provider');
   if (p === 'vllm') return 'vllm';
   if (p === 'deepseek') return 'deepseek';
@@ -240,6 +242,28 @@ export function llmProvider(): LlmProvider {
   if (p === 'gemini') return 'gemini';
   if (p === 'openrouter') return 'openrouter';
   return 'ollama';
+}
+
+// Coach env overrides (compose-first installs, #132): COACH_PROVIDER,
+// COACH_URL, COACH_MODEL and COACH_API_KEY win over the saved settings,
+// following the same pattern as the per-provider *_API_KEY vars. An unknown
+// COACH_PROVIDER is ignored, like an unset one.
+const COACH_PROVIDERS: readonly LlmProvider[] = ['ollama', 'vllm', 'deepseek', 'lmstudio', 'gemini', 'openrouter'];
+export function coachProviderOverride(): LlmProvider | null {
+  const p = process.env.COACH_PROVIDER;
+  return p && (COACH_PROVIDERS as readonly string[]).includes(p) ? (p as LlmProvider) : null;
+}
+export function coachUrlOverride(): string | null {
+  return process.env.COACH_URL || null;
+}
+export function coachModelOverride(): string | null {
+  return process.env.COACH_MODEL || null;
+}
+// The key for a generic OpenAI-compatible endpoint: set COACH_PROVIDER to the
+// OpenAI-compatible provider whose code path it should use, COACH_URL to the
+// endpoint's base URL, and this key is sent as the Bearer token.
+export function coachApiKey(): string | null {
+  return process.env.COACH_API_KEY || null;
 }
 
 // DeepSeek API key — env wins (Docker secrets), DB setting as fallback. Never
@@ -261,7 +285,10 @@ export function openrouterApiKey(): string | null {
 }
 
 // The key a hosted provider needs; local providers (Ollama, vLLM, LM Studio) have none.
+// COACH_API_KEY wins over the provider's own key when set (#132).
 function hostedApiKey(provider: LlmProvider): string | null {
+  const coach = coachApiKey();
+  if (coach) return coach;
   if (provider === 'deepseek') return deepseekApiKey();
   if (provider === 'gemini') return geminiApiKey();
   if (provider === 'openrouter') return openrouterApiKey();
@@ -274,6 +301,8 @@ function hostedApiKey(provider: LlmProvider): string | null {
 // server for a bigger one, LM Studio for local desktop inference, DeepSeek
 // or Google Gemini for a cloud model, configured once each.
 export function llmUrl(): string | null {
+  const env = coachUrlOverride();
+  if (env) return env.replace(/\/$/, '');
   const p = llmProvider();
   const url = p === 'vllm' ? getSetting('vllm_url')
     : p === 'deepseek' ? (getSetting('deepseek_url') || DEEPSEEK_BASE)
@@ -288,13 +317,14 @@ export function llmUrl(): string | null {
 // always resolves to a default, so the API key is what makes it "configured";
 // the other providers are configured once they have a URL.
 export function llmConfigured(): boolean {
-  if (llmProvider() === 'deepseek') return !!deepseekApiKey();
-  if (llmProvider() === 'gemini') return !!geminiApiKey();
-  if (llmProvider() === 'openrouter') return !!openrouterApiKey();
+  const p = llmProvider();
+  if (p === 'deepseek' || p === 'gemini' || p === 'openrouter') return !!hostedApiKey(p);
   return !!llmUrl();
 }
 
 export function llmModel(): string {
+  const env = coachModelOverride();
+  if (env) return env;
   const p = llmProvider();
   if (p === 'vllm') return getSetting('vllm_model') || '';
   if (p === 'deepseek') return getSetting('deepseek_model') || 'deepseek-chat';

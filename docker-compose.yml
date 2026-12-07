@@ -38,6 +38,13 @@ services:
       - OIDC_ADMIN_GROUP=${OIDC_ADMIN_GROUP:-}
       - OIDC_AUTO_PROVISION=${OIDC_AUTO_PROVISION:-false}
       - OIDC_MATCH_BY=${OIDC_MATCH_BY:-none}
+      # Coach from the environment (README, "Env vars for admin + coach"):
+      # COACH_PROVIDER / COACH_URL / COACH_MODEL / COACH_API_KEY win over the
+      # settings saved in Admin → System.
+      - COACH_PROVIDER=${COACH_PROVIDER:-}
+      - COACH_URL=${COACH_URL:-}
+      - COACH_MODEL=${COACH_MODEL:-}
+      - COACH_API_KEY=<redacted>
       # Sign-in off for one person on a trusted network (README, "AUTH_MODE=none").
       # Needs the address you open Patzer at in ALLOWED_HOSTS or PUBLIC_BASE_URL.
       - AUTH_MODE=${AUTH_MODE:-}
