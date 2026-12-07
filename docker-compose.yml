@@ -42,6 +42,11 @@ services:
       # Needs the address you open Patzer at in ALLOWED_HOSTS or PUBLIC_BASE_URL.
       - AUTH_MODE=${AUTH_MODE:-}
       - ALLOWED_HOSTS=${ALLOWED_HOSTS:-}
+      # First admin from the environment (#132): seeds the admin on a fresh
+      # install so the setup wizard is skipped; ignored once any user exists.
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - ADMIN_PASSWORD_FILE=${ADMIN_PASSWORD_FILE:-}
       # PORT/HOST/DB_PATH/STOCKFISH_PATH have sensible defaults baked into the image.
     labels:
       # Opt this container in to the (label-enabled) Watchtower on the host, so

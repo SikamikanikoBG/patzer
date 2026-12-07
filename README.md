@@ -291,6 +291,9 @@ All user-facing configuration is done **through the UI** and persisted in SQLite
 | `SESSION_SECRET` | (auto-generated) | Cookie signing secret. Persisted on first run. |
 | `AUTH_MODE` | (sign-in on) | `none` turns sign-in off for a single-person install on a trusted network: every request is the oldest admin account. Needs `PUBLIC_BASE_URL` or `ALLOWED_HOSTS`. Any other value keeps sign-in on; ignored when SSO is configured |
 | `ALLOWED_HOSTS` | (empty) | With `AUTH_MODE=none`: comma-separated `host[:port]` names the server answers to, as in the address bar (e.g. `192.168.1.10:8800,chess.lan`); the host of `PUBLIC_BASE_URL` is always included. Requests for any other host get 403 |
+| `ADMIN_USERNAME` | (none) | First admin username from the environment; only used on a fresh install (no users yet) to seed the admin and skip the setup wizard — ignored afterwards, so it can never reset an account on a restart. Needs `ADMIN_PASSWORD` or `ADMIN_PASSWORD_FILE`; ignored in SSO-only mode |
+| `ADMIN_PASSWORD` | (none) | First admin password (min 10 characters); same one-shot seeding as `ADMIN_USERNAME` |
+| `ADMIN_PASSWORD_FILE` | (none) | File the first admin password is read from (Docker secrets); wins over `ADMIN_PASSWORD` when both are set |
 | `COOKIE_SECURE`  | `false` | Set to `true` when terminating TLS at a reverse proxy so session cookies are flagged `Secure`. |
 | `ENGINE_BACKEND` | `local` | `chessapi` sends Game Review positions to the hosted chess-api.com engine instead of the bundled Stockfish (opt-in — for a Pi or a public demo instance) |
 | `CHESSCOM_SYNC_MINUTES` | `15` | How often linked Chess.com accounts are synced, analyzed and reviewed in the background; `0` turns the timer off |

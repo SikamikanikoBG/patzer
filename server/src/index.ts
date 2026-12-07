@@ -32,6 +32,7 @@ import learnRoutes from './routes/learn.js';
 import { attachPlayWebSocket } from './ws/play.js';
 import { attachLobbyWebSocket } from './ws/lobby.js';
 import { prepareSsoOnlyFirstRun, warnIfNoPublicBaseUrl } from './auth/oidc.js';
+import { seedAdminFromEnv } from './auth/adminSeed.js';
 import { hostGuard } from './auth/hostGuard.js';
 
 const app = new Hono();
@@ -153,6 +154,11 @@ if (existsSync(WEB_DIST)) {
 }
 
 import type { Server } from 'node:http';
+
+// First admin from the environment (#132, admin half): ADMIN_USERNAME +
+// ADMIN_PASSWORD (or ADMIN_PASSWORD_FILE) seed the admin on a fresh install
+// so the setup wizard is skipped. Ignored once any account exists.
+await seedAdminFromEnv();
 
 // SSO-only on a fresh install: no setup wizard, the first SSO login is the admin.
 prepareSsoOnlyFirstRun();
