@@ -72,6 +72,62 @@ function loadOidcConfig() {
   };
 }
 
+// Single-user mode. AUTH_MODE=none turns sign-in off: every request and
+// WebSocket is the first admin account, with no cookie needed. It is meant for
+// a single-person install that only a trusted network (home LAN, VPN) can
+// reach — anyone who can reach the server is admin. Fails safe: only the exact
+// value "none" opens it, so a typo keeps sign-in on; single sign-on wins,
+// because an operator who configured an identity provider wants people to
+// sign in; and the operator must name the host(s) the server is reached by
+// (see loadAllowedHosts), because without that list any website could reach it
+// through DNS rebinding. The first-run wizard is unchanged: until it has
+// created the admin, there is nobody to be signed in as.
+function loadAuthDisabled(oidcEnabled: boolean, allowedHosts: readonly string[]): boolean {
+  const raw = (process.env.AUTH_MODE ?? '').trim().toLowerCase();
+  if (raw === '' || raw === 'password') return false;
+  if (raw !== 'none') {
+    console.warn(`[auth] unknown AUTH_MODE="${raw}", sign-in stays on`);
+    return false;
+  }
+  if (oidcEnabled) {
+    console.warn('[auth] AUTH_MODE=none is ignored because single sign-on is configured; sign-in stays on');
+    return false;
+  }
+  if (allowedHosts.length === 0) {
+    console.warn(
+      '[auth] AUTH_MODE=none needs PUBLIC_BASE_URL or ALLOWED_HOSTS (the address you open Patzer at, '
+      + 'e.g. ALLOWED_HOSTS=192.168.1.10:8800,chess.lan); sign-in stays on',
+    );
+    return false;
+  }
+  console.warn(
+    `[auth] AUTH_MODE=none: sign-in is OFF, every request is the first admin. Answering only to ${allowedHosts.join(', ')}. `
+    + 'Only expose this server to a trusted network.',
+  );
+  return true;
+}
+
+// The hosts an AUTH_MODE=none server answers to (auth/hostGuard.ts): the host
+// of PUBLIC_BASE_URL plus every entry of ALLOWED_HOSTS, each `host[:port]` as
+// the browser's address bar shows it, or a full URL. Read from the environment
+// only, never from the Admin → System setting, so the list is fixed at boot.
+function loadAllowedHosts(): string[] {
+  const hosts = new Set<string>();
+  const add = (entry: string, from: string) => {
+    const v = entry.trim().toLowerCase();
+    if (!v) return;
+    if (!v.includes('://')) { hosts.add(v); return; }
+    // A URL: let the parser drop a default port the way the browser does.
+    try { hosts.add(new URL(v).host); } catch { console.warn(`[auth] ignoring ${from} entry "${entry}": not a URL`); }
+  };
+  add(process.env.PUBLIC_BASE_URL ?? '', 'PUBLIC_BASE_URL');
+  for (const entry of (process.env.ALLOWED_HOSTS ?? '').split(',')) add(entry, 'ALLOWED_HOSTS');
+  return [...hosts];
+}
+
+const oidc = loadOidcConfig();
+const allowedHosts = loadAllowedHosts();
+
 export const config = {
   port: Number(process.env.PORT ?? 8800),
   host: process.env.HOST ?? '0.0.0.0',
@@ -80,5 +136,7 @@ export const config = {
   stockfishPathHint: process.env.STOCKFISH_PATH || undefined,
   projectRoot: PROJECT_ROOT,
   cookieSecure: parseBool(process.env.COOKIE_SECURE, false),
-  oidc: loadOidcConfig(),
+  oidc,
+  authDisabled: loadAuthDisabled(oidc.enabled, allowedHosts),
+  allowedHosts,
 };

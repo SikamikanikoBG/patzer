@@ -38,6 +38,10 @@ services:
       - OIDC_ADMIN_GROUP=${OIDC_ADMIN_GROUP:-}
       - OIDC_AUTO_PROVISION=${OIDC_AUTO_PROVISION:-false}
       - OIDC_MATCH_BY=${OIDC_MATCH_BY:-none}
+      # Sign-in off for one person on a trusted network (README, "AUTH_MODE=none").
+      # Needs the address you open Patzer at in ALLOWED_HOSTS or PUBLIC_BASE_URL.
+      - AUTH_MODE=${AUTH_MODE:-}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-}
       # PORT/HOST/DB_PATH/STOCKFISH_PATH have sensible defaults baked into the image.
     labels:
       # Opt this container in to the (label-enabled) Watchtower on the host, so
