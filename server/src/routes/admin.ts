@@ -6,7 +6,7 @@ import { updateCheckEnabled, setUpdateCheckEnabled } from '../updates.js';
 import { requireAdmin } from '../auth/middleware.js';
 import { hashPassword } from '../auth/passwords.js';
 import { connectionHint } from '../coach/connectionHint.js';
-import { testConnection, testModel, llmUrl, llmStats, llmProvider, llmModel, deepseekApiKey, geminiApiKey, openrouterApiKey, geminiReasoningEffort, type LlmProvider } from '../coach/llm.js';
+import { testConnection, testModel, llmUrl, llmStats, llmProvider, llmModel, deepseekApiKey, geminiApiKey, openrouterApiKey, geminiReasoningEffort, coachProviderOverride, coachUrlOverride, coachModelOverride, coachApiKey, type LlmProvider } from '../coach/llm.js';
 import { StockfishEngine } from '../chess/stockfish.js';
 import { DEFAULT_PRICES, priceFor, priceOverrides, setPriceOverrides, usageSummary } from '../coach/usage.js';
 import { isMailerConfigured, sendMail, verifyConnection, welcomeTemplate } from '../email/mailer.js';
@@ -277,6 +277,16 @@ router.get('/system', async (c) => {
     openrouter_model: getSetting('openrouter_model') ?? '',
     openrouter_key_set: !!openrouterApiKey(),
     openrouter_env_override: !!process.env.OPENROUTER_API_KEY,
+    // Coach env overrides (#132): COACH_PROVIDER / COACH_URL / COACH_MODEL /
+    // COACH_API_KEY win over the saved settings. The effective URL/model are
+    // returned alongside so Admin → System can show what the coach is really
+    // calling while the fields are read-only.
+    coach_provider_env_override: !!coachProviderOverride(),
+    coach_url_env_override: !!coachUrlOverride(),
+    coach_model_env_override: !!coachModelOverride(),
+    coach_api_key_env_override: !!coachApiKey(),
+    coach_effective_url: llmUrl() ?? '',
+    coach_effective_model: llmModel(),
     stockfish_path: getSetting('stockfish_path'),
     // Live runtime stats so admins can confirm which model the coach is
     // actually calling (the saved setting vs. what runtime resolved to may
@@ -361,7 +371,10 @@ router.patch('/system', async (c) => {
   const setStr = (k: string, v: string | undefined) => { if (v !== undefined) setSetting(k, v); };
   const setBool = (k: string, v: boolean | undefined) => { if (v !== undefined) setSetting(k, v ? '1' : '0'); };
 
-  setStr('llm_provider', d.llm_provider);
+  // While COACH_PROVIDER owns this one the UI field is read-only and submits
+  // the env value back; storing it would leave that value behind after the
+  // var is removed (same as gemini_reasoning_effort below).
+  if (!coachProviderOverride()) setStr('llm_provider', d.llm_provider);
   setStr('ollama_url', d.ollama_url);
   setStr('ollama_model', d.ollama_model);
   setStr('vllm_url', d.vllm_url);

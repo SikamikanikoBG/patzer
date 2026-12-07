@@ -297,6 +297,10 @@ All user-facing configuration is done **through the UI** and persisted in SQLite
 | `DEEPSEEK_API_KEY` | (none) | DeepSeek key for the coach; wins over the key saved in *Admin → System* (handy with Docker secrets) |
 | `OPENROUTER_API_KEY` | (none) | OpenRouter key for the coach; wins over the key saved in *Admin → System* (handy with Docker secrets) |
 | `GEMINI_API_KEY` | (none) | Google AI Studio (Gemini) key for the coach; wins over the key saved in *Admin → System* (handy with Docker secrets) |
+| `COACH_PROVIDER` | (none) | Coach provider from the environment (`ollama`, `vllm`, `deepseek`, `lmstudio`, `gemini`, `openrouter`); wins over the provider saved in *Admin → System* |
+| `COACH_URL` | (none) | Coach endpoint URL from the environment; wins over the saved URL for the active provider |
+| `COACH_MODEL` | (none) | Coach model from the environment; wins over the saved model for the active provider |
+| `COACH_API_KEY` | (none) | Coach API key for a generic OpenAI-compatible endpoint; wins over the provider's saved key. Pair with `COACH_PROVIDER` + `COACH_URL` to point the coach at any OpenAI-compatible endpoint |
 | `GEMINI_REASONING_EFFORT` | `none` | Gemini reasoning effort (`none`, `low`, `medium`, `high`); `none` keeps the coach's token budget for the answer. Gemini 2.5 Pro and the 3.x/4.x models can't turn thinking off, so there Patzer asks for the lowest level and widens the budget instead |
 | `PUBLIC_BASE_URL` | (request origin) | Public address of the app, e.g. `https://chess.example.com`. Used for links in emails and the SSO callback; set it behind a reverse proxy. *Admin → System → Public base URL* wins when set |
 

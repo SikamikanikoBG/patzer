@@ -737,7 +737,11 @@
       "badPrice": "Enter both prices for {{model}} as numbers of 0 or more.",
       "unavailable": "Usage figures are not available from this server.",
       "dailyTable": "Show as a table"
-    }
+    },
+    "coachProviderEnv": "Supplied by the COACH_PROVIDER environment variable — this field is ignored.",
+    "coachUrlEnv": "Supplied by the COACH_URL environment variable — this field is ignored.",
+    "coachModelEnv": "Supplied by the COACH_MODEL environment variable — this field is ignored.",
+    "coachKeyEnv": "Supplied by the COACH_API_KEY environment variable — this field is ignored."
   },
   "palette": {
     "switchLanguage": "Switch to",
