@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Patzer",
-    "tagline": "منصتك الخاصة للشطرنج، على غرار Chess.com.",
+    "tagline": "منصتك الخاصة للشطرنج Chess.com.",
     "home": "الرئيسية"
   },
   "common": {
@@ -354,7 +354,7 @@
     "good": "جيدة",
     "book": "نظرية",
     "forced": "إجبارية",
-    "inaccuracy": "عدم دقة",
+    "inaccuracy": "غير دقيق",
     "mistake": "خطأ",
     "blunder": "خطأ فادح",
     "miss": "فرصة ضائعة"
@@ -406,7 +406,7 @@
       "knight": "حصان",
       "bishop": "فيل",
       "rook": "رخ",
-      "queen": "وزير",
+      "queen": "ملكة",
       "king": "ملك",
       "fox": "ثعلب",
       "tiger": "نمر",
