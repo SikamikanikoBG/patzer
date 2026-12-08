@@ -226,6 +226,10 @@ export const PIECE_VALUE: Record<string, number> = {
   P: 1,
 };
 
+const PIECE_NAME_AR: Record<string, string> = {
+  K: "ملك", Q: "وزير", R: "رخ", B: "فيل", N: "حصان", P: "بيدق",
+};
+
 const PIECE_NAMES: Record<"kid" | "standard", Record<Language, Record<string, string>>> = {
   kid: {
     en: PIECE_NAME_KID_EN,
@@ -235,6 +239,7 @@ const PIECE_NAMES: Record<"kid" | "standard", Record<Language, Record<string, st
     ru: PIECE_NAME_KID_RU,
     fr: PIECE_NAME_FR,
     uk: PIECE_NAME_KID_UK,
+    ar: PIECE_NAME_AR,
   },
   standard: {
     en: PIECE_NAME_EN,
@@ -244,6 +249,7 @@ const PIECE_NAMES: Record<"kid" | "standard", Record<Language, Record<string, st
     ru: PIECE_NAME_RU,
     fr: PIECE_NAME_FR,
     uk: PIECE_NAME_UK,
+    ar: PIECE_NAME_AR,
   },
 };
 
@@ -510,6 +516,7 @@ const AUDIENCE_DATA: Record<Language, Record<Audience, AudienceBlock>> = {
   ru: AUDIENCE_RU,
   fr: AUDIENCE_FR,
   uk: AUDIENCE_UK,
+  ar: AUDIENCE_EN,
 };
 
 const AUDIENCE_LABELS: Record<
@@ -530,6 +537,7 @@ const AUDIENCE_LABELS: Record<
     `Public : ${a}.\nTON : ${b.tone}\nLONGUEUR : ${b.sentences}\nCONCEPTS AUTORISÉS : ${b.allowed}.\nCONCEPTS INTERDITS : ${b.banned}.`,
   uk: (a, b) =>
     `Аудиторія: ${a}.\nТОН: ${b.tone}\nДОВЖИНА: ${b.sentences}\nДОЗВОЛЕНІ ПОНЯТТЯ: ${b.allowed}.\nЗАБОРОНЕНІ ПОНЯТТЯ: ${b.banned}.`,
+  ar: (a, b) => `الجمهور: ${a}.\nTONE: ${b.tone}\nLENGTH: ${b.sentences}\nALLOWED CONCEPTS: ${b.allowed}.\nBANNED CONCEPTS: ${b.banned}.`,
 };
 
 function audienceBlock(audience: Audience, language: Language): string {
@@ -684,6 +692,7 @@ const PERSONA: Record<Language, string> = {
   ru: PERSONA_RU,
   fr: PERSONA_FR,
   uk: PERSONA_UK,
+  ar: "أنت مدرب الشطرنج في Patzer. اشرح لماذا تنجح النقلة أو تفشل، وبيّن الفكرة الأفضل، واربطها بعادات اللاعب. كن ودودًا ومباشرًا ودقيقًا دون تعالٍ.",
 };
 const HARD_RULES: Record<Language, string> = {
   en: HARD_RULES_EN,
@@ -693,6 +702,7 @@ const HARD_RULES: Record<Language, string> = {
   ru: HARD_RULES_RU,
   fr: HARD_RULES_FR,
   uk: HARD_RULES_UK,
+  ar: HARD_RULES_EN.replace("Output language: English. Every word in English. Translate piece names (queen, knight, etc.).", "لغة الإجابة: العربية الفصحى فقط. ترجم أسماء القطع إلى العربية."),
 };
 export function systemPrompt(audience: Audience, language: Language): string {
   const lang = PERSONA[language] ? language : "en";
@@ -803,6 +813,20 @@ const CLASS_PHRASE_FR: Record<Classification, string> = {
   miss: "un gain manqué — un coup bien plus fort était possible",
 };
 
+const CLASS_PHRASE_AR: Record<Classification, string> = {
+  brilliant: "نقلة عبقرية — الخيار الأول للمحرك وتضحية حقيقية",
+  great: "نقلة رائعة — الوحيدة التي حافظت على الوضعية",
+  best: "أفضل خيار للمحرك",
+  excellent: "نقلة ممتازة",
+  good: "نقلة جيدة",
+  book: "نقلة افتتاحية نظرية معروفة",
+  forced: "نقلة إجبارية — الخيار القانوني الوحيد",
+  inaccuracy: "هفوة بسيطة",
+  mistake: "خطأ — كانت هناك نقلة أفضل بوضوح",
+  blunder: "خطأ فادح — خسارة كبيرة في القطع أو الوضعية",
+  miss: "فرصة فوز ضائعة — كانت هناك نقلة أقوى بكثير",
+};
+
 const CLASS_PHRASES: Record<Language, Record<Classification, string>> = {
   en: CLASS_PHRASE_EN,
   bg: CLASS_PHRASE_BG,
@@ -811,6 +835,7 @@ const CLASS_PHRASES: Record<Language, Record<Classification, string>> = {
   ru: CLASS_PHRASE_RU,
   fr: CLASS_PHRASE_FR,
   uk: CLASS_PHRASE_UK,
+  ar: CLASS_PHRASE_AR,
 };
 
 export function verdictPhrase(c: Classification, language: Language): string {

@@ -214,6 +214,50 @@ const PHRASES: Record<Language, Phrases> = {
       topIdea: (r) => `What the engine's best move does: ${r}.`,
     },
   },
+  ar: {
+    on: "على",
+    allowsMate: (m) => `تسمح هذه النقلة للخصم بتنفيذ كش مات فورًا: ${m}.`,
+    hangs: (p) => `قطع بقيت دون حماية بعد هذه النقلة: ${p}. يستطيع الخصم كسب قطع.`,
+    opponentReply: (m) => `أفضل رد للخصم وما يليه: ${m}.`,
+    nothingConcrete: "لا تخسر هذه النقلة قطعًا ولا تسمح بكش مات؛ لكنها أضعف من أفضل نقلة.",
+    missedChance: "المهم هنا ما فوّتته النقلة: النقلة الأفضل أدناه تحقق مكسبًا.",
+    side: { you: "أنت", opponent: "الخصم", white: "الأبيض", black: "الأسود" },
+    reasons: {
+      mate: "إنها كش مات", stopsMate: "توقف تهديد كش مات", threatensMate: "تهدد بكش مات",
+      check: "تهدد الملك بكش", castles: "تنقل الملك إلى الأمان", develops: "تطور قطعة",
+      wins: (p) => `تكسب قطعًا (${p})`, fork: (ps) => `تهاجم قطعتين في وقت واحد (${ps})`,
+      trades: (p) => `تبادل للقطع — يسترد الخصم القطعة (${p})`,
+      saves: (p) => `تنقذ قطعة مهددة (${p})`, threatens: (p) => `تهاجم قطعة غير محمية (${p})`,
+    },
+    quiet: "نقلة هادئة تحسن الوضعية",
+    takeaway: {
+      allowed_mate: "قبل كل نقلة، ابحث عن كل كش يمكن أن يوجهه الخصم، خاصة حول ملكك.",
+      hung_piece: "قبل أن تترك القطعة، اسأل نفسك: ماذا يمكن للخصم أن يأخذ بعد هذه النقلة؟ وهل هو محمي؟",
+      missed_mate: "عندما تضيق المربعات المتاحة لملك الخصم، افحص كل كش أولًا؛ قد تجد كش مات.",
+      missed_win: "عندما تكون متفوقًا، ابحث عن النقلات الإجبارية أولًا: الكش والأخذ والتهديدات.",
+      missed_tactic: "ابحث عن القطع غير المحمية أو التي يمكن مهاجمتها معًا؛ هنا تختبئ التكتيكات.",
+      positional: "قارن نقلتك بالنقلة الأفضل: ماذا تفعل كل منهما لقطعك وملكك؟",
+    },
+    kind: {
+      allowed_mate: "السماح بكش مات سريع", hung_piece: "ترك قطعة دون حماية", missed_mate: "تفويت كش مات",
+      missed_win: "تفويت فوز", missed_tactic: "تفويت تكتيك",
+    },
+    pattern: (n, t, l) => `نمط في مبارياتك الأخيرة (${n} من آخر ${t}): ${l}.`,
+    weakPhase: (w, _wa, b) => `أضعف مرحلة لديك مؤخرًا: ${w} — تلعب ${b} بصورة أفضل.`,
+    phase: { opening: "الافتتاحية", middlegame: "وسط اللعب", endgame: "نهاية اللعب" },
+    greatFinds: (n) => `في مبارياتك الأخيرة ${n} نقلة رائعة أو عبقرية.`,
+    trainer: (n, m) => `هذه الوضعية موجودة في مدرب الافتتاحيات لديك (أخطأت فيها ${n} مرة)؛ النقلة الصحيحة هي ${m}.`,
+    hint: {
+      mateAvailable: "لديك فرصة كش مات في هذه الوضعية.",
+      mateThreat: "يهدد الخصم بكش مات في النقلة التالية.",
+      inCheck: "ملكك في وضع كش.",
+      ourHanging: (ps) => `قطع مهددة وغير آمنة: ${ps}.`,
+      theirHanging: (ps) => `لدى الخصم قطعة ضعيفة الحماية: ${ps}.`,
+      undeveloped: (ps) => `قطع لا تزال في مكانها الابتدائي: ${ps}. طوّر القطع أولًا.`,
+      notCastled: "لم يقم ملكك بالتبييت بعد.",
+      topIdea: (r) => `ما تحققه أفضل نقلة للمحرك: ${r}.`,
+    },
+  },
   bg: {
     on: "на",
     allowsMate: (m) => `След този ход противникът дава мат веднага: ${m}.`,
@@ -768,6 +812,7 @@ export async function hintCoaching(fen: string, userId: number, lang: Language, 
 // model can still open a blunder with "Great development…" (#37), so the
 // answer is checked before anyone sees it.
 const PRAISE: Record<Language, RegExp> = {
+  ar: /(عبقري|رائع|ممتاز|أحسنت|لعب جيد|نقلة جيدة|نقلة قوية|مثالي)/u,
   en: /\b(great|excellent|brilliant|well played|nicely|nice move|good move|strong move|solid|fantastic|superb|perfect|clever|well done)\b/i,
   // Comparatives are not praise: "по-добър ход" is "a better move" — the
   // mistake verdict itself says it.
@@ -781,6 +826,7 @@ const PRAISE: Record<Language, RegExp> = {
   uk: /(чудов|відмінн|блискуч|прекрасн|молодець|(?<!більш )(?<!помітно )хороший хід|(?<!більш )(?<!значно )сильний хід|надійн|ідеальн|супер|гарний хід|розумний хід|добре зіграно)/i,
 };
 const BLAME: Record<Language, RegExp> = {
+  ar: /(خطأ|هفوة|فرصة ضائعة)/u,
   en: /\b(blunder|mistake|inaccura)/i,
   bg: /(грешк|блъндер|неточност|гаф)/i,
   es: /(error|imprecisi|fallo grave)/i,
@@ -819,5 +865,5 @@ export function fallbackText(c: ExplainCoaching["facts"], lang: Language, opts: 
 }
 
 function betterWord(lang: Language): string {
-  return { en: "Better:", bg: "По-добре:", es: "Mejor:", de: "Besser:", ru: "Лучше:", fr: "Mieux :", uk: "Краще:" }[lang] ?? "Better:";
+  return { en: "Better:", bg: "По-добре:", es: "Mejor:", de: "Besser:", ru: "Лучше:", fr: "Mieux :", uk: "Краще:", ar: "الأفضل:" }[lang] ?? "Better:";
 }

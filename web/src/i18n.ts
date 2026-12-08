@@ -8,13 +8,21 @@ import de from './locales/de.json';
 import ru from './locales/ru.json';
 import fr from './locales/fr.json';
 import uk from './locales/uk.json';
+import ar from './locales/ar.json';
 import { LANGUAGE_CODES } from './lib/languages';
+
+// Arabic reads right to left. Restore LTR when switching back.
+i18n.on('languageChanged', (language) => {
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = language;
+  document.documentElement.dir = language.toLowerCase().split('-')[0] === 'ar' ? 'rtl' : 'ltr';
+});
 
 void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: { en: { translation: en }, bg: { translation: bg }, es: { translation: es }, de: { translation: de }, ru: { translation: ru }, fr: { translation: fr }, uk: { translation: uk } },
+    resources: { en: { translation: en }, bg: { translation: bg }, es: { translation: es }, de: { translation: de }, ru: { translation: ru }, fr: { translation: fr }, uk: { translation: uk }, ar: { translation: ar } },
     fallbackLng: 'en',
     supportedLngs: [...LANGUAGE_CODES],
     interpolation: { escapeValue: false },

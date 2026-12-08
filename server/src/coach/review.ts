@@ -127,6 +127,29 @@ Schema: { "summary": string (3-5 sentences), "skill_assessment": string (1 sente
     fallbackHabit: 'The habit that helps most: before every move, check what the opponent can capture and every check they can give.',
     fallbackOpening: (name) => `You opened with ${name} — a solid choice.`,
   },
+  ar: {
+    jsonHard: `\n\nR10. أجب بكائن JSON واحد فقط مطابق للمخطط في TASK. لا نص خارج الكائن ولا Markdown ولا مفاتيح إضافية.`,
+    perspective: 'أنت', you: 'أنت', opponent: 'الخصم',
+    result: { win: 'لقد فزت', loss: 'لقد خسرت', draw: 'تعادل' },
+    phase: { opening: 'الافتتاحية', middlegame: 'وسط اللعب', endgame: 'نهاية اللعب' },
+    keyMoment: 'لحظة حاسمة',
+    taskPhase: (phase) => `TASK: صف كيف لعب اللاعب مرحلة ${phase} في جملتين إلى أربع. خاطبه مباشرة. النقلات في FACTS.moves ذات "by": "أنت" هي نقلات اللاعب، وذات "by": "الخصم" نقلات الخصم. اذكر النقلات المهمة كما وردت بالكلمات وما حققته، واختم بأمر ملموس لتحسين هذه المرحلة. لا تكرر رقم الدقة ولا تذكر نقص البيانات أو FACTS أو المحرك.
+Schema: { "prose": string }`,
+    taskMomentOwn: `TASK: هذه اللحظة الحاسمة كانت نقلة اللاعب نفسه. title: ست كلمات على الأكثر دون نقطة. what_happened: جملة أو جملتان عما لعبته وما حققته أو سمحت به باستخدام FACTS.moment.why وFACTS.moment.best_reply. why_it_matters: جملة أو جملتان عن FACTS.moment.better_move وما تحققه أو سبب نجاح النقلة الجيدة. what_to_learn: جملة عن FACTS.moment.takeaway إن وُجد.
+${MOMENT_SCHEMA}`,
+    taskMomentOpponent: `TASK: هذه نقلة الخصم وليست نقلة اللاعب. لا تنسبها للاعب. title: ست كلمات على الأكثر دون نقطة. what_happened: جملة أو جملتان عن نقلة الخصم والحكم عليها. why_it_matters: جملة أو جملتان عن الفرصة التي منحتك إياها (FACTS.moment.best_reply) وهل استغلها FACTS.moment.your_answer. what_to_learn: جملة عما يجب البحث عنه لاحقًا.
+${MOMENT_SCHEMA}`,
+    taskSummary: `TASK: اكتب ملخص المدرب مخاطبًا اللاعب. اشرح كيف حُسمت المباراة حسب FACTS.turning_point مع وصف النقلة ومن لعبها، وأمرًا أجدته حسب FACTS.your_best_moves وأهم ما ينبغي إصلاحه حسب FACTS.your_costliest_moves مع النقلة الأفضل. إن وُجدت FACTS.opponent_gifts فوضح هل استغللتها. لا تكرر نسب الدقة أو التصنيف أو أعداد التصنيفات. لا تستخدم عبارات عامة ما لم تدعمها FACTS. لا تذكر نقص البيانات أو FACTS أو المحرك.
+Schema: { "summary": string (3-5 sentences), "skill_assessment": string (1 sentence), "opening_prose": string (≤2 sentences) }`,
+    fallbackPhaseClean: (phase) => `لا أخطاء كبيرة في مرحلة ${phase}.`,
+    fallbackPhaseCostly: (phase, n, played, better) => `في مرحلة ${phase} كانت النقلة المكلفة ${played} في النقلة رقم ${n}${better ? `؛ وكانت الأفضل ${better}` : ''}.`,
+    fallbackMomentOpponent: (move, verdict) => `في النقلة رقم ${move} لعب الخصم ${verdict}.`,
+    fallbackTurn: (n, by, played, verdict) => `تحولت المباراة في النقلة رقم ${n} (${by}): ${played} — ${verdict}.`,
+    fallbackFix: (n, played, better) => `أهم ما ينبغي إصلاحه: ${played} في النقلة رقم ${n} — الأفضل ${better}.`,
+    fallbackClean: 'لم ترتكب أخطاء كبيرة في هذه المباراة — واصل التحقق من كل نقلة بهذه الطريقة.',
+    fallbackHabit: 'أفضل عادة: قبل كل نقلة، تحقق مما يمكن للخصم أخذه وكل كش يمكنه توجيهه.',
+    fallbackOpening: (name) => `بدأت بافتتاحية ${name} — اختيار جيد.`,
+  },
   bg: {
     jsonHard: `\n\nR10. Отговори с ТОЧНО ЕДИН JSON обект според схемата в TASK. Без текст извън JSON. Без markdown. Без допълнителни ключове.`,
     perspective: 'ти',

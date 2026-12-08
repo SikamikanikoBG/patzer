@@ -1,7 +1,7 @@
 // Single source of truth for the UI languages. Adding a language = one entry
 // here + a locale JSON + `LANGUAGES` in server/src/types.ts. Everything else
 // (toggles, TTS, signup default) iterates this list.
-export type Language = 'en' | 'bg' | 'es' | 'de' | 'ru' | 'fr' | 'uk';
+export type Language = 'en' | 'bg' | 'es' | 'de' | 'ru' | 'fr' | 'uk' | 'ar';
 
 export interface LanguageInfo {
   code: Language;
@@ -23,6 +23,7 @@ export const LANGUAGES: readonly LanguageInfo[] = [
   { code: 'ru', short: 'RU', native: 'Русский', bcp47: 'ru-RU' },
   { code: 'fr', short: 'FR', native: 'Français', bcp47: 'fr-FR' },
   { code: 'uk', short: 'UK', native: 'Українська', bcp47: 'uk-UA' },
+  { code: 'ar', short: 'AR', native: 'العربية', bcp47: 'ar' },
 ] as const;
 
 export const LANGUAGE_CODES: readonly Language[] = LANGUAGES.map((l) => l.code);

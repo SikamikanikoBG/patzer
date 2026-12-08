@@ -333,3 +333,6 @@ cg-board square.last-move.premove-dest {
 @media (prefers-reduced-motion: reduce) {
   .coach, .coach * { animation: none !important; transition: none !important; }
 }
+
+/* Keep chessboard files and ranks in their original order in Arabic. */
+html[dir='rtl'] .cg-wrap { direction: ltr; }
