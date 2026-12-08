@@ -41,6 +41,7 @@ export default function MoveList({ moves, current, onSelect, phaseSplit, maxHeig
 
   return (
     <div
+      dir="ltr"
       className="overflow-auto rounded-md border border-chesscom-200 bg-white dark:border-chesscom-700 dark:bg-chesscom-800/60"
       style={{ maxHeight }}
     >

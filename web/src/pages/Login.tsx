@@ -137,7 +137,7 @@ export default function Login() {
           </form>
         )}
 
-        <div className="mt-6 flex justify-center gap-3 text-xs text-ink-400">
+        <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs text-ink-400">
           {LANGUAGES.map((l, i) => (
             <Fragment key={l.code}>
               {i > 0 && <span>·</span>}

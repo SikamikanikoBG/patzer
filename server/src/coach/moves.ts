@@ -142,7 +142,7 @@ const MOVE_DESCRIPTIONS: Record<
     },
   },
   ar: {
-    capture: ({ pieceName, captured, to }) => `ال${pieceName} يأخذ ال${captured} على ${to}`,
+    capture: ({ pieceName, captured, to }) => `أخذ ال${captured} بال${pieceName} على ${to}`,
     pawn: ({ pieceName, to }) => `ال${pieceName} إلى ${to}`,
     default: ({ pieceName, from, to }) => `ال${pieceName} من ${from} إلى ${to}`,
     suffix: ({ promo, isCheck, isMate }) => {

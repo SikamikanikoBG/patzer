@@ -845,7 +845,7 @@ export function contradiction(text: string, classification: Classification, lang
     const praise = PRAISE[lang] ?? PRAISE.en;
     // The opening sets the verdict the player hears; later sentences may
     // fairly call the *better* move strong, but not the one that was played.
-    if (praise.test(firstSentence(text))) return "praise_for_mistake";
+    if (praise.test(firstSentence(lang === "ar" ? text.replace(/؟/g, "?") : text))) return "praise_for_mistake";
   } else if (BLAME[lang]?.test(text) || BLAME.en.test(text)) {
     return "blame_for_good_move";
   }
