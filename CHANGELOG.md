@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+*Merged contributions in this release — thank you, [@yztutu](https://github.com/yztutu).*
+
+### Added: first admin from the environment (#139, @yztutu)
+
+- **`ADMIN_USERNAME` + `ADMIN_PASSWORD`** (or `ADMIN_PASSWORD_FILE` for Docker secrets) create the first admin on a
+  fresh install, so the setup wizard is skipped (part of #132). The variables are read only while the database has no
+  users; after that they are ignored, so a password left in compose can never reset an account on a restart.
+- Same limits as the setup wizard (username 2–40 characters, password at least 10). A half-set pair, a short password
+  or an unreadable password file seeds nothing and logs why. Ignored in SSO-only mode, where the first SSO login is the admin.
+
 ## [7.28.0] — 2026-12-07
 
 *Merged contributions in this release — thank you, [@defunes43](https://github.com/defunes43) and [@JacobStephens2](https://github.com/JacobStephens2).*
