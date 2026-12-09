@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.29.0] — 2026-12-09
+
 *Merged contributions in this release — thank you, [@yztutu](https://github.com/yztutu).*
 
 ### Added: first admin from the environment (#139, @yztutu)
