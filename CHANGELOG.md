@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-*Merged contributions in this release — thank you, [@yztutu](https://github.com/yztutu).*
+*Merged contributions in this release — thank you, [@yztutu](https://github.com/yztutu) and [@MousaXD](https://github.com/MousaXD).*
 
 ### Added: first admin from the environment (#139, @yztutu)
 
@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   users; after that they are ignored, so a password left in compose can never reset an account on a restart.
 - Same limits as the setup wizard (username 2–40 characters, password at least 10). A half-set pair, a short password
   or an unreadable password file seeds nothing and logs why. Ignored in SSO-only mode, where the first SSO login is the admin.
+
+### Added: Arabic (العربية) (#140, @MousaXD)
+
+- **Patzer speaks Arabic**: the whole interface, all lesson texts and the coach (prompts, piece names, verdicts and
+  fallback text), with all six Arabic plural forms. Pick *العربية* in *Settings* or on the login screen.
+- **Right-to-left layout**: in Arabic the page and the desktop sidebar are mirrored, while the board, the promotion picker
+  and the move list stay left-to-right so files, ranks and notation read as usual. Switching back restores the normal layout.
 
 ## [7.28.0] — 2026-12-07
 
