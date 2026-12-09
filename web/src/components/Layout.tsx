@@ -109,10 +109,10 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   ];
 
   return (
-    <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950 lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
+    <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950', uiLang === 'ar' ? 'lg:pr-[184px]' : 'lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
       <UpdateNotice />
       {/* Desktop sidebar — chess.com's left rail. */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-[#262522] px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]">
+      <aside className={cn("fixed inset-y-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-[#262522] px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]", uiLang === "ar" ? "right-0" : "left-0")}>
         <NavLink to="/" className="mb-3 flex items-center gap-2 px-2 py-1">
           <LogoMark size={32} />
           <span className="text-[22px] font-extrabold tracking-tight">{t('app.name')}</span>
@@ -136,11 +136,11 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               title={t('palette.open')}
             >
               <Search className="h-4 w-4 shrink-0" />
-              <span className="min-w-0 flex-1 truncate text-left">{t('palette.search', { defaultValue: 'Search' })}</span>
+              <span className="min-w-0 flex-1 truncate text-start">{t('palette.search', { defaultValue: 'Search' })}</span>
               <kbd className="font-mono text-[11px] text-white/45">⌘K</kbd>
             </button>
           )}
-          <div className="flex gap-0.5 px-1 py-1 text-[11px]">
+          <div className="flex flex-wrap gap-0.5 px-1 py-1 text-[11px]">
             {LANGUAGES.map((l) => (
               <button
                 key={l.code}

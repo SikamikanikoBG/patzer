@@ -14,6 +14,7 @@ const CASTLE_SHORT: Record<Language, string> = {
   ru: "короткая рокировка",
   fr: "petit roque",
   uk: "коротка рокіровка",
+  ar: "تبييت قصير",
 };
 
 const CASTLE_LONG: Record<Language, string> = {
@@ -24,6 +25,7 @@ const CASTLE_LONG: Record<Language, string> = {
   ru: "длинная рокировка",
   fr: "grand roque",
   uk: "довга рокіровка",
+  ar: "تبييت طويل",
 };
 
 type MoveFormatParams = {
@@ -136,6 +138,18 @@ const MOVE_DESCRIPTIONS: Record<
       if (promo) extra += `, перетворення на ${ukForm(promo, "acc")}`;
       if (isMate) extra += " (мат)";
       else if (isCheck) extra += " (шах)";
+      return extra;
+    },
+  },
+  ar: {
+    capture: ({ pieceName, captured, to }) => `أخذ ال${captured} بال${pieceName} على ${to}`,
+    pawn: ({ pieceName, to }) => `ال${pieceName} إلى ${to}`,
+    default: ({ pieceName, from, to }) => `ال${pieceName} من ${from} إلى ${to}`,
+    suffix: ({ promo, isCheck, isMate }) => {
+      let extra = "";
+      if (promo) extra += `، مع الترقية إلى ${promo}`;
+      if (isMate) extra += " (كش مات)";
+      else if (isCheck) extra += " (كش)";
       return extra;
     },
   },

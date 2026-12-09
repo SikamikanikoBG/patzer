@@ -66,3 +66,9 @@ describe('ChessBoard keeps chessground\'s cached bounds fresh', () => {
     expect(api.redrawAll).not.toHaveBeenCalled();
   });
 });
+
+
+it('keeps the board and promotion overlay left-to-right inside Arabic UI', () => {
+  const { container } = render(<div dir="rtl"><ChessBoard fen={START} orientation="white" turnColor="white" movable /></div>);
+  expect(container.querySelector('[dir="rtl"] > [dir="ltr"]')).not.toBeNull();
+});

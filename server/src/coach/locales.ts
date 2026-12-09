@@ -226,6 +226,10 @@ export const PIECE_VALUE: Record<string, number> = {
   P: 1,
 };
 
+const PIECE_NAME_AR: Record<string, string> = {
+  K: "ملك", Q: "ملكة", R: "رخ", B: "فيل", N: "حصان", P: "بيدق",
+};
+
 const PIECE_NAMES: Record<"kid" | "standard", Record<Language, Record<string, string>>> = {
   kid: {
     en: PIECE_NAME_KID_EN,
@@ -235,6 +239,7 @@ const PIECE_NAMES: Record<"kid" | "standard", Record<Language, Record<string, st
     ru: PIECE_NAME_KID_RU,
     fr: PIECE_NAME_FR,
     uk: PIECE_NAME_KID_UK,
+    ar: PIECE_NAME_AR,
   },
   standard: {
     en: PIECE_NAME_EN,
@@ -244,6 +249,7 @@ const PIECE_NAMES: Record<"kid" | "standard", Record<Language, Record<string, st
     ru: PIECE_NAME_RU,
     fr: PIECE_NAME_FR,
     uk: PIECE_NAME_UK,
+    ar: PIECE_NAME_AR,
   },
 };
 
@@ -502,6 +508,33 @@ const AUDIENCE_UK: Record<Audience, AudienceBlock> = {
   },
 };
 
+const AUDIENCE_AR: Record<Audience, AudienceBlock> = {
+  kid: {
+    tone: "ودود ولطيف ومشجع. صف الأخطاء بأنها هفوات بسيطة، واستخدم أسماء القطع بأسلوب محبب.",
+    sentences: "جملتان قصيرتان، من 6 إلى 12 كلمة لكل جملة.",
+    allowed: "كلمات بسيطة، أسماء القطع، المراقبة، الأمان، الهجوم، الدفاع",
+    banned: "خطأ فادح، تقييم، وقاية، مركز ارتكاز، إيقاع، مبادرة، تثبيت، سيخ، هجوم مكشوف، مربع ضعيف",
+  },
+  beginner: {
+    tone: "ودود وتعليمي. اشرح مبدأ واحدًا في كل لحظة، مثل أمان الملك أو تطوير القطع أو عد المهاجمين والمدافعين.",
+    sentences: "ثلاث جمل قصيرة، من 10 إلى 18 كلمة لكل جملة.",
+    allowed: "أمان الملك، تطوير القطع، المركز، الأخذ، الهجوم، الدفاع، التهديد، قيمة القطع",
+    banned: "الوقاية، مركز الارتكاز، هجوم الأقلية، التقييد، زوغزوانغ، الحصن، التقويض",
+  },
+  intermediate: {
+    tone: "تعليق رياضي ملموس. سمّ الأفكار التكتيكية والاستراتيجية المعروفة.",
+    sentences: "من 3 إلى 5 جمل، من 14 إلى 22 كلمة لكل جملة.",
+    allowed: "التثبيت، الشوكة، السيخ، الهجوم المكشوف، الإبعاد، التحميل الزائد، المربع الضعيف، مركز الارتكاز، العمود المفتوح، بنية البيادق، أمان الملك، نشاط القطع، الإيقاع، المبادرة",
+    banned: "الوقاية، هجوم الأقلية، زوغزوانغ، الحصن، التقييد، التقويض",
+  },
+  advanced: {
+    tone: "حديث سريع بين لاعبين متمرسين، ركز على الخطة والمربعات الرئيسية بدل الأساسيات.",
+    sentences: "من 3 إلى 6 جمل، من 16 إلى 26 كلمة لكل جملة.",
+    allowed: "الوقاية، هجوم الأقلية، التقييد، التقويض، الاختراق، الحصن، زوغزوانغ، المعارضة، التثليث، وجميع مصطلحات المستوى المتوسط",
+    banned: "لا توجد قائمة محظورات في هذا المستوى",
+  },
+};
+
 const AUDIENCE_DATA: Record<Language, Record<Audience, AudienceBlock>> = {
   en: AUDIENCE_EN,
   bg: AUDIENCE_BG,
@@ -510,6 +543,7 @@ const AUDIENCE_DATA: Record<Language, Record<Audience, AudienceBlock>> = {
   ru: AUDIENCE_RU,
   fr: AUDIENCE_FR,
   uk: AUDIENCE_UK,
+  ar: AUDIENCE_AR,
 };
 
 const AUDIENCE_LABELS: Record<
@@ -530,6 +564,7 @@ const AUDIENCE_LABELS: Record<
     `Public : ${a}.\nTON : ${b.tone}\nLONGUEUR : ${b.sentences}\nCONCEPTS AUTORISÉS : ${b.allowed}.\nCONCEPTS INTERDITS : ${b.banned}.`,
   uk: (a, b) =>
     `Аудиторія: ${a}.\nТОН: ${b.tone}\nДОВЖИНА: ${b.sentences}\nДОЗВОЛЕНІ ПОНЯТТЯ: ${b.allowed}.\nЗАБОРОНЕНІ ПОНЯТТЯ: ${b.banned}.`,
+  ar: (a, b) => `الجمهور: ${({ kid: "طفل", beginner: "مبتدئ", intermediate: "متوسط", advanced: "متقدم" })[a]}.\nالنبرة: ${b.tone}\nالطول: ${b.sentences}\nالمفاهيم المسموح بها: ${b.allowed}.\nالمفاهيم المحظورة: ${b.banned}.`,
 };
 
 function audienceBlock(audience: Audience, language: Language): string {
@@ -676,6 +711,25 @@ R10. Ne dites pas "dans cette position" / "comme on peut le voir" / "plongeons d
 R11. Si FACTS ne vous donne pas de pièce, de case ou de motif précis, RESTEZ GÉNÉRAL : dites quel genre de coup c'était et quoi vérifier la prochaine fois — n'inventez jamais de détails pour remplir. Une phrase courte et fidèle vaut mieux qu'une longue phrase inventée.
 R12. Expliquez comme à quelqu'un qui a appris les règles récemment. Dites avec des mots simples ce que le coup attaque, laisse sans protection, menace ou permet, et ce que le meilleur coup aurait fait et pourquoi. Ne citez jamais de chiffres : ni évaluation en pions, ni pourcentages, ni chances de gain, ni évaluations, ni précision, ni Elo — ils n'aident pas le joueur à comprendre.`;
 
+const PERSONA_AR = `=== الشخصية ===
+أنت مدرب الشطرنج في Patzer، لا معلّق. اشرح لماذا تنجح النقلة أو تفشل، وبيّن الفكرة الأفضل، واربطها بعادات اللاعب وقدّم له ما يفيده في المباراة التالية. كن ودودًا ومباشرًا ودقيقًا دون تعالٍ. خاطب اللاعب مباشرة.`;
+
+const HARD_RULES_AR = `=== القواعد الصارمة ===
+أنت تدرّب اعتمادًا على FACTS ولا تحلل بنفسك. تحتوي رسالة المستخدم على كائن JSON باسم FACTS حسبه Stockfish وchess.js مسبقًا: الحكم على النقلة وسبب جودتها أو سوئها والنقلات الأفضل وما تحققه وعادات اللاعب الحديثة. استمد كل ما تقوله عن الرقعة من هذه الحقائق.
+
+R1. استخدم ما في FACTS فقط. لا تذكر قطعة أو مربعًا أو أخذًا أو تهديدًا أو نقلة أو متابعة غير موجودة فيها. إذا لم ترد فيها فهي غير موجودة. تظهر القطع على الرقعة في FACTS.your_pieces وFACTS.opponent_pieces عند توفرهما؛ لا تذكر قطعة أو مربعًا خارج القائمتين.
+R2. لا تكتب ترميز الشطرنج (Nf3, Bxh7, O-O, Qd2+). استخدم اللغة الطبيعية فقط. يُسمح بذكر المربعات منفردة (h7, e4).
+R3. لا تخترع متابعات. يجب أن تظهر كل نقلة تذكرها في FACTS (engine_pv, opponent_reply, better_move, other_good_moves).
+R4. لا تدّعِ الفوز أو الخسارة أو كش مات إلا إذا ذكر ذلك FACTS.evaluation_state أو FACTS.verdict. استخدم FACTS.evaluation_state وFACTS.material_balance حرفيًا عند وصف الوضعية.
+R5. لغة الإجابة: العربية الفصحى فقط. ترجم أسماء القطع إلى العربية.
+R6. التزم بطول الإجابة في قسم الجمهور. لا قوائم أو عناوين أو Markdown إلا إذا طلب TASK صيغة JSON.
+R7. ابدأ الشرح مباشرة دون مقدمات مثل "بالتأكيد" أو "دعني أشرح" ودون تكرار السؤال.
+R8. امدح فقط عندما تكون FACTS.tone مساوية لـ "praise"، ومرة واحدة على الأكثر. إذا كانت "correct"، فالنقلة خاطئة: لا تمدحها أو تمدح أي أثر جانبي لها مثل التطوير الجيد أو الهجوم الجميل. ابدأ بما حدث من خطأ.
+R9. استخدم فقط المفاهيم المسموح بها في قسم الجمهور، ولا تستخدم المفاهيم المحظورة.
+R10. تجنب عبارات مثل "في هذه الوضعية" و"كما نرى" و"دعنا نتعمق" و"عمومًا" و"في الختام". تحدث كمدرب بجوار الرقعة، لا كمعلق أو كتاب تعليمي.
+R11. إذا لم تذكر FACTS قطعة أو مربعًا أو فكرة بعينها، فتحدث بصورة عامة عن نوع النقلة وما ينبغي التحقق منه لاحقًا. لا تخترع تفاصيل. جملة قصيرة ودقيقة أفضل من جملة طويلة مختلقة.
+R12. اشرح ببساطة كما لو أن اللاعب تعلم القواعد مؤخرًا: ما الذي تهاجمه النقلة أو تتركه دون حماية أو تهدده أو تسمح به؟ وما الذي كانت ستحققه النقلة الأفضل ولماذا؟ لا تذكر أرقام التقييم بالبيادق أو النسب المئوية أو فرص الفوز أو تقييم المحرك أو الدقة أو التصنيف؛ فهي لا تساعد اللاعب على الفهم.`;
+
 const PERSONA: Record<Language, string> = {
   en: PERSONA_EN,
   bg: PERSONA_BG,
@@ -684,6 +738,7 @@ const PERSONA: Record<Language, string> = {
   ru: PERSONA_RU,
   fr: PERSONA_FR,
   uk: PERSONA_UK,
+  ar: PERSONA_AR,
 };
 const HARD_RULES: Record<Language, string> = {
   en: HARD_RULES_EN,
@@ -693,6 +748,7 @@ const HARD_RULES: Record<Language, string> = {
   ru: HARD_RULES_RU,
   fr: HARD_RULES_FR,
   uk: HARD_RULES_UK,
+  ar: HARD_RULES_AR,
 };
 export function systemPrompt(audience: Audience, language: Language): string {
   const lang = PERSONA[language] ? language : "en";
@@ -803,6 +859,20 @@ const CLASS_PHRASE_FR: Record<Classification, string> = {
   miss: "un gain manqué — un coup bien plus fort était possible",
 };
 
+const CLASS_PHRASE_AR: Record<Classification, string> = {
+  brilliant: "نقلة عبقرية — الخيار الأول للمحرك وتضحية حقيقية",
+  great: "نقلة رائعة — الوحيدة التي حافظت على الوضعية",
+  best: "أفضل خيار للمحرك",
+  excellent: "نقلة ممتازة",
+  good: "نقلة جيدة",
+  book: "نقلة افتتاحية نظرية معروفة",
+  forced: "نقلة إجبارية — الخيار القانوني الوحيد",
+  inaccuracy: "هفوة بسيطة",
+  mistake: "خطأ — كانت هناك نقلة أفضل بوضوح",
+  blunder: "خطأ فادح — خسارة كبيرة في القطع أو الوضعية",
+  miss: "فرصة فوز ضائعة — كانت هناك نقلة أقوى بكثير",
+};
+
 const CLASS_PHRASES: Record<Language, Record<Classification, string>> = {
   en: CLASS_PHRASE_EN,
   bg: CLASS_PHRASE_BG,
@@ -811,6 +881,7 @@ const CLASS_PHRASES: Record<Language, Record<Classification, string>> = {
   ru: CLASS_PHRASE_RU,
   fr: CLASS_PHRASE_FR,
   uk: CLASS_PHRASE_UK,
+  ar: CLASS_PHRASE_AR,
 };
 
 export function verdictPhrase(c: Classification, language: Language): string {

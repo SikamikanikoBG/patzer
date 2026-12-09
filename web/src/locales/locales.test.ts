@@ -3,12 +3,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createInstance } from 'i18next';
 import en from './en.json';
+import ar from './ar.json';
 import de from './de.json';
 import learnEn from './learn/en.json';
 import learnDe from './learn/de.json';
 import learnRu from './learn/ru.json';
 import learnFr from './learn/fr.json';
 import learnUk from './learn/uk.json';
+import learnAr from './learn/ar.json';
 import ru from './ru.json';
 import uk from './uk.json';
 import bg from './bg.json';
@@ -67,7 +69,7 @@ describe('fr locale', () => {
 
 // Lesson texts have their own namespace; missing keys must not silently put
 // English sentences into a translated lesson.
-describe.each([['de', learnDe], ['ru', learnRu], ['fr', learnFr], ['uk', learnUk]] as const)('%s lesson texts', (lang, texts) => {
+describe.each([['de', learnDe], ['ru', learnRu], ['fr', learnFr], ['uk', learnUk], ['ar', learnAr]] as const)('%s lesson texts', (lang, texts) => {
   const enFlat = flatten(learnEn as Tree);
   const translated = flatten(texts as Tree);
 
@@ -246,5 +248,39 @@ describe('goalText', () => {
   it('falls back to the stored text for an unknown kind', () => {
     const goal = { kind: 'something_new', title: 'Stored title', description: 'Stored description', target: 1, metadata: null };
     expect(goalText(t, goal)).toEqual({ title: 'Stored title', description: 'Stored description' });
+  });
+});
+
+describe('ar locale', () => {
+  const enFlat = flatten(en as Tree);
+  const arFlat = flatten(ar as Tree);
+  const categories = ['zero', 'one', 'two', 'few', 'many', 'other'];
+
+  it('has every UI key and all six Arabic plural forms', () => {
+    const expected = new Set(Object.keys(enFlat));
+    for (const key of Object.keys(enFlat)) {
+      if (key.endsWith('_other')) {
+        for (const category of categories) expected.add(key.replace(/_other$/, `_${category}`));
+      }
+    }
+    expect(Object.keys(arFlat).sort()).toEqual([...expected].sort());
+  });
+
+  it('preserves interpolation placeholders in every form', () => {
+    for (const [key, value] of Object.entries(arFlat)) {
+      const source = enFlat[key] ?? enFlat[key.replace(/_(zero|two|few|many)$/, '_other')];
+      expect(source, key).toBeDefined();
+      expect(placeholders(value), key).toEqual(placeholders(source!));
+    }
+  });
+
+  it('resolves Arabic plurals instead of falling back to English', async () => {
+    const i18n = createInstance();
+    await i18n.init({ lng: 'ar', fallbackLng: 'en', resources: {
+      en: { translation: en }, ar: { translation: ar },
+    } });
+    for (const [count, form] of [[0, 'zero'], [1, 'one'], [2, 'two'], [3, 'few'], [11, 'many'], [100, 'other']] as const) {
+      expect(i18n.t('learn.tasks', { count })).toBe(arFlat[`learn.tasks_${form}`]!.replace('{{count}}', String(count)));
+    }
   });
 });

@@ -103,3 +103,18 @@ describe('phone tab bar', () => {
     expect(getByRole('button', { name: 'Back' })).toBeTruthy();
   });
 });
+
+
+describe('Arabic layout direction', () => {
+  it('mirrors the desktop navigation and restores LTR on switching back', async () => {
+    const nav = renderNav();
+    const sidebar = nav.closest('aside')!;
+    await act(async () => { await i18n.changeLanguage('ar'); });
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(document.documentElement.lang).toBe('ar');
+    expect(sidebar.classList.contains('right-0')).toBe(true);
+    await act(async () => { await i18n.changeLanguage('en'); });
+    expect(document.documentElement.dir).toBe('ltr');
+    expect(sidebar.classList.contains('left-0')).toBe(true);
+  });
+});

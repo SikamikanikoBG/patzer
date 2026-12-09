@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+*Merged contributions in this release — thank you, [@MousaXD](https://github.com/MousaXD).*
+
+### Added: Arabic (العربية) (#140, @MousaXD)
+
+- **Patzer speaks Arabic**: the whole interface, all lesson texts and the coach (prompts, piece names, verdicts and
+  fallback text), with all six Arabic plural forms. Pick *العربية* in *Settings* or on the login screen.
+- **Right-to-left layout**: in Arabic the page and the desktop sidebar are mirrored, while the board, the promotion picker
+  and the move list stay left-to-right so files, ranks and notation read as usual. Switching back restores the normal layout.
+
 ## [7.29.0] — 2026-12-09
 
 *Merged contributions in this release — thank you, [@yztutu](https://github.com/yztutu).*

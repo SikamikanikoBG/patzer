@@ -173,7 +173,7 @@ export default function ChessBoard({
     : { width: '100%', aspectRatio: '1 / 1' };
 
   return (
-    <div className="relative">
+    <div className="relative" dir="ltr">
       <div ref={ref} style={style} />
       {promotion && (
         <PromotionPicker

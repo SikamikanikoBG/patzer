@@ -76,6 +76,7 @@ const FOX_BY_LANG = {
   ru: 'Лиса',
   fr: 'Renard',
   uk: 'Лисиця',
+  ar: 'ثعلب',
 } as const;
 
 const BIRD_AVATARS = {
@@ -86,8 +87,7 @@ const BIRD_AVATARS = {
 } as const;
 
 describe('Settings → avatar tooltips', () => {
-  it('renders localized role="tooltip" and aria-label on every avatar button across all 7 languages', async () => {
-    for (const { code } of LANGUAGES) {
+  it.each(LANGUAGES)('renders localized avatar tooltips in $code', async ({ code }) => {
       await act(async () => {
         await i18n.changeLanguage(code);
       });
@@ -109,7 +109,6 @@ describe('Settings → avatar tooltips', () => {
       expect(within(foxBtn).getByRole('tooltip', { hidden: true }).textContent).toBe(expectedFox);
 
       cleanup();
-    }
   });
 
   it('keeps every avatar emoji within the profile limit of 1–8 characters', () => {

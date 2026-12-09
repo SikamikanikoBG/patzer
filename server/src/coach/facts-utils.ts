@@ -140,6 +140,17 @@ export function evaluationStateNatural(
           return "програшна позиція";
       }
 
+    case "ar":
+      switch (key) {
+        case "winning": return "وضعية رابحة";
+        case "clearly_better": return "أفضل بوضوح";
+        case "slightly_better": return "أفضل قليلًا";
+        case "equal": return "متكافئة تقريبًا";
+        case "slightly_worse": return "أسوأ قليلًا";
+        case "clearly_worse": return "أسوأ بوضوح";
+        case "losing": return "وضعية خاسرة";
+      }
+
     case "en":
     default:
       switch (key) {
@@ -214,6 +225,9 @@ export function boardPiecesNatural(
           case "uk":
             location = `${pieceName} на ${sq}`;
             break;
+          case "ar":
+            location = `${pieceName} على ${sq}`;
+            break;
           default:
             location = `${pieceName} on ${sq}`;
         }
@@ -237,6 +251,8 @@ export function boardPiecesNatural(
         return n === 1 ? `${n} ${names.P}` : `${n} pions`;
       case "uk":
         return `${n} ${ukPlural(n, "пішак", "пішаки", "пішаків")}`;
+      case "ar":
+        return `البيادق: ${n}`;
       case "en":
       default:
         return `${n} ${names.P}${n === 1 ? "" : "s"}`;
@@ -272,6 +288,7 @@ export function materialBalanceNatural(
     if (language === "ru") return "материал равен";
     if (language === "fr") return "le matériel est égal";
     if (language === "uk") return "матеріал рівний";
+    if (language === "ar") return "القطع متكافئة";
     return "material is equal";
   }
 
@@ -287,6 +304,7 @@ export function materialBalanceNatural(
       else if (language === "ru") pieceLabel = `${abs.toFixed(0)} пешки`;
       else if (language === "fr") pieceLabel = `${abs.toFixed(0)} pions`;
       else if (language === "uk") pieceLabel = `${abs.toFixed(0)} пішаки`;
+      else if (language === "ar") pieceLabel = `${abs.toFixed(0)} بيادق`;
       else pieceLabel = `${abs.toFixed(0)} ${names.P}s`;
     } else {
       pieceLabel = names.P!;
@@ -320,6 +338,9 @@ export function materialBalanceNatural(
     // "на 2 пішаки" is already declined; a single piece takes the accusative.
     const label = /^\d/.test(pieceLabel) ? pieceLabel : ukForm(pieceLabel, "acc");
     return ahead ? `у тебе на ${label} більше` : `у тебе на ${label} менше`;
+  }
+  if (language === "ar") {
+    return ahead ? `تتفوق بقيمة ${pieceLabel}` : `تتأخر بقيمة ${pieceLabel}`;
   }
   return ahead ? `you are up a ${pieceLabel}` : `you are down a ${pieceLabel}`;
 }
