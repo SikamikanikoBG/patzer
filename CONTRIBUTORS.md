@@ -19,3 +19,4 @@
  - [JacobStephens2](https://github.com/JacobStephens2) — Gemini JSON truncation fix, two-tap Resign, live Game Review progress, avatar names, bird avatars, configurable bot hints, AI coach usage and cost panel, OpenRouter reasoning fallback and cost tracking, live hints on Game Review move cards (#118, #119, #113, #114, #112, #120, #117, #121, #136)
  - [MousaXD](https://github.com/MousaXD) — read-only stdio MCP server for your games (#124)
  - [defunes43](https://github.com/defunes43) — OpenRouter coach provider, `AUTH_MODE=none` for single-person installs (#115, via #121; #116)
+ - [yztutu](https://github.com/yztutu) — first admin from `ADMIN_USERNAME` / `ADMIN_PASSWORD` environment variables (#139)
