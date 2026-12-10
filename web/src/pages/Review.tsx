@@ -9,6 +9,7 @@ import { fmtAccuracy, fmtTimeControl } from '../lib/utils';
 import { cn } from '../lib/utils';
 import { gamesListRefresh } from '../lib/gamesRefresh';
 import type { GameRow } from '../types';
+import PgnImportControl from '../components/PgnImportPanel';
 
 type ImportSource = 'chesscom' | 'lichess';
 
@@ -97,6 +98,11 @@ export default function Review() {
           {importMsg.text}
         </div>
       )}
+
+      <PgnImportControl onDone={(message) => {
+        setImportMsg(message);
+        setTimeout(() => setImportMsg(null), 6000);
+      }} />
 
       {/* Filter bar — search + starred-only toggle. */}
       <div className="flex flex-wrap items-center gap-2">

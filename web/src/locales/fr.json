@@ -292,6 +292,25 @@
       "import_in_progress": "Une importation est déjà en cours — attendez qu'elle soit terminée.",
       "generic": "L'importation a échoué. Veuillez réessayer plus tard."
     },
+    "pgn": {
+      "open": "Importer un PGN",
+      "title": "Importer un PGN",
+      "hint": "Collez une partie ou importez un fichier PGN. Chaque importation peut contenir jusqu’à 100 parties (10 Mo maximum).",
+      "placeholder": "Collez le texte PGN ici",
+      "upload": "Importer un fichier PGN",
+      "drop": "…ou déposez un fichier .pgn ici",
+      "submit": "Importer",
+      "close": "Fermer",
+      "importedMany": "{{n}} parties importées — {{dup}} étaient déjà présentes, {{skipped}} ignorées.",
+      "error": {
+        "empty": "Collez d’abord du texte PGN ou choisissez un fichier.",
+        "too_large": "La requête PGN dépasse la limite de 10 Mo.",
+        "too_many_games": "Une importation peut contenir au maximum 100 parties.",
+        "no_valid_games": "Aucune partie n’a pu être importée. Seules les parties standard depuis la position initiale peuvent être analysées.",
+        "invalid_input": "La requête ne contient pas de texte PGN valide.",
+        "generic": "L’importation a échoué. Veuillez réessayer."
+      }
+    },
     "pickMoves": "Afficher ces coups",
     "pickBoth": "les deux camps",
     "why": {
