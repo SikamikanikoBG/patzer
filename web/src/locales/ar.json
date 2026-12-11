@@ -363,7 +363,13 @@
       "start": "ابدأ المراجعة",
       "prevMoment": "اللحظة الحاسمة السابقة",
       "nextMoment": "اللحظة الحاسمة التالية"
-    }
+    },
+    "importLimit": "سجل استيراد Chess.com",
+    "importLimit20": "آخر 20 مباراة",
+    "importLimit100": "آخر 100 مباراة",
+    "importLimit500": "آخر 500 مباراة",
+    "importLimitAll": "الكل (حتى 1,000)",
+    "importAllHint": "يفحص خيار الكل أحدث 36 أرشيفًا شهريًا كحد أقصى ويستورد حتى 1,000 مباراة."
   },
   "classification": {
     "brilliant": "عبقرية",

@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Game Review supports importing PGN text or .pgn files, storing valid games per user and skipping unsupported games.
 - Each upload is limited to 10 MB and 100 games; repeated imports are deduplicated.
 
+### Added: Choose Chess.com import history limits (#143, @Aaqibhafeezkhan)
+
+- Game Review can import the latest 20, 100, 500, or up to 1,000 games.
+- The All option is bounded to 36 recent monthly archives and a 45-second archive-fetch budget.
+
 ## [7.30.0] — 2026-12-09
 
 *Merged contributions in this release — thank you, [@MousaXD](https://github.com/MousaXD).*

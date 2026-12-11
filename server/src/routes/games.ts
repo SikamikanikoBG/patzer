@@ -172,7 +172,8 @@ router.delete('/:id', (c) => {
 
 const importSchema = z.object({
   username: z.string().trim().regex(/^[A-Za-z0-9_-]{2,40}$/).optional(),
-  limit: z.number().int().min(1).max(200).default(20),
+  limit: z.union([z.literal(20), z.literal(100), z.literal(500)]).default(20),
+  all: z.boolean().optional().default(false),
 });
 
 router.post('/import/chesscom', async (c) => {
@@ -186,10 +187,11 @@ router.post('/import/chesscom', async (c) => {
   const player = await getPlayer(username);
   if (!player) return c.json({ error: 'player_not_found' }, 404);
 
-  const result = await importChessComGames(user.id, username, parsed.data.limit);
+  const limit = parsed.data.all ? 'all' : parsed.data.limit;
+  const result = await importChessComGames(user.id, username, limit);
   // Nothing new yet: a game that has just ended may not be in the archive for
   // another minute, so look again shortly in the background.
-  if (result.imported === 0) scheduleChessComRecheck(user.id, username, parsed.data.limit);
+  if (result.imported === 0 && !parsed.data.all) scheduleChessComRecheck(user.id, username, parsed.data.limit);
   return c.json(result);
 });
 

@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameRow } from '../types';
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }));
+const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
 vi.mock('../api', () => ({
-  api: { get, post: vi.fn(), put: vi.fn(), patch: vi.fn(), del: vi.fn() },
+  api: { get, post, put: vi.fn(), patch: vi.fn(), del: vi.fn() },
 }));
 
 import i18n from '../i18n';
@@ -22,6 +22,8 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
+  get.mockResolvedValue({ games: [] });
+  post.mockResolvedValue({ imported: 0, total: 0 });
   useAuth.setState({
     loading: false,
     setupRequired: false,
@@ -149,5 +151,35 @@ describe('Review → games imported in the background', () => {
     expect(screen.queryByText(/Analyzing…/)).toBeNull();
     expect(screen.getByText('90.0%')).toBeDefined();
     expect(screen.getByText('85.0%')).toBeDefined();
+  });
+});
+
+
+describe('Review → Chess.com import history', () => {
+  function renderReview() {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter><Review /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  it('keeps the 20-game default and sends the selected numeric limit', async () => {
+    renderReview();
+    const limit = screen.getByRole('combobox', { name: 'Chess.com import history' });
+    expect((limit as HTMLSelectElement).value).toBe('20');
+    fireEvent.change(limit, { target: { value: '500' } });
+    fireEvent.click(screen.getByRole('button', { name: /Import from Chess\.com/ }));
+    await act(async () => { await Promise.resolve(); });
+    expect(post).toHaveBeenCalledWith('/api/games/import/chesscom', { limit: 500 });
+  });
+
+  it('sends the bounded All option explicitly', async () => {
+    renderReview();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Chess.com import history' }), { target: { value: 'all' } });
+    fireEvent.click(screen.getByRole('button', { name: /Import from Chess\.com/ }));
+    await act(async () => { await Promise.resolve(); });
+    expect(post).toHaveBeenCalledWith('/api/games/import/chesscom', { all: true });
   });
 });

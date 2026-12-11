@@ -363,7 +363,13 @@
       "start": "Start review",
       "prevMoment": "Previous key moment",
       "nextMoment": "Next key moment"
-    }
+    },
+    "importLimit": "Chess.com import history",
+    "importLimit20": "Last 20",
+    "importLimit100": "Last 100",
+    "importLimit500": "Last 500",
+    "importLimitAll": "All (up to 1,000)",
+    "importAllHint": "All scans at most 36 recent monthly archives and imports up to 1,000 games."
   },
   "classification": {
     "brilliant": "Brilliant",

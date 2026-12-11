@@ -2,6 +2,10 @@
 
 const UA = 'patzer/3.1 (+https://github.com/SikamikanikoBG/patzer)';
 
+export const MAX_IMPORT_GAMES = 1_000;
+const MAX_IMPORT_ARCHIVES = 36;
+const MAX_IMPORT_DURATION_MS = 45_000;
+
 // Chess.com usernames are 3–25 chars; we extend slightly for historical grandfathered handles.
 const USERNAME_RE = /^[A-Za-z0-9_-]{2,40}$/;
 function assertValidUsername(u: string): void {
@@ -36,12 +40,20 @@ export interface ChessComGame {
 
 interface MonthlyArchive { games: ChessComGame[] }
 
-async function get(url: string): Promise<unknown> {
-  // 15s ceiling: stops a slow chess.com response from pinning a request handler.
-  const res = await fetch(url, {
-    headers: { 'User-Agent': UA, Accept: 'application/json' },
-    signal: AbortSignal.timeout(15_000),
-  });
+async function get(url: string, deadline?: number): Promise<unknown> {
+  // Keep each request short, and give an "All" import one shared time budget.
+  const timeout = deadline === undefined ? 15_000 : Math.min(15_000, deadline - Date.now());
+  if (timeout <= 0) throw new Error('import_deadline_exceeded');
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: { 'User-Agent': UA, Accept: 'application/json' },
+      signal: AbortSignal.timeout(timeout),
+    });
+  } catch (error) {
+    if (deadline !== undefined && Date.now() >= deadline) throw new Error('import_deadline_exceeded');
+    throw error;
+  }
   if (res.status === 404) throw new Error('not_found');
   if (!res.ok) throw new Error(`chesscom_${res.status}`);
   return res.json();
@@ -61,36 +73,54 @@ export async function getPlayer(username: string): Promise<{ username: string; a
   }
 }
 
-export async function listArchives(username: string): Promise<string[]> {
+export async function listArchives(username: string, deadline?: number): Promise<string[]> {
   assertValidUsername(username);
-  const data = (await get(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`)) as ArchivesResponse;
+  const data = (await get(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`, deadline)) as ArchivesResponse;
   return (data.archives ?? []).filter((u) => {
     try { assertChessComUrl(u); return true; } catch { return false; }
   });
 }
 
-export async function getMonth(archiveUrl: string): Promise<ChessComGame[]> {
+export async function getMonth(archiveUrl: string, deadline?: number): Promise<ChessComGame[]> {
   assertChessComUrl(archiveUrl);
-  const data = (await get(archiveUrl)) as MonthlyArchive;
+  const data = (await get(archiveUrl, deadline)) as MonthlyArchive;
   return data.games ?? [];
 }
 
-// Fetch the most recent N games for a user, walking archives backwards in time.
-export async function fetchRecentGames(username: string, limit: number): Promise<ChessComGame[]> {
+// Fetch the most recent N games in archive order. "All" is deliberately bounded:
+// at most 1,000 games, the latest 36 monthly archives, and 45 seconds of network time.
+export async function fetchRecentGames(username: string, limit: number | 'all'): Promise<ChessComGame[]> {
   assertValidUsername(username);
-  const archives = await listArchives(username);
+  const all = limit === 'all';
+  const target = all ? MAX_IMPORT_GAMES : limit;
+  const deadline = all ? Date.now() + MAX_IMPORT_DURATION_MS : undefined;
+  let archives: string[];
+  try {
+    archives = await listArchives(username, deadline);
+  } catch (error) {
+    if (deadline !== undefined && (error as Error).message === 'import_deadline_exceeded') return [];
+    throw error;
+  }
+  const selectedArchives = all ? archives.slice(-MAX_IMPORT_ARCHIVES) : archives;
   const out: ChessComGame[] = [];
-  for (let i = archives.length - 1; i >= 0 && out.length < limit; i--) {
-    const url = archives[i];
+  for (let i = selectedArchives.length - 1; i >= 0 && out.length < target; i--) {
+    if (deadline !== undefined && Date.now() >= deadline) break;
+    const url = selectedArchives[i];
     if (!url) continue;
-    const games = await getMonth(url);
+    let games: ChessComGame[];
+    try {
+      games = await getMonth(url, deadline);
+    } catch (error) {
+      if (deadline !== undefined && (error as Error).message === 'import_deadline_exceeded') break;
+      throw error;
+    }
     // Skip variants — we only analyze standard chess; importing king-of-the-hill
     // games and feeding them to a standard-chess classifier produces nonsense.
     const standard = games.filter((g) => g.rules === 'chess');
     standard.sort((a, b) => b.end_time - a.end_time);
     for (const g of standard) {
       out.push(g);
-      if (out.length >= limit) break;
+      if (out.length >= target) break;
     }
   }
   return out;
