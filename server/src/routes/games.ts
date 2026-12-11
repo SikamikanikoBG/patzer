@@ -10,6 +10,7 @@ import { SCORING_VERSION } from '../chess/classifier.js';
 import { Chess } from 'chess.js';
 import { clearLiveBotGame, loadLiveBotGame, resumableSummary, type LiveHints } from '../chess/liveBotGames.js';
 import { analysisJobFor, progressOf } from '../analysisJobs.js';
+import { importPgnGames } from '../chess/pgnImport.js';
 
 const router = new Hono();
 router.use('*', requireAuth);
@@ -245,6 +246,59 @@ router.post('/import/lichess', async (c) => {
   }
 
   return c.json({ imported, total: games.length, skipped });
+});
+
+const MAX_PGN_REQUEST_BYTES = 10_000_000;
+
+async function readLimitedText(request: Request, maxBytes: number): Promise<{ text: string } | { tooLarge: true }> {
+  const contentLength = Number(request.headers.get('content-length'));
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) return { tooLarge: true };
+
+  const reader = request.body?.getReader();
+  if (!reader) return { text: '' };
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        try { await reader.cancel(); } catch { /* ignore a cancelled upload */ }
+        return { tooLarge: true };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { text: new TextDecoder().decode(bytes) };
+}
+
+// PGN is sent as plain text so the body-size limit applies to the actual file
+// bytes rather than a JSON-escaped copy of the text.
+router.post('/import/pgn', async (c) => {
+  const user = c.get('user');
+  const body = await readLimitedText(c.req.raw, MAX_PGN_REQUEST_BYTES);
+  if ('tooLarge' in body) return c.json({ error: 'too_large' }, 413);
+  if (!body.text.trim()) return c.json({ error: 'invalid_input' }, 400);
+
+  let result;
+  try {
+    result = importPgnGames(user.id, body.text);
+  } catch (error) {
+    if ((error as Error).message === 'too_many_games') return c.json({ error: 'too_many_games' }, 413);
+    throw error;
+  }
+  if (result.ids.length === 0) return c.json({ error: 'no_valid_games' }, 400);
+  return c.json(result);
 });
 
 export default router;

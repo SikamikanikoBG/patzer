@@ -292,6 +292,25 @@
       "import_in_progress": "An import is already running — wait until it has finished.",
       "generic": "The import failed. Please try again later."
     },
+    "pgn": {
+      "open": "Import PGN",
+      "title": "Import PGN",
+      "hint": "Paste a game or upload a PGN file. Each upload can contain up to 100 games (10 MB maximum).",
+      "placeholder": "Paste the PGN text here",
+      "upload": "Upload a PGN file",
+      "drop": "…or drop a .pgn file here",
+      "submit": "Import",
+      "close": "Close",
+      "importedMany": "Imported {{n}} games — {{dup}} were already here, {{skipped}} skipped.",
+      "error": {
+        "empty": "Paste PGN text or choose a file first.",
+        "too_large": "The PGN request exceeds the 10 MB limit.",
+        "too_many_games": "An upload can contain at most 100 games.",
+        "no_valid_games": "No game could be imported. Only standard chess from the starting position can be reviewed.",
+        "invalid_input": "The request doesn't contain valid PGN text.",
+        "generic": "The import failed. Please try again."
+      }
+    },
     "pickMoves": "Show these moves",
     "pickBoth": "both sides",
     "why": {

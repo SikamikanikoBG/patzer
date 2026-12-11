@@ -244,6 +244,25 @@
       "lichess_unavailable": "No se puede conectar con Lichess ahora mismo. Inténtalo más tarde.",
       "generic": "La importación falló. Inténtalo de nuevo más tarde."
     },
+    "pgn": {
+      "open": "Importar PGN",
+      "title": "Importar PGN",
+      "hint": "Pega una partida o sube un archivo PGN. Cada importación admite hasta 100 partidas (máximo 10 MB).",
+      "placeholder": "Pega aquí el texto PGN",
+      "upload": "Subir un archivo PGN",
+      "drop": "…o suelta aquí un archivo .pgn",
+      "submit": "Importar",
+      "close": "Cerrar",
+      "importedMany": "Importadas {{n}} partidas — {{dup}} ya estaban, {{skipped}} omitidas.",
+      "error": {
+        "empty": "Primero pega el texto PGN o elige un archivo.",
+        "too_large": "La solicitud PGN supera el límite de 10 MB.",
+        "too_many_games": "Cada importación admite un máximo de 100 partidas.",
+        "no_valid_games": "No se pudo importar ninguna partida. Solo se puede revisar ajedrez estándar desde la posición inicial.",
+        "invalid_input": "La solicitud no contiene texto PGN válido.",
+        "generic": "La importación falló. Inténtalo de nuevo."
+      }
+    },
     "source": {
       "lichess": "Lichess"
     },

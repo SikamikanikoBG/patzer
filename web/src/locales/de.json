@@ -292,6 +292,25 @@
       "import_in_progress": "Es läuft schon ein Import — warte, bis er fertig ist.",
       "generic": "Der Import ist fehlgeschlagen. Bitte versuch es später erneut."
     },
+    "pgn": {
+      "open": "PGN importieren",
+      "title": "PGN importieren",
+      "hint": "Füge eine Partie ein oder lade eine PGN-Datei hoch. Ein Import darf bis zu 100 Partien (maximal 10 MB) enthalten.",
+      "placeholder": "PGN-Text hier einfügen",
+      "upload": "PGN-Datei hochladen",
+      "drop": "…oder eine .pgn-Datei hierher ziehen",
+      "submit": "Importieren",
+      "close": "Schließen",
+      "importedMany": "{{n}} Partien importiert — {{dup}} waren bereits vorhanden, {{skipped}} übersprungen.",
+      "error": {
+        "empty": "Füge zuerst PGN-Text ein oder wähle eine Datei aus.",
+        "too_large": "Der PGN-Request überschreitet das Limit von 10 MB.",
+        "too_many_games": "Ein Import darf höchstens 100 Partien enthalten.",
+        "no_valid_games": "Keine Partie konnte importiert werden. Nur Standardschach ab der Grundstellung kann analysiert werden.",
+        "invalid_input": "Die Anfrage enthält keinen gültigen PGN-Text.",
+        "generic": "Der Import ist fehlgeschlagen. Bitte versuche es erneut."
+      }
+    },
     "pickMoves": "Diese Züge zeigen",
     "pickBoth": "beide Seiten",
     "why": {
