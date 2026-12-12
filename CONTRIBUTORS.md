@@ -20,3 +20,4 @@
  - [MousaXD](https://github.com/MousaXD) — read-only stdio MCP server for your games, Arabic translation with right-to-left layout (#124, #140)
  - [defunes43](https://github.com/defunes43) — OpenRouter coach provider, `AUTH_MODE=none` for single-person installs (#115, via #121; #116)
  - [yztutu](https://github.com/yztutu) — first admin from `ADMIN_USERNAME` / `ADMIN_PASSWORD` environment variables (#139)
+ - [Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan) — PGN paste/upload import, Chess.com import history limits (#144, #143)
