@@ -6,7 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added: Import pasted and uploaded PGN games (#PR, @Aaqibhafeezkhan)
+## [7.31.0] — 2026-12-12
+
+*Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan).*
+
+### Added: Import pasted and uploaded PGN games (#144, @Aaqibhafeezkhan)
 
 - Game Review supports importing PGN text or .pgn files, storing valid games per user and skipping unsupported games.
 - Each upload is limited to 10 MB and 100 games; repeated imports are deduplicated.
