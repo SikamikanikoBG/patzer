@@ -318,7 +318,13 @@
       "start": "Empezar revisión",
       "prevMoment": "Momento clave anterior",
       "nextMoment": "Siguiente momento clave"
-    }
+    },
+    "importLimit": "Historial de importación de Chess.com",
+    "importLimit20": "Últimas 20",
+    "importLimit100": "Últimas 100",
+    "importLimit500": "Últimas 500",
+    "importLimitAll": "Todas (hasta 1.000)",
+    "importAllHint": "Todas recorre como máximo 36 archivos mensuales recientes e importa hasta 1.000 partidas."
   },
   "classification": {
     "brilliant": "Brillante",

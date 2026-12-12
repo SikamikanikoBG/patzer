@@ -12,6 +12,7 @@ import type { GameRow } from '../types';
 import PgnImportControl from '../components/PgnImportPanel';
 
 type ImportSource = 'chesscom' | 'lichess';
+type ImportLimit = 20 | 100 | 500 | 'all';
 
 export default function Review() {
   const { t } = useTranslation();
@@ -19,6 +20,7 @@ export default function Review() {
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [importMsg, setImportMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [importLimit, setImportLimit] = useState<ImportLimit>(20);
   const [q, setQ] = useState('');
 
   const bookmarkedOnly = searchParams.get('bookmarked') === '1';
@@ -36,8 +38,11 @@ export default function Review() {
   });
 
   const importMut = useMutation({
-    mutationFn: (source: ImportSource) =>
-      api.post<{ imported: number; total: number }>(`/api/games/import/${source}`, { limit: 20 }),
+    mutationFn: ({ source, limit }: { source: ImportSource; limit: ImportLimit }) =>
+      api.post<{ imported: number; total: number }>(
+        `/api/games/import/${source}`,
+        source === 'chesscom' ? (limit === 'all' ? { all: true } : { limit }) : { limit: 20 },
+      ),
     onSuccess: (r) => {
       setImportMsg({ text: t('review.imported', { n: r.imported }) });
       qc.invalidateQueries({ queryKey: ['games'] });
@@ -77,10 +82,29 @@ export default function Review() {
         </div>
         {linked.length > 0 ? (
           <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+            {user?.profile.chesscom_username && (
+              <select
+                aria-label={t('review.importLimit')}
+                title={t('review.importAllHint')}
+                value={importLimit}
+                onChange={(e) => setImportLimit(e.target.value === 'all' ? 'all' : Number(e.target.value) as 20 | 100 | 500)}
+                className="input w-auto text-sm"
+              >
+                <option value="20">{t('review.importLimit20')}</option>
+                <option value="100">{t('review.importLimit100')}</option>
+                <option value="500">{t('review.importLimit500')}</option>
+                <option value="all">{t('review.importLimitAll')}</option>
+              </select>
+            )}
             {linked.map((s) => (
-              <button key={s.source} onClick={() => importMut.mutate(s.source)} disabled={importMut.isPending} className="btn-primary">
+              <button
+                key={s.source}
+                onClick={() => importMut.mutate({ source: s.source, limit: s.source === 'chesscom' ? importLimit : 20 })}
+                disabled={importMut.isPending}
+                className="btn-primary"
+              >
                 <Download className="h-4 w-4" />
-                {importMut.isPending && importMut.variables === s.source ? t('review.importing') : `${s.label} (@${s.username})`}
+                {importMut.isPending && importMut.variables?.source === s.source ? t('review.importing') : `${s.label} (@${s.username})`}
               </button>
             ))}
           </div>

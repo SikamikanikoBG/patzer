@@ -363,7 +363,13 @@
       "start": "Commencer la revue",
       "prevMoment": "Moment clé précédent",
       "nextMoment": "Moment clé suivant"
-    }
+    },
+    "importLimit": "Historique d’importation Chess.com",
+    "importLimit20": "20 dernières",
+    "importLimit100": "100 dernières",
+    "importLimit500": "500 dernières",
+    "importLimitAll": "Toutes (jusqu’à 1 000)",
+    "importAllHint": "Toutes parcourt au maximum 36 archives mensuelles récentes et importe jusqu’à 1 000 parties."
   },
   "classification": {
     "brilliant": "Brillant",

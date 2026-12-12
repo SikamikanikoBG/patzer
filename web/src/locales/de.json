@@ -363,7 +363,13 @@
       "start": "Analyse starten",
       "prevMoment": "Vorheriger Schlüsselmoment",
       "nextMoment": "Nächster Schlüsselmoment"
-    }
+    },
+    "importLimit": "Chess.com-Importumfang",
+    "importLimit20": "Letzte 20",
+    "importLimit100": "Letzte 100",
+    "importLimit500": "Letzte 500",
+    "importLimitAll": "Alle (bis zu 1.000)",
+    "importAllHint": "Alle durchsucht höchstens 36 aktuelle Monatsarchive und importiert bis zu 1.000 Partien."
   },
   "classification": {
     "brilliant": "Brillant",

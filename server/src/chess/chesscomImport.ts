@@ -4,7 +4,7 @@
 import { db } from '../db.js';
 import { fetchRecentGames, type ChessComGame } from './chesscom.js';
 
-export async function importChessComGames(userId: number, username: string, limit: number): Promise<{ imported: number; total: number }> {
+export async function importChessComGames(userId: number, username: string, limit: number | 'all'): Promise<{ imported: number; total: number }> {
   const games = await fetchRecentGames(username, limit);
   // Imported chess.com games are NEVER rated in Patzer's pool — they have their
   // own chess.com rating that lives there. Only PvP games inside Patzer count.
