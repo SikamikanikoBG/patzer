@@ -393,6 +393,32 @@ ensureColumn('live_bot_games', 'live_hints_json', `TEXT NOT NULL DEFAULT '{}'`);
 // tomorrow — but not forever. A fortnight is long enough to be generous and
 // short enough that the table stays small.
 db.prepare(`DELETE FROM live_bot_games WHERE updated_at < datetime('now','-14 days')`).run();
+// A game against a scouted player's clone (scout/) remembers which model it
+// was, so a resumed game is still against the same player.
+ensureColumn('live_bot_games', 'opponent_model_id', 'INTEGER');
+
+// Scout: players a profile has scouted — any public Chess.com or Lichess
+// account. `model_json` is the opponent model (scout/model.ts) built from
+// their recent games; `prep_json` the engine preparation against it
+// (scout/prep.ts), filled in by a background job. One row per player per
+// profile; scouting the same player again refreshes it.
+db.exec(`CREATE TABLE IF NOT EXISTS opponent_models (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  site TEXT NOT NULL CHECK(site IN ('chesscom','lichess')),
+  username TEXT NOT NULL,
+  username_lc TEXT NOT NULL,
+  games INTEGER NOT NULL,
+  model_json TEXT NOT NULL,
+  prep_json TEXT,
+  prep_status TEXT NOT NULL DEFAULT 'pending' CHECK(prep_status IN ('pending','running','done','error')),
+  prep_error TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(user_id, site, username_lc)
+)`);
+// A prep job that was running when the server stopped starts over.
+db.prepare(`UPDATE opponent_models SET prep_status = 'pending' WHERE prep_status = 'running'`).run();
 
 // SSO (OpenID Connect). One row per identity at the identity provider,
 // keyed by (issuer, subject) as the spec says: `sub` is the only claim that is

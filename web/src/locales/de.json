@@ -182,7 +182,8 @@
       "bot": "Gegen {{difficulty}}",
       "detail": "{{moves}} Züge gespielt, du spielst {{color}}",
       "action": "Fortsetzen",
-      "discard": "Verwerfen"
+      "discard": "Verwerfen",
+      "clone": "Gegen den Klon von {{name}}"
     },
     "reconnecting": "Verbindung wird wiederhergestellt… deine Partie ist gespeichert.",
     "subtitle": "Wähle einen Bot oder fordere einen Freund heraus.",
@@ -190,6 +191,13 @@
       "title": "Ab dieser Stellung spielen",
       "desc": "Du spielst: {{color}}. Die Partie wird gespeichert, zählt aber nicht für die Wertung, deine Eröffnungen und die Statistik.",
       "normal": "Lieber eine normale Partie"
+    },
+    "clone": {
+      "title": "Gegner",
+      "label": "{{name}} (Klon)",
+      "desc": "Spielt die eigenen Züge von {{name}}, solange die Stellung in seinen Partien vorkam, und wählt danach Züge so, wie er es meist tut.",
+      "normalBot": "Lieber normaler Bot",
+      "book": "Eigener Zug von {{name}} hier ({{san}}: {{games}}/{{total}} Partien)"
     }
   },
   "review": {
@@ -1551,6 +1559,104 @@
     "star_collector": {
       "title": "Sternensammler",
       "description": "100 Sterne im Lernbereich gesammelt."
+    }
+  },
+  "scout": {
+    "nav": "Scout",
+    "title": "Gegner ausspähen",
+    "subtitle": "Studiere einen Spieler, bevor du gegen ihn spielst: seine Eröffnungen, seine Gewohnheiten, wo er danebengreift — dann trainiere die Varianten und spiele gegen seinen Klon.",
+    "empty": "Gib einen Chess.com- oder Lichess-Namen ein, um einen Spieler auszuspähen. Wähle jemanden aus deiner Liste, um die Ergebnisse zu sehen.",
+    "loadError": "Dieser Spieler konnte nicht geladen werden.",
+    "form": {
+      "title": "Spieler ausspähen",
+      "username": "Benutzername",
+      "games": "Letzte Partien lesen",
+      "submit": "Ausspähen",
+      "fetching": "Lese seine Partien…",
+      "note": "Nur öffentliche Partien werden gelesen. Lange Historien brauchen auf Chess.com etwas Zeit."
+    },
+    "errors": {
+      "user_not_found": "Auf dieser Seite gibt es keinen Spieler mit diesem Namen.",
+      "too_few_games": "Zu wenige Standardpartien gefunden ({{n}}); mindestens 5 werden gebraucht.",
+      "upstream_busy": "Die Seite drosselt gerade Anfragen. Versuch es in einer Minute noch einmal.",
+      "upstream_error": "Die Seite ist nicht erreichbar. Versuch es später noch einmal.",
+      "list_full": "Deine Liste ist voll. Lösche einen Spieler, um einen anderen auszuspähen.",
+      "busy": "Es wird bereits jemand ausgespäht — warte, bis das fertig ist.",
+      "invalid_username": "Das sieht nicht nach einem Benutzernamen aus."
+    },
+    "list": {
+      "title": "Ausgespähte Spieler",
+      "games": "{{n}} Partien"
+    },
+    "detail": {
+      "basedOn": "Auf Basis seiner letzten {{n}} Partien",
+      "playWhite": "Gegen den Klon mit Weiß",
+      "playBlack": "Mit Schwarz",
+      "refresh": "Seine neuesten Partien erneut lesen",
+      "delete": "Löschen",
+      "confirmDelete": "Diesen Spieler löschen?"
+    },
+    "tabs": {
+      "overview": "Überblick",
+      "explorer": "Sein Baum",
+      "prep": "Vorbereitung"
+    },
+    "overview": {
+      "results": "Ergebnisse",
+      "asWhite": "Mit Weiß · {{n}}",
+      "asBlack": "Mit Schwarz · {{n}}",
+      "record": "+{{w}} ={{d}} −{{l}}",
+      "style": "Stil",
+      "typical": "üblich {{v}}",
+      "repertoire": "Repertoire",
+      "firstMove": "Erster Zug mit Weiß",
+      "vsE4": "Gegen 1.e4",
+      "vsD4": "Gegen 1.d4",
+      "openings": "Seine häufigsten Eröffnungen",
+      "scores": "holt {{pct}}",
+      "noData": "Keine Partien in dieser Variante."
+    },
+    "traits": {
+      "captures": "Züge, die schlagen",
+      "checks": "Züge, die Schach geben",
+      "earlyQueen": "Partien mit frühem Damenzug",
+      "castleKingside": "Partien mit kurzer Rochade",
+      "castleQueenside": "Partien mit langer Rochade",
+      "length": "Durchschnittliche Partielänge (Züge)"
+    },
+    "explorer": {
+      "youWhite": "Du spielst Weiß",
+      "youBlack": "Du spielst Schwarz",
+      "start": "Grundstellung",
+      "theyPlay": "Was er hier spielt",
+      "theyFaced": "Was seine Gegner hier spielten",
+      "outOfBook": "Diese Stellung kam in den gelesenen Partien nicht vor.",
+      "back": "Zurück",
+      "reset": "Anfang",
+      "note": "Die Prozente sind seine: wie er nach jedem Zug abgeschnitten hat. Zieh auf dem Brett, um deiner eigenen Variante zu folgen."
+    },
+    "prep": {
+      "queued": "Warte auf die Engine ({{n}} in der Schlange)…",
+      "running": "Stockfish bereitet sich gegen ihn vor…",
+      "runningNote": "Das dauert ein, zwei Minuten. Du kannst dich derweil umsehen.",
+      "failed": "Die Vorbereitung ist fehlgeschlagen.",
+      "retry": "Noch einmal",
+      "nothing": "Zu wenige Partien mit beiden Farben für eine Vorbereitung.",
+      "basedOn": "Aus seinen {{n}} Partien mit der anderen Farbe.",
+      "weaknesses": "Wo er danebengreift",
+      "noWeaknesses": "Keine wiederkehrenden Fehler in seinen Hauptvarianten gefunden.",
+      "theyPlay": "Er spielt hier {{move}} in {{games}} Partien ({{pct}}).",
+      "punish": "Bestrafe es mit {{move}}",
+      "weapons": "Wo er gefährlich ist",
+      "noWeapons": "Keine Variante, in der er auffällig gut abschneidet.",
+      "weapon": "Er holt {{pct}} nach {{move}} ({{games}} Partien).",
+      "answer": "Beste Antwort: {{move}}",
+      "lines": "Varianten zum Trainieren",
+      "linesNote": "Seine häufigsten Züge und bei jedem deiner Züge die Antwort zum Lernen — die der Engine oder eine gleich gute, die gegen ihn besser funktioniert hat.",
+      "noLines": "Noch nichts zu trainieren.",
+      "lineMeta": "{{games}} Partien · Nebenvarianten: {{branches}}",
+      "drill": "Trainieren",
+      "drillName": "{{line}} (gegen {{name}})"
     }
   }
 }

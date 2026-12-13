@@ -9,6 +9,7 @@ import { fetchRecentGames as fetchLichessGames, toImportRow } from '../chess/lic
 import { SCORING_VERSION } from '../chess/classifier.js';
 import { Chess } from 'chess.js';
 import { clearLiveBotGame, loadLiveBotGame, resumableSummary, type LiveHints } from '../chess/liveBotGames.js';
+import { getModel } from '../scout/store.js';
 import { analysisJobFor, progressOf } from '../analysisJobs.js';
 import { importPgnGames } from '../chess/pgnImport.js';
 
@@ -102,7 +103,13 @@ router.get('/live', (c) => {
     });
   }
 
-  return c.json({ bot: resumableSummary(loadLiveBotGame(user.id)), pvp });
+  const liveRow = loadLiveBotGame(user.id);
+  const bot = resumableSummary(liveRow);
+  if (bot && liveRow?.opponent_model_id) {
+    const scouted = getModel(user.id, liveRow.opponent_model_id);
+    bot.opponent = scouted ? { id: scouted.id, username: scouted.username } : null;
+  }
+  return c.json({ bot, pvp });
 });
 
 /** "Start a new one instead" — throw away the stored bot game. */

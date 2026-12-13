@@ -32,6 +32,8 @@ export interface LiveBotRow {
   black_time_ms: number | null;
   last_move_at: string;
   updated_at: string;
+  /** Set for a game against a scouted player's clone (scout/). */
+  opponent_model_id: number | null;
 }
 
 export interface LiveBotSnapshot {
@@ -45,6 +47,7 @@ export interface LiveBotSnapshot {
   whiteTimeMs: number;
   blackTimeMs: number;
   lastMoveAt: number;
+  opponentModelId?: number | null;
 }
 
 /** What the client needs to offer "resume" — never the PGN itself. */
@@ -54,23 +57,27 @@ export interface Resumable {
   time_control: string;
   ply: number;
   updated_at: string;
+  /** The scouted player whose clone this game is against, if any. */
+  opponent?: { id: number; username: string } | null;
 }
 
 export function persistLiveBotGame(snap: LiveBotSnapshot): void {
   try {
     db.prepare(`
       INSERT INTO live_bot_games (user_id, difficulty, user_color, time_control, pgn, live_hints_json,
-                                  white_time_ms, black_time_ms, last_move_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                  white_time_ms, black_time_ms, last_move_at, updated_at, opponent_model_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET
         difficulty = excluded.difficulty, user_color = excluded.user_color,
         time_control = excluded.time_control, pgn = excluded.pgn, live_hints_json = excluded.live_hints_json,
         white_time_ms = excluded.white_time_ms, black_time_ms = excluded.black_time_ms,
-        last_move_at = excluded.last_move_at, updated_at = excluded.updated_at
+        last_move_at = excluded.last_move_at, updated_at = excluded.updated_at,
+        opponent_model_id = excluded.opponent_model_id
     `).run(
       snap.user_id, snap.difficulty, snap.user_color, snap.tcKey, snap.pgn, JSON.stringify(snap.liveHints ?? {}),
       snap.whiteTimeMs, snap.blackTimeMs,
       new Date(snap.lastMoveAt).toISOString(), new Date().toISOString(),
+      snap.opponentModelId ?? null,
     );
   } catch (err) {
     // A failed snapshot must never take down a game in progress. The worst case
@@ -89,7 +96,7 @@ export function clearLiveBotGame(userId: number): void {
 
 export function loadLiveBotGame(userId: number): LiveBotRow | null {
   const row = db.prepare(`SELECT difficulty, user_color, time_control, pgn, live_hints_json,
-                                 white_time_ms, black_time_ms, last_move_at, updated_at
+                                 white_time_ms, black_time_ms, last_move_at, updated_at, opponent_model_id
                           FROM live_bot_games WHERE user_id = ?`).get(userId) as LiveBotRow | undefined;
   return row ?? null;
 }
