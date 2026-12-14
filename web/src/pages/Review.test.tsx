@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameRow } from '../types';
 
@@ -181,5 +181,51 @@ describe('Review → Chess.com import history', () => {
     fireEvent.click(screen.getByRole('button', { name: /Import from Chess\.com/ }));
     await act(async () => { await Promise.resolve(); });
     expect(post).toHaveBeenCalledWith('/api/games/import/chesscom', { all: true });
+  });
+});
+
+
+function RouteSearch() {
+  const location = useLocation();
+  return <output data-testid="route-search">{location.search}</output>;
+}
+
+describe('Review list filters', () => {
+  it('restores filters from the URL and combines them with search and Starred only', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/?source=lichess&result=win']}>
+          <>
+            <Review />
+            <RouteSearch />
+          </>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await act(async () => { await Promise.resolve(); });
+    expect(get).toHaveBeenCalledWith('/api/games?limit=100&source=lichess&result=win');
+    expect((screen.getByRole('combobox', { name: 'Site' }) as HTMLSelectElement).value).toBe('lichess');
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Your colour' }), { target: { value: 'white' } });
+    const current = new URLSearchParams(screen.getByTestId('route-search').textContent ?? '');
+    expect(current.get('source')).toBe('lichess');
+    expect(current.get('result')).toBe('win');
+    expect(current.get('color')).toBe('white');
+
+    fireEvent.change(screen.getByPlaceholderText('Search players, opening, notes…'), { target: { value: 'Sicilian' } });
+    fireEvent.click(screen.getByRole('button', { name: 'All games' }));
+    await act(async () => { await Promise.resolve(); });
+
+    const combinedRequest = get.mock.calls.some(([path]) => {
+      const params = new URLSearchParams(String(path).split('?')[1] ?? '');
+      return params.get('source') === 'lichess'
+        && params.get('result') === 'win'
+        && params.get('color') === 'white'
+        && params.get('bookmarked') === '1'
+        && params.get('q') === 'Sicilian';
+    });
+    expect(combinedRequest).toBe(true);
   });
 });
