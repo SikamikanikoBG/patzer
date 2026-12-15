@@ -369,7 +369,49 @@
     "importLimit100": "Letzte 100",
     "importLimit500": "Letzte 500",
     "importLimitAll": "Alle (bis zu 1.000)",
-    "importAllHint": "Alle durchsucht höchstens 36 aktuelle Monatsarchive und importiert bis zu 1.000 Partien."
+    "importAllHint": "Alle durchsucht höchstens 36 aktuelle Monatsarchive und importiert bis zu 1.000 Partien.",
+    "filter": {
+      "days": {
+        "7": "Letzte 7 Tage",
+        "30": "Letzte 30 Tage",
+        "90": "Letzte 90 Tage",
+        "365": "Letzte 365 Tage",
+        "label": "Zeitraum",
+        "any": "Jeder Zeitraum"
+      },
+      "source": {
+        "label": "Quelle",
+        "any": "Alle Quellen",
+        "chesscom": "Chess.com",
+        "lichess": "Lichess",
+        "played": "Bot-Partien",
+        "pvp": "PvP-Partien",
+        "imported": "PGN-Importe"
+      },
+      "result": {
+        "label": "Ergebnis",
+        "any": "Jedes Ergebnis",
+        "win": "Siege",
+        "loss": "Niederlagen",
+        "draw": "Remis"
+      },
+      "color": {
+        "label": "Deine Farbe",
+        "any": "Jede Farbe",
+        "white": "Weiß",
+        "black": "Schwarz"
+      },
+      "time_class": {
+        "label": "Zeitkontrolle",
+        "any": "Jede Zeitkontrolle",
+        "bullet": "Bullet",
+        "blitz": "Blitz",
+        "rapid": "Rapid",
+        "daily": "Fernschach"
+      },
+      "clear": "Filter löschen",
+      "noMatch": "Keine Partien entsprechen diesen Filtern."
+    }
   },
   "classification": {
     "brilliant": "Brillant",

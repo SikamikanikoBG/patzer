@@ -11,6 +11,10 @@ import { Chess } from 'chess.js';
 import { clearLiveBotGame, loadLiveBotGame, resumableSummary, type LiveHints } from '../chess/liveBotGames.js';
 import { analysisJobFor, progressOf } from '../analysisJobs.js';
 import { importPgnGames } from '../chess/pgnImport.js';
+import { GAME_SOURCES } from '../dbMigrations.js';
+
+const TIME_CLASSES = ['bullet', 'blitz', 'rapid', 'daily'] as const;
+const REVIEW_PERIODS = ['7', '30', '90', '365'] as const;
 
 const router = new Hono();
 router.use('*', requireAuth);
@@ -25,6 +29,33 @@ router.get('/', (c) => {
   const filters: string[] = ['g.user_id = ?'];
   const params: unknown[] = [user.id];
   if (bookmarked) filters.push('g.bookmarked = 1');
+  // These columns are normalized to the authenticated player's perspective
+  // by the importers. Do not infer result or colour from raw PGN headers.
+  const source = c.req.query('source');
+  if (source && (GAME_SOURCES as readonly string[]).includes(source)) {
+    filters.push('g.source = ?');
+    params.push(source);
+  }
+  const result = c.req.query('result');
+  if (result === 'win' || result === 'loss' || result === 'draw') {
+    filters.push('g.result = ?');
+    params.push(result);
+  }
+  const color = c.req.query('color');
+  if (color === 'white' || color === 'black') {
+    filters.push('g.user_color = ?');
+    params.push(color);
+  }
+  const timeClass = c.req.query('time_class');
+  if (timeClass && (TIME_CLASSES as readonly string[]).includes(timeClass)) {
+    filters.push('g.time_class = ?');
+    params.push(timeClass);
+  }
+  const days = c.req.query('days');
+  if (days && (REVIEW_PERIODS as readonly string[]).includes(days)) {
+    filters.push('g.end_time >= ?');
+    params.push(new Date(Date.now() - Number(days) * 86_400_000).toISOString());
+  }
   if (q) {
     filters.push('(LOWER(g.white) LIKE ? OR LOWER(g.black) LIKE ? OR LOWER(g.opening_name) LIKE ? OR LOWER(g.notes) LIKE ?)');
     const like = `%${q}%`;
