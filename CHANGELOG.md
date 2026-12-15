@@ -6,10 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added: Filter the Game Review list (#80)
+## [7.32.0] — 2026-12-15
+
+*Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan).*
+
+### Added: Filter the Game Review list (#147, @Aaqibhafeezkhan)
 
 - Filter games by period, source, result, your colour and time control.
 - Filters combine with search and Starred only, and remain in the URL across reloads.
+- The filter labels are translated in every interface language.
 
 ## [7.31.0] — 2026-12-12
 
