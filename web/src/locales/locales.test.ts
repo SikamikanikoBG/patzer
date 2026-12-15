@@ -211,6 +211,16 @@ describe.each([['bg', bg], ['es', es]] as const)('%s AI usage panel', (lang, tex
   });
 });
 
+// bg and es are not pinned to full parity with en, so a half-translated filter bar would go unnoticed.
+describe.each([['bg', bg], ['es', es]] as const)('%s Game Review filters', (_lang, texts) => {
+  it('translates every filter label', () => {
+    const english = flatten(en.review.filter as Tree);
+    const translated = flatten(((texts.review as Tree).filter ?? {}) as Tree);
+    expect(Object.keys(translated).sort()).toEqual(Object.keys(english).sort());
+    for (const key of Object.keys(english)) expect(translated[key], key).toBeTruthy();
+  });
+});
+
 // In vs Friend the colour picks the invited opponent's side, so its label must
 // not be the "Your color" the vs Bot picker uses.
 describe('vs Friend colour label', () => {

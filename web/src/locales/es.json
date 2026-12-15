@@ -324,7 +324,49 @@
     "importLimit100": "Últimas 100",
     "importLimit500": "Últimas 500",
     "importLimitAll": "Todas (hasta 1.000)",
-    "importAllHint": "Todas recorre como máximo 36 archivos mensuales recientes e importa hasta 1.000 partidas."
+    "importAllHint": "Todas recorre como máximo 36 archivos mensuales recientes e importa hasta 1.000 partidas.",
+    "filter": {
+      "days": {
+        "7": "Últimos 7 días",
+        "30": "Últimos 30 días",
+        "90": "Últimos 90 días",
+        "365": "Últimos 365 días",
+        "label": "Periodo",
+        "any": "Cualquier periodo"
+      },
+      "source": {
+        "label": "Sitio",
+        "any": "Todos los sitios",
+        "chesscom": "Chess.com",
+        "lichess": "Lichess",
+        "played": "Partidas contra el bot",
+        "pvp": "Partidas PvP",
+        "imported": "PGN importados"
+      },
+      "result": {
+        "label": "Resultado",
+        "any": "Cualquier resultado",
+        "win": "Victorias",
+        "loss": "Derrotas",
+        "draw": "Tablas"
+      },
+      "color": {
+        "label": "Tu color",
+        "any": "Cualquier color",
+        "white": "Blancas",
+        "black": "Negras"
+      },
+      "time_class": {
+        "label": "Ritmo de juego",
+        "any": "Cualquier ritmo",
+        "bullet": "Bullet",
+        "blitz": "Blitz",
+        "rapid": "Rápidas",
+        "daily": "Diarias"
+      },
+      "clear": "Borrar filtros",
+      "noMatch": "Ninguna partida coincide con estos filtros."
+    }
   },
   "classification": {
     "brilliant": "Brillante",

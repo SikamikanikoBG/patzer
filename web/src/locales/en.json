@@ -377,7 +377,49 @@
     "importLimit100": "Last 100",
     "importLimit500": "Last 500",
     "importLimitAll": "All (up to 1,000)",
-    "importAllHint": "All scans at most 36 recent monthly archives and imports up to 1,000 games."
+    "importAllHint": "All scans at most 36 recent monthly archives and imports up to 1,000 games.",
+    "filter": {
+      "days": {
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "90": "Last 90 days",
+        "365": "Last 365 days",
+        "label": "Period",
+        "any": "Any period"
+      },
+      "source": {
+        "label": "Site",
+        "any": "Any site",
+        "chesscom": "Chess.com",
+        "lichess": "Lichess",
+        "played": "Bot games",
+        "pvp": "PvP games",
+        "imported": "PGN imports"
+      },
+      "result": {
+        "label": "Result",
+        "any": "Any result",
+        "win": "Wins",
+        "loss": "Losses",
+        "draw": "Draws"
+      },
+      "color": {
+        "label": "Your colour",
+        "any": "Any colour",
+        "white": "White",
+        "black": "Black"
+      },
+      "time_class": {
+        "label": "Time control",
+        "any": "Any time control",
+        "bullet": "Bullet",
+        "blitz": "Blitz",
+        "rapid": "Rapid",
+        "daily": "Daily"
+      },
+      "clear": "Clear filters",
+      "noMatch": "No games match these filters."
+    }
   },
   "classification": {
     "brilliant": "Brilliant",
