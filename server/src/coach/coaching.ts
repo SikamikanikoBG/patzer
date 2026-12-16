@@ -25,8 +25,9 @@ import { moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./
 
 // ─── Engine ─────────────────────────────────────────────────────────────────
 
+/** Scores use the engine's side-to-move perspective. */
 export interface EngineLine { cp: number | null; mate: number | null; pv: string[] }
-/** Top `n` lines for the side to move (cp/mate from White's point of view). */
+/** Top `n` lines in the given position. */
 export type CoachEngine = (fen: string, n: number) => Promise<EngineLine[] | null>;
 /** Several positions in one go. See `stockfishLinesBatch` for why this exists. */
 export type CoachEngineBatch = (reqs: { fen: string; n: number }[]) => Promise<(EngineLine[] | null)[]>;
@@ -136,10 +137,8 @@ export function naturalLine(fen: string, pv: string[], max: number, lang: Langua
   return out;
 }
 
-/** White-POV engine score → centipawns for the side that is to move in `fen`. */
-function cpForMover(line: EngineLine, fen: string): number {
-  const white = line.mate != null ? (line.mate > 0 ? 10000 : -10000) : (line.cp ?? 0);
-  return fen.split(" ")[1] === "w" ? white : -white;
+function cpForMover(line: EngineLine): number {
+  return line.mate != null ? (line.mate > 0 ? 10000 : -10000) : (line.cp ?? 0);
 }
 
 // ─── Phrases ────────────────────────────────────────────────────────────────
@@ -654,6 +653,15 @@ export interface ExplainCoachingInput {
   ownMove: boolean;
 }
 
+export function explainRequestCoaching(
+  params: Omit<ExplainCoachingInput, "ownMove" | "userId"> & { user_perspective?: boolean },
+  userId: number,
+  lang: Language,
+  aud: Audience,
+): Promise<ExplainCoaching> {
+  return explainCoaching({ ...params, userId, ownMove: params.user_perspective ?? false }, lang, aud);
+}
+
 export interface ExplainCoaching {
   facts: Record<string, unknown>;
   actions: CoachAction[];
@@ -740,12 +748,12 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
 
   const others: string[] = [];
   if (before && before.length > 1) {
-    const top = cpForMover(before[0]!, input.fen);
+    const top = cpForMover(before[0]!);
     for (const line of before.slice(1)) {
       const san = line.pv[0] ? uciToSan(input.fen, line.pv[0]) : null;
       if (!san || san === bestSan || san === input.played_san) continue;
       // Only moves that are nearly as good as the best one are alternatives.
-      if (top - cpForMover(line, input.fen) > 60) continue;
+      if (top - cpForMover(line) > 60) continue;
       others.push(describe(san));
     }
   }
@@ -775,8 +783,8 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   }
 
   // Evaluations from the engine, for callers that didn't send them.
-  const evalBefore = before?.[0] ? whiteCp(before[0]) : null;
-  const evalAfter = after?.[0] ? whiteCp(after[0]) : null;
+  const evalBefore = before?.[0] ? whiteCp(before[0], input.fen) : null;
+  const evalAfter = after?.[0] && fenAfter ? whiteCp(after[0], fenAfter) : null;
 
   return {
     facts: {
@@ -798,8 +806,9 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   };
 }
 
-function whiteCp(line: EngineLine): number {
-  return line.mate != null ? (line.mate > 0 ? 10000 : -10000) : (line.cp ?? 0);
+function whiteCp(line: EngineLine, fen: string): number {
+  const cp = cpForMover(line);
+  return fen.split(" ")[1] === "w" ? cp : -cp;
 }
 
 // ─── Hint ───────────────────────────────────────────────────────────────────
@@ -829,7 +838,7 @@ export async function hintCoaching(fen: string, userId: number, lang: Language, 
       const reasons = moveReasons({ ...m, captured: null }, lang, aud).filter((r) => r !== P.reasons.mate);
       idea = P.hint.topIdea(reasons.length ? reasons.join("; ") : P.quiet);
     }
-    const cp = cpForMover(lines[0], fen);
+    const cp = cpForMover(lines[0]);
     state = evaluationStateNatural(cpToWinPct(cp), lang);
   }
 

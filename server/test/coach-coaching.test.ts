@@ -41,12 +41,13 @@ let otherCookie: string;
 // ── A scripted engine: the lines Stockfish gives for the positions used here.
 const ENGINE: Record<string, { cp: number | null; mate: number | null; pv: string[] }[]> = {
   [SCHOLAR]: [
-    { cp: 20, mate: null, pv: ['g7g6', 'h5f3'] },
-    { cp: 35, mate: null, pv: ['d8e7'] },
-    { cp: 45, mate: null, pv: ['d8f6'] },
+    { cp: 20, mate: null, pv: ['g7g6', 'h5f3', 'g8f6', 'g1e2', 'f8g7', 'e1g1', 'e8g8', 'b1c3', 'd7d6'] },
+    { cp: 5, mate: null, pv: ['d8e7'] },
+    { cp: -5, mate: null, pv: ['d8f6'] },
   ],
   [AFTER_NF6]: [{ cp: null, mate: 1, pv: ['h5f7'] }],
   [at([...HISTORY, 'Qe7'])]: [{ cp: 35, mate: null, pv: ['h5f3', 'g8f6', 'g1e2'] }],
+  [at([])]: [{ cp: 25, mate: null, pv: ['e2e4', 'e7e5'] }],
 };
 let engineCalls: string[] = [];
 
@@ -65,9 +66,13 @@ beforeAll(async () => {
     let raw = '';
     req.on('data', (c) => { raw += c; });
     req.on('end', () => {
-      if (req.url === '/v1/models') {
+      if (req.method === 'GET' && req.url === '/v1/models') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ data: [{ id: 'coach-model' }] }));
+      }
+      if (req.method !== 'POST' || req.url !== '/v1/chat/completions') {
+        res.writeHead(404).end();
+        return;
       }
       const body = JSON.parse(raw) as { messages: { role: string; content: string }[] };
       prompts.push({ system: body.messages[0]!.content, user: body.messages.at(-1)!.content, messages: body.messages });
@@ -152,6 +157,16 @@ const followupFacts = () => JSON.parse(prompts[0]!.system.split('\nFACTS:\n')[1]
 };
 
 describe('POST /api/coach/followup', () => {
+  it('rejects unsupported model API routes', async () => {
+    const { port } = llm.address() as AddressInfo;
+    const response = await fetch(`http://127.0.0.1:${port}/v1/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'Test' }] }),
+    });
+    expect(response.status).toBe(404);
+  });
+
   it('rejects an oversized question before calling the coach', async () => {
     const response = await followup([question('x'.repeat(601))]);
     expect(response.status).toBe(400);
@@ -202,7 +217,7 @@ describe('POST /api/coach/followup', () => {
     expect(await response.text()).toContain('After Qe7, the queen retreats to f3');
     expect(engineCalls).toContain(at([...HISTORY, 'Qe7']));
     expect(followupFacts().named_moves).toEqual([expect.objectContaining({
-      san: 'Qe7', legal: true, centipawn_change_vs_best: -15,
+      san: 'Qe7', legal: true, centipawn_change_vs_best: -55,
       best_reply: expect.stringMatching(/^White.*queen.*f3/),
       continuation: [expect.stringMatching(/^Black.*knight.*f6/), expect.stringMatching(/^White.*knight.*e2/)],
     })]);
@@ -220,9 +235,35 @@ describe('POST /api/coach/followup', () => {
   it('supplies Stockfish’s continuation when Play sends no principal variation', async () => {
     const response = await followup([question('What happens next?')], cookie, { ...followupContext, pv_san: [] });
     expect(await response.text()).toContain('event: done');
-    expect(followupFacts().principal_variation).toEqual([
+    expect(followupFacts().principal_variation.slice(0, 2)).toEqual([
       expect.stringMatching(/^Black.*pawn.*g6/), expect.stringMatching(/^White.*queen.*f3/),
     ]);
+  });
+
+  it('uses the engine reply even when the request supplies a longer legal variation', async () => {
+    const response = await followup([question('What happens next?')], cookie, {
+      ...followupContext, fen: at([]), player: 'White', played_san: 'd4', best_san: 'e4', pv_san: ['e4', 'f6', 'd4'],
+    });
+    expect(await response.text()).toContain('event: done');
+    expect(followupFacts().principal_variation[1]).toMatch(/pawn.*e5/);
+  });
+
+  it('answers a question about a square without flagging it as an illegal pawn move', async () => {
+    const answer = 'The queen threatens to take on f7 with checkmate.';
+    replies = [answer];
+    const response = await followup([question('Why is the queen on h5 dangerous?')]);
+    expect(await response.text()).toContain(answer);
+    expect(followupFacts().named_moves).toEqual([]);
+  });
+
+  it('rebuilds the line from the prior alternative when the next question refers to its reply', async () => {
+    const response = await followup([
+      question('Is Qe7 playable?'), responseMessage('White has a reply.'), question('What is that reply?'),
+    ]);
+    expect(await response.text()).toContain('event: done');
+    expect(followupFacts().named_moves).toEqual([expect.objectContaining({
+      san: 'Qe7', best_reply: expect.stringMatching(/White.*queen.*f3/),
+    })]);
   });
 
   it('states when a named move is illegal without asking the model to guess', async () => {
@@ -240,6 +281,24 @@ describe('POST /api/coach/followup', () => {
     expect(answer).toContain('Engine line');
     expect(prompts).toHaveLength(2);
     expect(prompts[1]!.user).toContain('previous answer contradicted FACTS.verdict');
+  });
+
+  it('rejects praise for the original move even after discussing an alternative', async () => {
+    const praise = 'White can take a pawn. Your Nf6 was a great move.';
+    replies = [praise, praise];
+    const response = await followup([question('What if Qe7?')]);
+    const answer = await response.text();
+    expect(answer).not.toContain('Nf6 was a great move');
+    expect(answer).toMatch(/Qe7.*White.*queen.*f3/s);
+    expect(prompts).toHaveLength(2);
+  });
+
+  it('allows a favorable verdict that explicitly applies to the named alternative', async () => {
+    const praise = 'Qe7 is a good move. White can retreat the queen to f3.';
+    replies = [praise];
+    const response = await followup([question('What if Qe7?')]);
+    expect(await response.text()).toContain(praise);
+    expect(prompts).toHaveLength(1);
   });
 
   it('rate-limits a user after 30 requests and opens a fresh window after ten minutes', async () => {
@@ -299,7 +358,7 @@ describe('explainCoaching — the facts behind a blunder', () => {
 
   it('fills in the evaluation Play never sends', async () => {
     const c = await coaching.explainCoaching(blunderInput, 'en', 'beginner');
-    expect(c.eval_before_cp).toBe(20);
+    expect(c.eval_before_cp).toBe(-20);
     expect(c.eval_after_cp).toBe(10000);
   });
 
@@ -356,7 +415,7 @@ describe('explainCoaching — a quiet inaccuracy with nothing hanging', () => {
       { cp: -25, mate: null, pv: ['d4c5', 'f8c5'] },
       { cp: -36, mate: null, pv: ['b5d3', 'c5d4'] },
     ]
-    : [{ cp: -95, mate: null, pv: ['c5d4', 'e1g1', 'g8e7'] }]);
+    : [{ cp: 95, mate: null, pv: ['c5d4', 'e1g1', 'g8e7'] }]);
   const input = { fen: FRENCH, played_san: 'Be2', best_san: 'Bxc6+', classification: 'inaccuracy' as const, userId: 2, ownMove: true };
 
   it('says there is nothing concrete rather than leaving "why" empty', async () => {

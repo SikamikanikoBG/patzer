@@ -2,8 +2,8 @@ import { chatStream, type ChatMessage } from "./llm.js";
 import type { LlmPurpose } from "./usage.js";
 import { systemPrompt } from "./locales.js";
 import { correctionNote, explainMovePrompt, hintPrompt } from "./facts.js";
-import { contradiction, explainCoaching, fallbackText, hintCoaching, type CoachAction } from "./coaching.js";
-import { followupCoaching, followupFallback } from "./followup.js";
+import { contradiction, explainRequestCoaching, fallbackText, hintCoaching, type CoachAction } from "./coaching.js";
+import { followupCoaching, followupContradiction, followupFallback } from "./followup.js";
 import type { Audience, Classification, Language } from "../types.js";
 
 // The coach's answers end to end, shared by the /api/coach routes and the
@@ -62,16 +62,17 @@ async function checkedAnswer(
   lang: Language,
   verdict: string,
   fallback: () => string,
-  opts: RunOpts,
+  opts: RunOpts & { check?: (answer: string) => string | null },
 ): Promise<Pick<CoachAnswer, "text" | "source">> {
+  const check = opts.check ?? ((answer: string) => contradiction(answer, classification, lang));
   const first = clean(await generate([...conversation, { role: "user", content: question }], opts));
-  if (first && !contradiction(first, classification, lang)) {
+  if (first && !check(first)) {
     return { text: first, source: "llm" };
   }
   console.warn(`[coach] answer contradicted the verdict (${classification}); retrying`);
   const retry = { role: "user" as const, content: `${question}\n\n${correctionNote(lang, verdict)}` };
   const second = clean(await generate([...conversation, retry], { ...opts, temperature: 0.05 }));
-  if (second && !contradiction(second, classification, lang)) {
+  if (second && !check(second)) {
     return { text: second, source: "llm_retry" };
   }
   console.warn("[coach] retry contradicted the verdict too; using the facts-only answer");
@@ -91,7 +92,9 @@ export async function coachFollowup(
   aud: Audience,
 ): Promise<string> {
   const question = messages.at(-1)!.text;
-  const facts = await followupCoaching(params, question, userId, lang, aud);
+  const previous = messages.slice(0, -1);
+  const earlierQuestions = previous.filter(({ role }) => role === "user").map(({ text }) => text);
+  const facts = await followupCoaching(params, question, userId, lang, aud, earlierQuestions);
   const fallback = () => followupFallback(facts, lang);
   if (facts.named_moves.length && facts.named_moves.every((move) => !move.legal)) return fallback();
 
@@ -101,12 +104,13 @@ Answer the player's newest question briefly, in the language and at the level sp
 
 FACTS:
 ${JSON.stringify(facts, null, 2)}`;
-  const history: ChatMessage[] = messages.slice(0, -1).map(({ role, text }) => ({
+  const history: ChatMessage[] = previous.map(({ role, text }) => ({
     role: role === "coach" ? "assistant" : "user", content: text,
   }));
   const answer = await checkedAnswer(
     [{ role: "system", content: system }, ...history], question,
-    params.classification, lang, String(facts.verdict), fallback, { purpose: "coach_followup", userId },
+    params.classification, lang, facts.verdict, fallback,
+    { purpose: "coach_followup", userId, check: (text) => followupContradiction(text, params.classification, lang, facts) },
   );
   return answer.text;
 }
@@ -118,16 +122,7 @@ export async function coachExplain(
   aud: Audience,
   opts: RunOpts = {},
 ): Promise<CoachAnswer> {
-  // The move is the user's own when they're the one asking about their game
-  // (Play), or in Game Review when the move belongs to their colour.
-  const coaching = await explainCoaching({
-    fen: params.fen,
-    played_san: params.played_san,
-    best_san: params.best_san,
-    classification: params.classification,
-    userId,
-    ownMove: params.user_perspective ?? false,
-  }, lang, aud);
+  const coaching = await explainRequestCoaching(params, userId, lang, aud);
 
   const input = {
     ...params,
