@@ -427,6 +427,16 @@
     "miss": "Verpasst"
   },
   "coach": {
+    "followup": {
+      "placeholder": "Frag den Coach…",
+      "send": "Senden",
+      "whyBest": "Warum ist {{best}} der beste Zug?",
+      "afterBest": "Wie geht es nach {{best}} weiter?",
+      "whyPlayed": "Was war an {{played}} falsch?",
+      "limit": "Du hast sechs Rückfragen zu dieser Erklärung gestellt.",
+      "error": "Der Coach konnte nicht antworten. Versuch es erneut.",
+      "rateLimited": "Zu viele Fragen. Versuch es in ein paar Minuten erneut."
+    },
     "title": "Coach",
     "askExplain": "Warum war dieser Zug „{{cls}}“?",
     "askHint": "Gib mir einen Tipp",

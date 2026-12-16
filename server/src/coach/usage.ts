@@ -11,7 +11,7 @@ import type { LlmProvider } from './llm.js';
 // billing page knows which tier a key is on.
 
 /** Which feature made the call — the breakdown an operator actually needs. */
-export type LlmPurpose = 'coach_auto' | 'coach_explain' | 'hint' | 'review' | 'model_test' | 'other';
+export type LlmPurpose = 'coach_auto' | 'coach_explain' | 'coach_followup' | 'hint' | 'review' | 'model_test' | 'other';
 
 export interface LlmUsage {
   /** Prompt (input) tokens. */

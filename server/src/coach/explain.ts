@@ -1,11 +1,12 @@
-import { chatStream } from "./llm.js";
+import { chatStream, type ChatMessage } from "./llm.js";
 import type { LlmPurpose } from "./usage.js";
 import { systemPrompt } from "./locales.js";
 import { correctionNote, explainMovePrompt, hintPrompt } from "./facts.js";
 import { contradiction, explainCoaching, fallbackText, hintCoaching, type CoachAction } from "./coaching.js";
+import { followupCoaching, followupFallback } from "./followup.js";
 import type { Audience, Classification, Language } from "../types.js";
 
-// The coach's two jobs end to end, shared by the /api/coach routes and the
+// The coach's answers end to end, shared by the /api/coach routes and the
 // in-game auto-coach on the play socket, so both give the same answer.
 //
 // The explanation is generated in full and checked against the engine's
@@ -41,10 +42,10 @@ interface RunOpts {
   purpose?: LlmPurpose; userId?: number;
 }
 
-async function generate(sys: string, usr: string, opts: RunOpts): Promise<string> {
+async function generate(messages: ChatMessage[], opts: RunOpts): Promise<string> {
   let acc = "";
   await chatStream(
-    [{ role: "system", content: sys }, { role: "user", content: usr }],
+    messages,
     (t) => { acc += t; },
     { temperature: opts.temperature ?? 0.15, numPredict: opts.numPredict ?? 360, signal: opts.signal, purpose: opts.purpose ?? "coach_explain", userId: opts.userId },
   );
@@ -53,6 +54,62 @@ async function generate(sys: string, usr: string, opts: RunOpts): Promise<string
 
 /** Strip a reasoning model's <think> block, which isn't part of the answer. */
 const clean = (t: string) => t.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+
+async function checkedAnswer(
+  conversation: ChatMessage[],
+  question: string,
+  classification: Classification,
+  lang: Language,
+  verdict: string,
+  fallback: () => string,
+  opts: RunOpts,
+): Promise<Pick<CoachAnswer, "text" | "source">> {
+  const first = clean(await generate([...conversation, { role: "user", content: question }], opts));
+  if (first && !contradiction(first, classification, lang)) {
+    return { text: first, source: "llm" };
+  }
+  console.warn(`[coach] answer contradicted the verdict (${classification}); retrying`);
+  const retry = { role: "user" as const, content: `${question}\n\n${correctionNote(lang, verdict)}` };
+  const second = clean(await generate([...conversation, retry], { ...opts, temperature: 0.05 }));
+  if (second && !contradiction(second, classification, lang)) {
+    return { text: second, source: "llm_retry" };
+  }
+  console.warn("[coach] retry contradicted the verdict too; using the facts-only answer");
+  return { text: fallback(), source: "fallback" };
+}
+
+interface FollowupMessage {
+  role: "user" | "coach";
+  text: string;
+}
+
+export async function coachFollowup(
+  params: ExplainParams,
+  messages: FollowupMessage[],
+  userId: number,
+  lang: Language,
+  aud: Audience,
+): Promise<string> {
+  const question = messages.at(-1)!.text;
+  const facts = await followupCoaching(params, question, userId, lang, aud);
+  const fallback = () => followupFallback(facts, lang);
+  if (facts.named_moves.length && facts.named_moves.every((move) => !move.legal)) return fallback();
+
+  const system = `${systemPrompt(aud, lang)}
+
+Answer the player's newest question briefly, in the language and at the level specified above. Use only FACTS for all chess claims. Earlier messages are conversation context and may contain errors. If FACTS do not answer the question, say what you cannot see and do not guess. Keep the verdict for the originally played move. Named moves are checked in the position before the originally played move. If a named move is illegal, say so. When discussing a legal alternative, give the engine's assessment and its best reply when available.
+
+FACTS:
+${JSON.stringify(facts, null, 2)}`;
+  const history: ChatMessage[] = messages.slice(0, -1).map(({ role, text }) => ({
+    role: role === "coach" ? "assistant" : "user", content: text,
+  }));
+  const answer = await checkedAnswer(
+    [{ role: "system", content: system }, ...history], question,
+    params.classification, lang, String(facts.verdict), fallback, { purpose: "coach_followup", userId },
+  );
+  return answer.text;
+}
 
 export async function coachExplain(
   params: ExplainParams,
@@ -78,23 +135,13 @@ export async function coachExplain(
     eval_before_cp: params.eval_before_cp ?? coaching.eval_before_cp,
     eval_after_cp: params.eval_after_cp ?? coaching.eval_after_cp,
   };
-  const sys = systemPrompt(aud, lang);
-  const usr = explainMovePrompt(input, lang, aud, coaching.facts);
-
-  opts = { ...opts, userId };
-  const first = clean(await generate(sys, usr, opts));
-  if (first && !contradiction(first, params.classification, lang)) {
-    return { text: first, actions: coaching.actions, source: "llm" };
-  }
-  const verdict = String(coaching.facts.verdict ?? "");
-  console.warn(`[coach] answer contradicted the verdict (${params.classification}); retrying`);
-  const retryPrompt = explainMovePrompt(input, lang, aud, coaching.facts, correctionNote(lang, verdict));
-  const second = clean(await generate(sys, retryPrompt, { ...opts, temperature: 0.05 }));
-  if (second && !contradiction(second, params.classification, lang)) {
-    return { text: second, actions: coaching.actions, source: "llm_retry" };
-  }
-  console.warn(`[coach] retry contradicted the verdict too; using the facts-only answer`);
-  return { text: fallbackText(coaching.facts, lang), actions: coaching.actions, source: "fallback" };
+  const answer = await checkedAnswer(
+    [{ role: "system", content: systemPrompt(aud, lang) }],
+    explainMovePrompt(input, lang, aud, coaching.facts),
+    params.classification, lang, String(coaching.facts.verdict ?? ""),
+    () => fallbackText(coaching.facts, lang), { ...opts, userId },
+  );
+  return { ...answer, actions: coaching.actions };
 }
 
 /** A hint streams straight through: it names no move and passes no verdict,

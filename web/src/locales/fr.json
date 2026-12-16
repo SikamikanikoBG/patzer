@@ -427,6 +427,16 @@
     "miss": "Occasion manquée"
   },
   "coach": {
+    "followup": {
+      "placeholder": "Interrogez le coach…",
+      "send": "Envoyer",
+      "whyBest": "Pourquoi {{best}} est-il le meilleur coup ?",
+      "afterBest": "Que se passe-t-il après {{best}} ?",
+      "whyPlayed": "Qu’est-ce qui n’allait pas avec {{played}} ?",
+      "limit": "Vous avez posé six questions sur cette explication.",
+      "error": "Le coach n’a pas pu répondre. Réessayez.",
+      "rateLimited": "Trop de questions. Réessayez dans quelques minutes."
+    },
     "title": "Coach",
     "askExplain": "Pourquoi ce coup était {{cls}} ?",
     "askHint": "Donnez-moi un indice",

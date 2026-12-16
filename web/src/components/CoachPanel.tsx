@@ -5,31 +5,18 @@ import { Sparkles, Volume2, VolumeX, Pause, Play, Info, GraduationCap, Puzzle } 
 import { useAuth } from '../state/auth';
 import { speak, cancel as cancelSpeak } from '../lib/tts';
 import { renderMarkdown, stripReasoning } from '../lib/markdown';
+import { CoachStreamError, readCoachStream, type CoachAction } from '../lib/coachStream';
+import CoachFollowups from './CoachFollowups';
 import { ThinkingDots } from './Spinner';
 
 const MUTE_STORAGE_KEY = 'coach.mute';
 
-/** A next step the server suggests with an answer — rendered as a link, never
- *  written by the model, so it can't point anywhere that doesn't exist. */
-export type CoachAction = { kind: 'learn'; lesson: string } | { kind: 'train' };
-
-/** Parse one SSE block into its event name and data (data lines joined with
- *  newlines, as the SSE spec says). */
-export function parseSseBlock(block: string): { event: string; data: string } {
-  let event = 'message';
-  const data: string[] = [];
-  for (const line of block.split('\n')) {
-    if (line.startsWith('event:')) event = line.slice(6).trim();
-    // Strip exactly ONE leading space after `data:`. trimStart() would eat
-    // token-leading spaces sent by the LLM and glue words together.
-    else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
-  }
-  return { event, data: data.join('\n') };
-}
+type CoachRequest = { url: string; body: Record<string, unknown> };
+export type { CoachAction } from '../lib/coachStream';
 
 interface Props {
   systemConfigured: boolean;
-  request: (() => { url: string; body: Record<string, unknown> }) | null;
+  request: (() => CoachRequest) | null;
   /** When true, auto-fetches whenever `triggerKey` changes (debounced). */
   autoPlay?: boolean;
   /** Changes to this value re-trigger the request in autoPlay mode. */
@@ -40,7 +27,23 @@ interface Props {
   compact?: boolean;
 }
 
-export default function CoachPanel({ systemConfigured, request, autoPlay, triggerKey, debounceMs = 600, compact }: Props) {
+export default function CoachPanel({ systemConfigured, request, triggerKey, ...props }: Props) {
+  const { t } = useTranslation();
+  if (!systemConfigured) {
+    return <div className="card p-4 text-sm text-ink-500">{t('coach.notConfigured')}</div>;
+  }
+  // Callers create fresh request functions during ordinary renders. A change
+  // to the URL, payload or trigger identifies a new move or puzzle.
+  const context = request?.() ?? null;
+  return <CoachExplanation key={JSON.stringify([triggerKey, context])} request={context} {...props} />;
+}
+
+function CoachExplanation({ request, autoPlay, debounceMs = 600, compact }: {
+  request: CoachRequest | null;
+  autoPlay?: boolean;
+  debounceMs?: number;
+  compact?: boolean;
+}) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [text, setText] = useState('');
@@ -48,6 +51,7 @@ export default function CoachPanel({ systemConfigured, request, autoPlay, trigge
   const [error, setError] = useState<string | null>(null);
   const [actions, setActions] = useState<CoachAction[]>([]);
   const [speaking, setSpeaking] = useState(false);
+  const [answerReady, setAnswerReady] = useState(false);
   // The exact request body sent on the most-recent ask, surfaced via the
   // "Show context" toggle so the user can see what FACTS the LLM had to work
   // with — answers "what is actually being injected into the prompt?"
@@ -76,50 +80,20 @@ export default function CoachPanel({ systemConfigured, request, autoPlay, trigge
     abortRef.current?.abort();
     const ac = new AbortController(); abortRef.current = ac;
 
-    setText(''); setBusy(true); setError(null); setActions([]);
-    const { url, body } = request();
+    setText(''); setBusy(true); setError(null); setActions([]); setAnswerReady(false);
+    const { url, body } = request;
     setLastBody(body);
-    let acc = '';
     try {
-      const res = await fetch(url, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'patzer' },
-        body: JSON.stringify(body),
-        signal: ac.signal,
-      });
-      if (!res.ok || !res.body) {
-        setError(`HTTP ${res.status}`); setBusy(false); return;
-      }
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let buf = '';
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let nl;
-        while ((nl = buf.indexOf('\n\n')) >= 0) {
-          const block = buf.slice(0, nl);
-          buf = buf.slice(nl + 2);
-          const { event, data } = parseSseBlock(block);
-          if (event === 'message') {
-            acc += data;
-            setText(acc);
-          } else if (event === 'actions') {
-            try { setActions(JSON.parse(data) as CoachAction[]); } catch { /* ignore */ }
-          } else if (event === 'error') {
-            setError(t('coach.error'));
-          }
-        }
+      const answer = await readCoachStream(url, body, ac.signal, { onText: setText, onActions: setActions });
+      if (ac.signal.aborted) return;
+      setAnswerReady(!!stripReasoning(answer).trim());
+      if (autoPlay && answer.trim() && user?.profile.tts_enabled && !mutedRef.current) {
+        playTts(answer);
       }
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setError((e as Error).message);
+      if (!ac.signal.aborted) setError(e instanceof CoachStreamError && !e.status ? t('coach.error') : (e as Error).message);
     } finally {
-      setBusy(false);
-      if (autoPlay && acc.trim() && user?.profile.tts_enabled && !mutedRef.current) {
-        playTts(acc);
-      }
+      if (!ac.signal.aborted) setBusy(false);
     }
   }
 
@@ -144,24 +118,17 @@ export default function CoachPanel({ systemConfigured, request, autoPlay, trigge
     if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
   }
 
-  // Always-on mode: re-fetch (debounced) when triggerKey changes
+  // The keyed panel remounts on a new position. Resuming a completed
+  // explanation preserves its thread and only reschedules interrupted asks.
   useEffect(() => {
-    if (!autoPlay || !request || muted) return;
+    if (!autoPlay || !request || muted || answerReady) return;
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => { void ask(); }, debounceMs);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [triggerKey, autoPlay, muted]);
+  }, [autoPlay, muted]);
 
   useEffect(() => () => { abortRef.current?.abort(); cancelSpeak(); }, []);
-
-  if (!systemConfigured) {
-    return (
-      <div className="card p-4 text-sm text-ink-500">
-        {t('coach.notConfigured')}
-      </div>
-    );
-  }
 
   return (
     <div className={`card overflow-hidden ${compact ? 'p-3' : 'p-4'}`}>
@@ -227,6 +194,9 @@ export default function CoachPanel({ systemConfigured, request, autoPlay, trigge
         <div className="mt-2 text-xs text-ink-400"><ThinkingDots /></div>
       )}
       {!muted && error && <div className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{error}</div>}
+      {answerReady && request?.url === '/api/coach/explain' && (
+        <CoachFollowups context={request.body} muted={muted} />
+      )}
       {showContext && lastBody && (
         <details open className="mt-3 rounded-lg border border-ink-200 bg-ink-50 p-2 text-xs dark:border-ink-700 dark:bg-ink-900/40">
           <summary className="cursor-pointer text-ink-500">{t('coach.contextSent')}</summary>

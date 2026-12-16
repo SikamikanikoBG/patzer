@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { streamSSE } from 'hono/streaming';
 import { requireAuth } from '../auth/middleware.js';
 import { llmConfigured } from '../coach/llm.js';
-import { coachExplain, coachHint } from '../coach/explain.js';
+import { coachExplain, coachFollowup, coachHint } from '../coach/explain.js';
 import { explainCoaching, fallbackText } from '../coach/coaching.js';
 import { LANGUAGES, type Audience, type Classification, type Language } from '../types.js';
 
@@ -52,6 +52,64 @@ router.post('/explain', async (c) => {
       );
       if (answer.actions.length) await stream.writeSSE({ event: 'actions', data: JSON.stringify(answer.actions) });
       await stream.writeSSE({ data: answer.text });
+    } catch (err) {
+      await stream.writeSSE({ event: 'error', data: err instanceof Error ? err.message : String(err) });
+    }
+    await stream.writeSSE({ event: 'done', data: '' });
+  });
+});
+
+const followupSchema = z.object({
+  context: explainSchema,
+  messages: z.array(z.object({
+    role: z.enum(['user', 'coach']),
+    text: z.string().max(600).trim().min(1),
+  })).min(1).max(12).refine((messages) =>
+    messages.length % 2 === 1 && messages.every(({ role }, i) => role === (i % 2 === 0 ? 'user' : 'coach')),
+  ),
+});
+
+const FOLLOWUP_WINDOW_MS = 10 * 60 * 1000;
+const FOLLOWUP_RATE_LIMIT = 30;
+const followupWindows = new Map<number, { count: number; expires: number }>();
+let nextFollowupSweep = 0;
+
+function takeFollowupSlot(userId: number): number {
+  const now = Date.now();
+  if (now >= nextFollowupSweep) {
+    for (const [id, window] of followupWindows) {
+      if (window.expires <= now) followupWindows.delete(id);
+    }
+    nextFollowupSweep = now + FOLLOWUP_WINDOW_MS;
+  }
+  const window = followupWindows.get(userId);
+  if (!window || window.expires <= now) {
+    followupWindows.set(userId, { count: 1, expires: now + FOLLOWUP_WINDOW_MS });
+    return 0;
+  }
+  if (window.count >= FOLLOWUP_RATE_LIMIT) return Math.ceil((window.expires - now) / 1000);
+  window.count++;
+  return 0;
+}
+
+router.post('/followup', async (c) => {
+  const user = c.get('user');
+  const parsed = followupSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: 'invalid_input' }, 400);
+
+  const retryAfter = takeFollowupSlot(user.id);
+  if (retryAfter) {
+    c.header('Retry-After', String(retryAfter));
+    return c.json({ error: 'rate_limited' }, 429);
+  }
+
+  const { context, messages } = parsed.data;
+  return streamSSE(c, async (stream) => {
+    try {
+      const answer = await coachFollowup(
+        context, messages, user.id, context.language ?? user.profile.language, context.audience ?? user.profile.audience,
+      );
+      await stream.writeSSE({ data: answer });
     } catch (err) {
       await stream.writeSSE({ event: 'error', data: err instanceof Error ? err.message : String(err) });
     }

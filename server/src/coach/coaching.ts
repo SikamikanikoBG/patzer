@@ -85,6 +85,11 @@ const stockfishLines: CoachEngine = async (fen, n) => (await stockfishLinesBatch
 
 let coachEngine: CoachEngine = stockfishLines;
 let coachEngineBatch: CoachEngineBatch = stockfishLinesBatch;
+
+export function evaluateCoachPositions(positions: Parameters<CoachEngineBatch>[0]) {
+  return coachEngineBatch(positions);
+}
+
 /** Swap the engine — tests use a scripted one. Returns the previous one. */
 export function setCoachEngine(e: CoachEngine): CoachEngine {
   const prev = coachEngine;
@@ -116,7 +121,7 @@ function uciToSan(fen: string, uci: string): string | null {
  *  "the opponent's best answer: ..., short castles, the knight from g8 to e7"
  *  for a line whose castling was the player's own move, and the model — doing
  *  nothing wrong — told the player their opponent had castled. */
-function naturalLine(fen: string, pv: string[], max: number, lang: Language, aud: Audience, label?: (ply: number) => string): string[] {
+export function naturalLine(fen: string, pv: string[], max: number, lang: Language, aud: Audience, label?: (ply: number) => string): string[] {
   const out: string[] = [];
   let pos = fen;
   for (const uci of pv.slice(0, max)) {
@@ -656,6 +661,8 @@ export interface ExplainCoaching {
   eval_before_cp: number | null;
   eval_after_cp: number | null;
   mistakeKind: MistakeKind | null;
+  bestSan: string | null;
+  bestLine: EngineLine | undefined;
 }
 
 /** How to name the two sides in an engine line. "You" only for the player's
@@ -688,7 +695,7 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   const wantAfter = fenAfter !== null && !new Chess(fenAfter).isGameOver();
   const reqs = [{ fen: input.fen, n: 3 }];
   if (wantAfter) reqs.push({ fen: fenAfter!, n: 1 });
-  const lines = await coachEngineBatch(reqs);
+  const lines = await evaluateCoachPositions(reqs);
   const before = lines[0] ?? null;
   const after = wantAfter ? lines[1] ?? null : null;
 
@@ -786,6 +793,8 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
     eval_before_cp: evalBefore,
     eval_after_cp: evalAfter,
     mistakeKind: kind,
+    bestSan,
+    bestLine: before?.find((line) => line.pv[0] && uciToSan(input.fen, line.pv[0]) === bestSan),
   };
 }
 
