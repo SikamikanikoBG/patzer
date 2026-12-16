@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: Publish the MCP server as @patzer/mcp
+
+- The stdio MCP server is now an installable package: `npx -y @patzer/mcp`, with `bin`, `files`, `publishConfig` and a package README.
+- A `Publish MCP package` workflow publishes it to npm on demand once an `NPM_TOKEN` secret exists.
+
 ## [7.32.0] — 2026-12-15
 
 *Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan).*
