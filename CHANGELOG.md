@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: the Chess.com sync runs Stockfish lean
+
+- Games the background Chess.com sync analyzes now start Stockfish with 20% of the
+  configured `STOCKFISH_THREADS` and `STOCKFISH_HASH`, so the sweep competes less with
+  the analyses people are actually waiting for. Runs the player watches — the Analyze
+  button, the automatic post-game analysis — keep the full amount. The normal clamps
+  still apply: never fewer than 1 thread, never below Patzer's 16 MB hash floor.
+
 ## [7.32.0] — 2026-12-15
 
 *Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan).*

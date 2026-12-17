@@ -1137,7 +1137,7 @@ async function endPvpGame(session: PvpSession, result: '1-0' | '0-1' | '1/2-1/2'
   // Apply Glicko-1 rating updates if the game was rated.
   applyRatedUpdate(session, result);
 
-  // Background analyze for both rows
+  // Post-game analysis for both rows (full engine resources — the players watch it)
   setImmediate(async () => {
     try {
       // Look up the games row (any color) to get rating + opponent context for the

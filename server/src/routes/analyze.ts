@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Chess } from 'chess.js';
 import { db } from '../db.js';
 import { requireAuth } from '../auth/middleware.js';
-import { createAnalysisEngine } from '../chess/engine.js';
+import { createAnalysisEngine, engineResources } from '../chess/engine.js';
 import {
   classifyByWpDrop, refineClassification, normalizeEval, cpToWinPct,
   cpLossForPly, cpLossForAcpl, moveAccuracy, estimateElo, estimateGamePerformance, BOOK_PLIES,
@@ -188,8 +188,8 @@ router.post('/position', async (c) => {
     const engine = createAnalysisEngine();
     try {
       await engine.start();
-      const threads = Math.max(1, Math.min(16, Number(process.env.STOCKFISH_THREADS) || 2));
-      const hashMb = Math.max(16, Math.min(4096, Number(process.env.STOCKFISH_HASH) || 64));
+      // Shared engine tunables; the lighter 64 MB default suits a single position.
+      const { threads, hashMb } = engineResources({ defaultHashMb: 64 });
       await engine.setOption('Threads', String(threads));
       await engine.setOption('Hash', String(hashMb));
       const result = await engine.evaluateMulti(fen, depth, lines);
@@ -257,18 +257,28 @@ interface PerformanceContext {
   opponentRd: number | null;
 }
 
+interface AnalyzeOptions {
+  /** The Chess.com sync sweep — a run nobody is waiting on — gets the reduced
+   *  engine resources (engineResources); everything else keeps the full
+   *  configured amount. */
+  background?: boolean;
+}
+
 // Backwards-compatible export: callers in ws/play.ts use this signature.
+// `options.background` marks the Chess.com sync sweep — the one run nobody is
+// waiting on: it gets the reduced engine resources, see engineResources.
 export async function analyzePgn(
   pgn: string,
   depth: number,
   onProgress?: (done: number, total: number) => void,
+  options: AnalyzeOptions = {},
 ): Promise<AnalysisResult> {
   return analyzePgnFull(pgn, depth, {
     score: null,
     userColor: 'white',
     opponentRating: null,
     opponentRd: null,
-  }, onProgress);
+  }, onProgress, options);
 }
 
 export async function analyzePgnFull(
@@ -276,6 +286,7 @@ export async function analyzePgnFull(
   depth: number,
   perf: PerformanceContext,
   onProgress?: (done: number, total: number) => void,
+  options: AnalyzeOptions = {},
 ): Promise<AnalysisResult> {
   const chess = new Chess();
   chess.loadPgn(pgn, { strict: false });
@@ -306,9 +317,9 @@ export async function analyzePgnFull(
   try {
     await engine.start();
     await engine.setOption('Skill Level', 20);
-    // Operational tunables — bigger boxes can spend more. Defaults match v6.
-    const threads = Math.max(1, Math.min(16, Number(process.env.STOCKFISH_THREADS) || 2));
-    const hashMb = Math.max(16, Math.min(4096, Number(process.env.STOCKFISH_HASH) || 128));
+    // Operational tunables — bigger boxes can spend more; a background run
+    // gets a fraction of them (see engineResources).
+    const { threads, hashMb } = engineResources({ background: options.background });
     await engine.setOption('Threads', String(threads));
     await engine.setOption('Hash', String(hashMb));
     // `ucinewgame` clears the transposition table so this analysis isn't
