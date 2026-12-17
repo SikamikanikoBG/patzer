@@ -258,6 +258,51 @@ const PHRASES: Record<Language, Phrases> = {
       topIdea: (r) => `ما تحققه أفضل نقلة للمحرك: ${r}.`,
     },
   },
+
+  fa: {
+    on: "در",
+    allowsMate: (m) => `این حرکت به حریف اجازه می‌دهد فوراً مات کند: ${m}.`,
+    hangs: (p) => `بعد از این حرکت بی‌دفاع ماند: ${p}. حریف می‌تواند مهره ببرد.`,
+    opponentReply: (m) => `بهترین پاسخ حریف و ادامه‌اش: ${m}.`,
+    nothingConcrete: "این حرکت چیزی از دست نمی‌دهد و اجازهٔ مات هم نمی‌دهد — فقط از بهترین حرکت ضعیف‌تر است.",
+    missedChance: "مهم اینجا کاری نیست که این حرکت کرد، بلکه چیزی است که از دست داد: حرکت بهتر پایین چیزی می‌برد.",
+    side: { you: "تو", opponent: "حریف", white: "سفید", black: "سیاه" },
+    reasons: {
+      mate: "این مات است", stopsMate: "تهدید مات را دفع می‌کند", threatensMate: "تهدید به مات می‌کند",
+      check: "کیش می‌دهد", castles: "شاه را به جای امن می‌برد", develops: "یک مهره را گسترش می‌دهد",
+      wins: (p) => `مهره می‌برد (${p})`, fork: (ps) => `هم‌زمان به دو مهره حمله می‌کند (${ps})`,
+      trades: (p) => `یک تعویض است — حریف مهره را پس می‌گیرد (${p})`,
+      saves: (p) => `مهرهٔ در خطر را نجات می‌دهد (${p})`, threatens: (p) => `به مهره‌ای که خوب دفاع نشده حمله می‌کند (${p})`,
+    },
+    quiet: "حرکتی آرام که موقعیت را بهتر می‌کند",
+    takeaway: {
+      allowed_mate: "قبل از هر حرکت، همهٔ کیش‌هایی را که حریف بعد از آن می‌تواند بدهد بررسی کن، مخصوصاً روی خانه‌های اطراف شاهت.",
+      hung_piece: "قبل از اینکه مهره را رها کنی، از خودت بپرس: بعد از این حرکت حریف چه چیزی را می‌تواند بگیرد و آیا از آن دفاع شده؟",
+      missed_mate: "وقتی شاه حریف خانهٔ کمی دارد، اول همهٔ کیش‌ها را بررسی کن: شاید مات باشد.",
+      missed_win: "وقتی در حال بردن هستی، اول دنبال حرکت اجباری بگرد: کیش، گرفتن، تهدید.",
+      missed_tactic: "دنبال مهره‌هایی بگرد که بی‌دفاع‌اند یا می‌شود هم‌زمان دو بار به آن‌ها حمله کرد. تاکتیک همان‌جا پنهان است.",
+      positional: "حرکتت را با حرکت بهتر مقایسه کن: هر کدام برای مهره‌ها و شاهت چه می‌کند؟",
+    },
+    kind: {
+      allowed_mate: "اجازه دادن به مات سریع", hung_piece: "بی‌دفاع گذاشتن مهره", missed_mate: "از دست دادن مات",
+      missed_win: "از دست دادن برد", missed_tactic: "ندیدن تاکتیک",
+    },
+    pattern: (n, t, l) => `الگویی از بازی‌های اخیرت (${n} از ${t} بازی آخر): ${l}.`,
+    weakPhase: (w, _wa, b) => `ضعیف‌ترین مرحلهٔ بازی‌ات در این اواخر: ${w} — ${b} را بهتر بازی می‌کنی.`,
+    phase: { opening: "گشایش", middlegame: "وسط بازی", endgame: "آخر بازی" },
+    greatFinds: (n) => `در بازی‌های اخیرت ${n} حرکت عالی یا درخشان داشته‌ای.`,
+    trainer: (n, m) => `همین موقعیت در تمرین‌دهندهٔ گشایش تو هست (${n} بار اشتباه)؛ حرکت درست آنجا ${m} است.`,
+    hint: {
+      mateAvailable: "در این موقعیت برای تو یک مات وجود دارد.",
+      mateThreat: "حریف تهدید می‌کند در حرکت بعد مات کند.",
+      inCheck: "شاه تو کیش است.",
+      ourHanging: (ps) => `زیر حمله و ناامن: ${ps}.`,
+      theirHanging: (ps) => `حریف مهره‌ای دارد که خوب دفاع نشده: ${ps}.`,
+      undeveloped: (ps) => `هنوز در خانهٔ اول: ${ps}. اول گسترش مهره‌ها.`,
+      notCastled: "شاه تو هنوز قلعه نرفته است.",
+      topIdea: (r) => `کاری که بهترین حرکت موتور انجام می‌دهد: ${r}.`,
+    },
+  },
   bg: {
     on: "на",
     allowsMate: (m) => `След този ход противникът дава мат веднага: ${m}.`,
@@ -813,6 +858,7 @@ export async function hintCoaching(fen: string, userId: number, lang: Language, 
 // answer is checked before anyone sees it.
 const PRAISE: Record<Language, RegExp> = {
   ar: /(عبقري|رائع|ممتاز|أحسنت|لعب جيد|نقلة جيدة|نقلة قوية|مثالي)/u,
+  fa: /(عالی|درخشان|آفرین|حرکت خوب|حرکت قوی|خوب بازی کرد|فوق[‌ ]?العاده|بی[‌ ]?نقص|هوشمندانه|محکم|کارت خوب بود|بسیار خوب|زیبا بود)/u,
   en: /\b(great|excellent|brilliant|well played|nicely|nice move|good move|strong move|solid|fantastic|superb|perfect|clever|well done)\b/i,
   // Comparatives are not praise: "по-добър ход" is "a better move" — the
   // mistake verdict itself says it.
@@ -827,6 +873,7 @@ const PRAISE: Record<Language, RegExp> = {
 };
 const BLAME: Record<Language, RegExp> = {
   ar: /(خطأ|هفوة|فرصة ضائعة)/u,
+  fa: /(اشتباه|بی[‌ ]?دقتی|خطا)/u,
   en: /\b(blunder|mistake|inaccura)/i,
   bg: /(грешк|блъндер|неточност|гаф)/i,
   es: /(error|imprecisi|fallo grave)/i,
@@ -845,7 +892,7 @@ export function contradiction(text: string, classification: Classification, lang
     const praise = PRAISE[lang] ?? PRAISE.en;
     // The opening sets the verdict the player hears; later sentences may
     // fairly call the *better* move strong, but not the one that was played.
-    if (praise.test(firstSentence(lang === "ar" ? text.replace(/؟/g, "?") : text))) return "praise_for_mistake";
+    if (praise.test(firstSentence(lang === "ar" || lang === "fa" ? text.replace(/؟/g, "?") : text))) return "praise_for_mistake";
   } else if (BLAME[lang]?.test(text) || BLAME.en.test(text)) {
     return "blame_for_good_move";
   }
@@ -865,5 +912,5 @@ export function fallbackText(c: ExplainCoaching["facts"], lang: Language, opts: 
 }
 
 function betterWord(lang: Language): string {
-  return { en: "Better:", bg: "По-добре:", es: "Mejor:", de: "Besser:", ru: "Лучше:", fr: "Mieux :", uk: "Краще:", ar: "الأفضل:" }[lang] ?? "Better:";
+  return { en: "Better:", bg: "По-добре:", es: "Mejor:", de: "Besser:", ru: "Лучше:", fr: "Mieux :", uk: "Краще:", ar: "الأفضل:", fa: "بهتر:" }[lang] ?? "Better:";
 }

@@ -15,6 +15,7 @@ const CASTLE_SHORT: Record<Language, string> = {
   fr: "petit roque",
   uk: "коротка рокіровка",
   ar: "تبييت قصير",
+  fa: "قلعه‌روی کوتاه",
 };
 
 const CASTLE_LONG: Record<Language, string> = {
@@ -26,6 +27,7 @@ const CASTLE_LONG: Record<Language, string> = {
   fr: "grand roque",
   uk: "довга рокіровка",
   ar: "تبييت طويل",
+  fa: "قلعه‌روی بلند",
 };
 
 type MoveFormatParams = {
@@ -150,6 +152,20 @@ const MOVE_DESCRIPTIONS: Record<
       if (promo) extra += `، مع الترقية إلى ${promo}`;
       if (isMate) extra += " (كش مات)";
       else if (isCheck) extra += " (كش)";
+      return extra;
+    },
+  },
+  // Farsi is verb-final: "اسب سرباز را در e5 می‌گیرد" (the knight the pawn on e5 takes).
+  fa: {
+    capture: ({ pieceName, captured, to }) =>
+      `${pieceName} ${captured} را در ${to} می‌گیرد`,
+    pawn: ({ pieceName, to }) => `${pieceName} به ${to}`,
+    default: ({ pieceName, from, to }) => `${pieceName} از ${from} به ${to}`,
+    suffix: ({ promo, isCheck, isMate }) => {
+      let extra = "";
+      if (promo) extra += `، ارتقا به ${promo}`;
+      if (isMate) extra += " (کیش و مات)";
+      else if (isCheck) extra += " (کیش)";
       return extra;
     },
   },

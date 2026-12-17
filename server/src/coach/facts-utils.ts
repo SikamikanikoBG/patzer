@@ -151,6 +151,17 @@ export function evaluationStateNatural(
         case "losing": return "وضعية خاسرة";
       }
 
+    case "fa":
+      switch (key) {
+        case "winning": return "موقعیت برنده";
+        case "clearly_better": return "به‌وضوح بهتر";
+        case "slightly_better": return "کمی بهتر";
+        case "equal": return "تقریباً برابر";
+        case "slightly_worse": return "کمی بدتر";
+        case "clearly_worse": return "به‌وضوح بدتر";
+        case "losing": return "موقعیت بازنده";
+      }
+
     case "en":
     default:
       switch (key) {
@@ -228,6 +239,9 @@ export function boardPiecesNatural(
           case "ar":
             location = `${pieceName} على ${sq}`;
             break;
+          case "fa":
+            location = `${pieceName} در ${sq}`;
+            break;
           default:
             location = `${pieceName} on ${sq}`;
         }
@@ -253,6 +267,9 @@ export function boardPiecesNatural(
         return `${n} ${ukPlural(n, "пішак", "пішаки", "пішаків")}`;
       case "ar":
         return `البيادق: ${n}`;
+      case "fa":
+        // A count takes the singular in Persian: "۳ سرباز".
+        return `${n} ${names.P}`;
       case "en":
       default:
         return `${n} ${names.P}${n === 1 ? "" : "s"}`;
@@ -289,6 +306,7 @@ export function materialBalanceNatural(
     if (language === "fr") return "le matériel est égal";
     if (language === "uk") return "матеріал рівний";
     if (language === "ar") return "القطع متكافئة";
+    if (language === "fa") return "تعداد مهره‌ها برابر است";
     return "material is equal";
   }
 
@@ -305,6 +323,7 @@ export function materialBalanceNatural(
       else if (language === "fr") pieceLabel = `${abs.toFixed(0)} pions`;
       else if (language === "uk") pieceLabel = `${abs.toFixed(0)} пішаки`;
       else if (language === "ar") pieceLabel = `${abs.toFixed(0)} بيادق`;
+      else if (language === "fa") pieceLabel = `${abs.toFixed(0)} ${names.P}`;
       else pieceLabel = `${abs.toFixed(0)} ${names.P}s`;
     } else {
       pieceLabel = names.P!;
@@ -341,6 +360,11 @@ export function materialBalanceNatural(
   }
   if (language === "ar") {
     return ahead ? `تتفوق بقيمة ${pieceLabel}` : `تتأخر بقيمة ${pieceLabel}`;
+  }
+  if (language === "fa") {
+    // "2 سرباز" already carries its number; a single piece needs "یک".
+    const label = /^\d/.test(pieceLabel) ? pieceLabel : `یک ${pieceLabel}`;
+    return ahead ? `${label} بیشتر داری` : `${label} کمتر داری`;
   }
   return ahead ? `you are up a ${pieceLabel}` : `you are down a ${pieceLabel}`;
 }
