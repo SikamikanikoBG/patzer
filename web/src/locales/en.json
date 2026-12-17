@@ -195,7 +195,7 @@
     "clone": {
       "title": "Opponent",
       "label": "{{name}} (clone)",
-      "desc": "Plays {{name}}'s own moves while the position is in their games, then picks moves the way they tend to.",
+      "desc": "Plays {{name}}'s own moves while the position is in their games. After that it plays their kind of move, but with engine tactics, so expect it to be sharper than their rating.",
       "normalBot": "Normal bot instead",
       "book": "{{name}}'s own move here ({{san}}: {{games}}/{{total}} games)"
     }

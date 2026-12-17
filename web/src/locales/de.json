@@ -195,7 +195,7 @@
     "clone": {
       "title": "Gegner",
       "label": "{{name}} (Klon)",
-      "desc": "Spielt die eigenen Züge von {{name}}, solange die Stellung in seinen Partien vorkam, und wählt danach Züge so, wie er es meist tut.",
+      "desc": "Spielt die eigenen Züge von {{name}}, solange die Stellung in seinen Partien vorkam. Danach spielt er seine Art von Zügen, aber mit Engine-Taktik – rechne also mit mehr Schärfe, als seine Wertung erwarten lässt.",
       "normalBot": "Lieber normaler Bot",
       "book": "Eigener Zug von {{name}} hier ({{san}}: {{games}}/{{total}} Partien)"
     }
