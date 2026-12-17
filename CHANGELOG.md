@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: Bishop-knight mate and queen-vs-rook lessons
+
+- The Learn section's advanced "Queen and minor-piece endgames" course gains two lessons: **Bishop and knight mate** (drive the king to the corner of the bishop's colour — demo mate, mate in one, corner quiz, play it out) and **Queen against rook** (the technical win — the queen hunts the passive rook while the king supports the mate; intro, mate in one, plan quiz, play it out).
+- Both lessons are checked by the lesson content tests and by Stockfish (`verify:lessons`), and are translated into every Learn language.
+
 ## [7.33.0] — 2026-12-19
 
 *Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf).*
