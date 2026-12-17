@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: Coordinate and notation trainers in Train
+
+- **Coordinates.** A 30-second drill that works both ways: a square's name is
+  shown and you click it, or a square lights up and you type its name. Play
+  it from White's or Black's side, with or without coordinates on the board.
+  Your best score for each mode is kept on this device.
+- **Notation.** A move is played on the board and you write it as a
+  scoresheet would: c4, Qe4, Nxf7+, O-O. Check and mate marks are optional,
+  castling may be written with zeros, and wrong capitals ("nf3") get their
+  own hint. A short key to the notation sits beside the board.
+- Both are new tabs on the Train page (`?tab=coordinates`, `?tab=notation`),
+  translated into every interface language.
+
 ## [7.32.0] — 2026-12-15
 
 *Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan).*

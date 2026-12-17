@@ -881,7 +881,9 @@
     },
     "tabs": {
       "mine": "De vos parties",
-      "puzzles": "Puzzles"
+      "puzzles": "Puzzles",
+      "coordinates": "Coordonnées",
+      "notation": "Notation"
     },
     "puzzles": {
       "intro": "Puzzles tactiques de la base de données Lichess, choisis pour correspondre à votre classement de puzzle. Le premier essai compte : résolvez le puzzle et votre classement augmente.",
@@ -924,6 +926,52 @@
         "more": "Plus de puzzles",
         "already": "Vous avez déjà fait celui-ci aujourd'hui — le refaire ne change ni votre classement ni votre série."
       }
+    },
+    "coords": {
+      "title": "Entraînement aux coordonnées",
+      "intro": "Apprenez le nom des cases jusqu'à ne plus avoir à les compter. Vous avez 30 secondes : combien en trouverez-vous ?",
+      "modeFind": "Trouver la case",
+      "modeName": "Nommer la case",
+      "sideWhite": "Côté Blancs",
+      "sideBlack": "Côté Noirs",
+      "showCoords": "Afficher les coordonnées sur l'échiquier",
+      "start": "Commencer",
+      "again": "Rejouer",
+      "taskFind": "Cliquez sur cette case",
+      "taskName": "Quelle case est allumée ?",
+      "inputPlaceholder": "ex. e4",
+      "time": "Temps",
+      "score": "Score",
+      "mistakes": "Erreurs",
+      "best": "Record",
+      "done": "Temps écoulé !",
+      "doneScore": "{{score}} cases en 30 secondes",
+      "newBest": "Nouveau record !"
+    },
+    "notation": {
+      "title": "Entraînement à la notation",
+      "intro": "Un coup est joué sur l'échiquier. Notez-le comme sur une feuille de partie : c4, Qe4, Nxf7+.",
+      "whitePlayed": "Les Blancs viennent de jouer : notez le coup",
+      "blackPlayed": "Les Noirs viennent de jouer : notez le coup",
+      "flip": "Retourner l'échiquier",
+      "placeholder": "ex. Nf3",
+      "check": "Vérifier",
+      "showAnswer": "Voir la réponse",
+      "next": "Coup suivant",
+      "correct": "Correct !",
+      "wrong": "Pas tout à fait, c'était",
+      "answer": "Le coup était",
+      "caseHint": "Les pièces prennent une majuscule (K, Q, R, B, N) ; les colonnes s'écrivent en minuscules (a–h).",
+      "score": "Réussis",
+      "streak": "Série",
+      "bestStreak": "Meilleure série",
+      "legendTitle": "Comment on note les coups",
+      "legendPieces": "Notation anglaise : K roi · Q dame · R tour · B fou · N cavalier. Un pion n'a pas de lettre : e4.",
+      "legendCapture": "x indique une prise : Bxe5. Pour une prise de pion, on commence par sa colonne : exd5.",
+      "legendCheck": "+ signifie échec et # échec et mat. Ici, vous pouvez les omettre.",
+      "legendCastle": "O-O est le petit roque, O-O-O le grand roque.",
+      "legendPromo": "=Q est une promotion : e8=Q.",
+      "legendDisambig": "Si deux pièces identiques peuvent aller sur la case, on ajoute la colonne ou la rangée de départ : Nbd2, R1e2."
     }
   },
   "learn": {
