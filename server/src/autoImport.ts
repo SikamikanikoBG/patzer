@@ -79,8 +79,10 @@ async function analyzePending(): Promise<void> {
     try {
       // Registered as the game's analysis run, so the UI shows it as running
       // (with progress) and Analyze joins it instead of starting another.
+      // Background: nobody is waiting on it, so Stockfish gets the reduced
+      // resources (engineResources) instead of the full configured amount.
       await runAnalysisJob(row.id, row.user_id, 14, async (onProgress) => {
-        const analysis = await analyzePgn(row.pgn, 14, onProgress);
+        const analysis = await analyzePgn(row.pgn, 14, onProgress, { background: true });
         saveAnalysis(row.id, analysis);
         return analysis;
       });
