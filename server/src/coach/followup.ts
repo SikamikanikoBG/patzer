@@ -19,6 +19,7 @@ const pawnMoveCues: Record<Language, RegExp> = {
   fr: /et si|coup|jou[ée]|après|à la place/iu,
   uk: /що якби|хід|зігра|після|замість/iu,
   ar: /ماذا لو|نقلة|لعب|بعد|بدل/u,
+  fa: /اگر|حرکت|بازی|بعد|به[‌ ]جای/u,
 };
 
 const squareCues: Record<Language, RegExp> = {
@@ -30,6 +31,7 @@ const squareCues: Record<Language, RegExp> = {
   fr: /\b(?:sur|depuis|case)\s*$/iu,
   uk: /(?:на|з|полі)\s*$/iu,
   ar: /(?:على|في|من|المربع)\s*$/u,
+  fa: /(?:روی|در|از|خانهٔ?)\s*$/u,
 };
 
 const wording = {
@@ -41,6 +43,7 @@ const wording = {
   fr: { white: "Les blancs", black: "Les noirs", illegal: "Ce coup n’est pas légal dans cette position.", unavailable: "Je n’ai pas de variante du moteur pour ce coup.", line: "Variante du moteur" },
   uk: { white: "Білі", black: "Чорні", illegal: "У цій позиції такий хід неможливий.", unavailable: "Я не маю варіанта рушія для цього ходу.", line: "Варіант рушія" },
   ar: { white: "الأبيض", black: "الأسود", illegal: "هذه النقلة غير قانونية هنا.", unavailable: "ليست لدي متابعة من المحرّك لهذه النقلة.", line: "متابعة المحرّك" },
+  fa: { white: "سفید", black: "سیاه", illegal: "این حرکت در این وضعیت مجاز نیست.", unavailable: "موتور برای این حرکت دنباله‌ای ندارد.", line: "دنبالهٔ موتور" },
 } satisfies Record<Language, { white: string; black: string; illegal: string; unavailable: string; line: string }>;
 
 export function replayHintLine(fen: string, san: string[]): Move[] | null {
@@ -124,6 +127,7 @@ const explorationCues: Record<Language, RegExp> = {
   fr: /explor|alternativ|compar|autres coups|approfond|et si/iu,
   uk: /дослід|детальніше|альтернатив|порівняй|інші ходи|що якби/iu,
   ar: /استكشف|تعمق|بدائل|قارن|نقلات أخرى|ماذا لو/u,
+  fa: /بررسی|بیشتر|مقایسه|جایگزین|حرکت[‌ ]های دیگر|اگر/u,
 };
 
 /** A fresh, bounded search only when the player asks for more than the displayed line. */
