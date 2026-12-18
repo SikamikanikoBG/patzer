@@ -157,6 +157,28 @@ const followupFacts = () => JSON.parse(prompts[0]!.system.split('\nFACTS:\n')[1]
 };
 
 describe('POST /api/coach/followup', () => {
+  it('continues the opening advice conversation with facts for the same board', async () => {
+    const fen = at([]);
+    const openingAdvice = 'Develop your minor pieces.';
+    const firstReply = 'Get your knights and bishops off their starting squares.';
+    const userQuestion = 'Why does that help?';
+    replies = ['Active pieces cover more squares.'];
+    const response = await followup([
+      question('What do you mean by development?'), responseMessage(firstReply), question(userQuestion),
+    ], cookie, { kind: 'advice', fen, opening_advice: openingAdvice });
+    expect(await response.text()).toContain('Active pieces cover more squares.');
+    expect(engineCalls).toEqual([fen]);
+    const { system, messages } = prompts[0]!;
+    expect(system).toContain("don't reveal a specific move");
+    expect(messages[1]?.content).toContain('"where_to_look"');
+    expect(messages.slice(2)).toEqual([
+      { role: 'assistant', content: openingAdvice },
+      { role: 'user', content: 'What do you mean by development?' },
+      { role: 'assistant', content: firstReply },
+      { role: 'user', content: userQuestion },
+    ]);
+  });
+
   it('explains the revealed hint line using the exact suggestion, reply, and board effects', async () => {
     const context = { kind: 'hint', fen: at([]), pv_san: ['d4', 'Nf6', 'c4'] };
     replies = ['The pawn claims d4 and opens the diagonal for your bishop. The knight comes out and puts pressure on d5 and e4.'];

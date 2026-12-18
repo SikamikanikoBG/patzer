@@ -214,6 +214,17 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDi
       {answerReady && request?.url === '/api/coach/explain' && (
         <CoachFollowups context={request.body} muted={muted} />
       )}
+      {answerReady && request?.url === '/api/coach/hint' && (
+        <CoachFollowups
+          context={{
+            kind: 'advice',
+            fen: request.body.fen,
+            history: request.body.history,
+            opening_advice: stripReasoning(text).trim().slice(0, 2000),
+          }}
+          muted={muted}
+        />
+      )}
       {showContext && lastBody && (
         <details open className="mt-3 rounded-lg border border-ink-200 bg-ink-50 p-2 text-xs dark:border-ink-700 dark:bg-ink-900/40">
           <summary className="cursor-pointer text-ink-500">{t('coach.contextSent')}</summary>

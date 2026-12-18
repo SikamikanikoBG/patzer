@@ -1,9 +1,10 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { streamSSE } from 'hono/streaming';
+import { Chess, validateFen } from 'chess.js';
 import { requireAuth } from '../auth/middleware.js';
 import { llmConfigured } from '../coach/llm.js';
-import { coachExplain, coachFollowup, coachHint, coachHintFollowup } from '../coach/explain.js';
+import { coachAdviceFollowup, coachExplain, coachFollowup, coachHint, coachHintFollowup } from '../coach/explain.js';
 import { explainCoaching, fallbackText } from '../coach/coaching.js';
 import { replayHintLine } from '../coach/followup.js';
 import { LANGUAGES, type Audience, type Classification, type Language } from '../types.js';
@@ -71,8 +72,15 @@ const hintFollowupSchema = z.object({
   return z.NEVER;
 });
 
+const adviceFollowupSchema = z.object({
+  kind: z.literal('advice'),
+  fen: z.string().max(128).refine((fen) => validateFen(fen).ok).transform((fen) => new Chess(fen).fen()),
+  history: z.array(z.string().min(1).max(12)).max(20_000).default([]),
+  opening_advice: z.string().max(2000).trim().min(1),
+});
+
 const followupSchema = z.object({
-  context: z.union([hintFollowupSchema, explainSchema]),
+  context: z.union([hintFollowupSchema, adviceFollowupSchema, explainSchema]),
   messages: z.array(z.object({
     role: z.enum(['user', 'coach']),
     text: z.string().max(600).trim().min(1),
@@ -123,7 +131,9 @@ router.post('/followup', async (c) => {
       if ('kind' in context) {
         const controller = new AbortController();
         stream.onAbort(() => controller.abort());
-        answer = await coachHintFollowup(context.line, messages, user.id, language, audience, controller.signal);
+        answer = context.kind === 'hint'
+          ? await coachHintFollowup(context.line, messages, user.id, language, audience, controller.signal)
+          : await coachAdviceFollowup(context, messages, user.id, language, audience, controller.signal);
       } else {
         answer = await coachFollowup(context, messages, user.id, context.language ?? language, context.audience ?? audience);
       }

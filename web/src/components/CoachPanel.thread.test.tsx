@@ -113,13 +113,21 @@ describe('CoachPanel follow-ups', () => {
     expect(screen.queryByText(answer)).toBeNull();
   });
 
-  it('offers no follow-ups for a pedagogical hint, when muted, or when the coach is unconfigured', async () => {
-    const { rerender } = render(<CoachPanel systemConfigured request={hint} />);
-    ask();
-    await screen.findByText(original);
+  it('lets a player reply directly to the automatic coaching advice', async () => {
+    render(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} />);
     expect(screen.queryByPlaceholderText('Ask the coach…')).toBeNull();
+    await screen.findByText(original);
+    fireEvent.change(input(), { target: { value: 'What do you mean by that?' } });
+    send();
+    await screen.findByText(answer);
+    expect(JSON.parse(String(fetchCoach.mock.calls[1]?.[1]?.body))).toEqual({
+      context: { kind: 'advice', fen: context.fen, opening_advice: original },
+      messages: [{ role: 'user', text: 'What do you mean by that?' }],
+    });
+  });
 
-    rerender(<CoachPanel systemConfigured request={explain} autoPlay debounceMs={0} />);
+  it('hides follow-ups when muted or when the coach is unconfigured', async () => {
+    const { rerender } = render(<CoachPanel systemConfigured request={explain} autoPlay debounceMs={0} />);
     await screen.findByRole('textbox', { name: 'Ask the coach…' });
     fireEvent.click(screen.getByRole('button', { name: 'Mute coach' }));
     expect(screen.queryByPlaceholderText('Ask the coach…')).toBeNull();

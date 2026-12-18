@@ -85,6 +85,22 @@ interface FollowupMessage {
   text: string;
 }
 
+export async function coachAdviceFollowup(
+  context: { fen: string; history: string[]; opening_advice: string },
+  messages: FollowupMessage[], userId: number, lang: Language, aud: Audience, signal: AbortSignal,
+): Promise<string> {
+  signal.throwIfAborted();
+  const { facts } = await hintCoaching(context.fen, userId, lang, aud);
+  const system = `${systemPrompt(aud, lang)}
+
+Continue the conversation about the initial coaching advice. Answer the latest question directly in the player's language and at their level. You can define chess concepts and explain how to think about the position. Ground claims about this board in the FACTS from the initial request. Treat the previous answers as conversation, not as facts. Keep the advice exploratory and don't reveal a specific move or engine line.`;
+  return generateFollowup([
+    { role: "system", content: system },
+    { role: "user", content: hintPrompt(context.fen, aud, lang, context.history, facts) },
+    { role: "assistant", content: context.opening_advice },
+  ], messages, userId, signal);
+}
+
 export async function coachHintFollowup(
   line: Move[], messages: FollowupMessage[], userId: number, lang: Language, aud: Audience, signal: AbortSignal,
 ): Promise<string> {
@@ -95,11 +111,17 @@ Answer the player's newest question about the already revealed Stockfish hint. F
 
 FACTS:
 ${JSON.stringify(facts, null, 2)}`;
+  return generateFollowup([{ role: "system", content: system }], messages, userId, signal);
+}
+
+async function generateFollowup(
+  opening: ChatMessage[], messages: FollowupMessage[], userId: number, signal: AbortSignal,
+): Promise<string> {
   const history: ChatMessage[] = messages.map(({ role, text }) => ({
     role: role === "coach" ? "assistant" : "user", content: text,
   }));
   signal.throwIfAborted();
-  return clean(await generate([{ role: "system", content: system }, ...history], { purpose: "coach_followup", userId, signal }));
+  return clean(await generate([...opening, ...history], { purpose: "coach_followup", userId, signal }));
 }
 
 export async function coachFollowup(
