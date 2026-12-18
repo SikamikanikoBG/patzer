@@ -30,15 +30,19 @@ const send = () => fireEvent.click(screen.getByRole('button', { name: 'Send' }))
 describe('CoachPanel follow-ups', () => {
   it('prefills an editable question about the hint and keeps the original coaching thread', async () => {
     const draft = { fen: context.fen, pv_san: ['d4', 'Nf6', 'c4'] };
-    const { rerender } = render(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} />);
+    const { rerender } = render(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} fitViewport />);
     await screen.findByText(original);
     fireEvent.change(input(), { target: { value: 'What should I look at?' } });
     send();
     await screen.findByText(answer);
 
-    rerender(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} hintDraft={draft} />);
+    rerender(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} hintDraft={draft} fitViewport />);
     expect(screen.getByText(original)).toBeTruthy();
     expect(screen.getByText(answer)).toBeTruthy();
+    const transcript = screen.getByRole('region', { name: 'Coach' });
+    expect(transcript.contains(screen.getByText(original))).toBe(true);
+    expect(transcript.contains(screen.getByText(answer))).toBe(true);
+    expect(transcript.contains(input())).toBe(false);
     expect(input()).toBeInstanceOf(HTMLTextAreaElement);
     expect((input() as HTMLTextAreaElement).value).toBe('Why did Hint suggest d4? Why might they reply Nf6?');
     expect(document.activeElement).toBe(input());
@@ -56,7 +60,7 @@ describe('CoachPanel follow-ups', () => {
       ],
     });
 
-    rerender(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} hintDraft={{ ...draft, pv_san: ['e4'] }} />);
+    rerender(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} hintDraft={{ ...draft, pv_san: ['e4'] }} fitViewport />);
     expect((input() as HTMLTextAreaElement).value).toBe('Why did Hint suggest e4?');
     expect(screen.getAllByText(answer)).toHaveLength(2);
   });

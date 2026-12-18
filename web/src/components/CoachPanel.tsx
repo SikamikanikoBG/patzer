@@ -26,6 +26,8 @@ interface Props {
   /** Compact rendering for tight spaces. */
   compact?: boolean;
   hintDraft?: CoachHintDraft | null;
+  /** Keep the Play composer visible while the conversation scrolls. */
+  fitViewport?: boolean;
 }
 
 export default function CoachPanel({ systemConfigured, request, triggerKey, ...props }: Props) {
@@ -39,12 +41,13 @@ export default function CoachPanel({ systemConfigured, request, triggerKey, ...p
   return <CoachExplanation key={JSON.stringify([triggerKey, context])} request={context} {...props} />;
 }
 
-function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDraft }: {
+function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDraft, fitViewport }: {
   request: CoachRequest | null;
   autoPlay?: boolean;
   debounceMs?: number;
   compact?: boolean;
   hintDraft?: CoachHintDraft | null;
+  fitViewport?: boolean;
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -144,9 +147,52 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
     };
   }
 
+  const contextDetails = showContext && lastBody && (
+    <details open className="mt-3 rounded-lg border border-ink-200 bg-ink-50 p-2 text-xs dark:border-ink-700 dark:bg-ink-900/40">
+      <summary className="cursor-pointer text-ink-500">{t('coach.contextSent')}</summary>
+      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-snug text-ink-600 dark:text-ink-300">
+        {JSON.stringify(lastBody, null, 2)}
+      </pre>
+    </details>
+  );
+
+  const transcript = (
+    <>
+      {muted && <div className="text-sm italic text-ink-400">{t('coach.muted')}</div>}
+      {!muted && busy && !text && <ThinkingDots label={t('coach.thinking')} />}
+      {!muted && text && (
+        <div
+          className="coach-md min-w-0 break-words text-sm text-ink-800 dark:text-ink-100"
+          style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}
+          dangerouslySetInnerHTML={{ __html: renderMarkdown(stripReasoning(text)) }}
+        />
+      )}
+      {!muted && !busy && actions.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {actions.map((a) => a.kind === 'learn' ? (
+            <Link key={`learn-${a.lesson}`} to={`/learn?lesson=${encodeURIComponent(a.lesson)}`} className="btn-secondary text-xs">
+              <GraduationCap className="h-3.5 w-3.5" /> {t('coach.next.learn')}
+            </Link>
+          ) : (
+            <Link key="train" to="/train" className="btn-secondary text-xs">
+              <Puzzle className="h-3.5 w-3.5" /> {t('coach.next.train')}
+            </Link>
+          ))}
+        </div>
+      )}
+      {!muted && busy && text && (
+        <div className="mt-2 text-xs text-ink-400"><ThinkingDots /></div>
+      )}
+      {!muted && error && <div className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{error}</div>}
+      {fitViewport && contextDetails}
+    </>
+  );
+
   return (
-    <div className={`card overflow-hidden ${compact ? 'p-3' : 'p-4'}`}>
-      <div className="mb-2 flex items-center justify-between gap-2">
+    <div className={`card overflow-hidden ${compact ? 'p-3' : 'p-4'} ${fitViewport
+      ? 'flex max-h-[calc(100dvh-12rem)] flex-col lg:max-h-[calc(100dvh-3rem)]'
+      : ''}`}>
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 font-semibold">
           <Sparkles className="h-4 w-4 shrink-0 text-accent-500" />
           <span className="truncate">{t('coach.title')}</span>
@@ -182,43 +228,18 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
           )}
         </div>
       </div>
-      {muted && <div className="text-sm italic text-ink-400">{t('coach.muted')}</div>}
-      {!muted && busy && !text && <ThinkingDots label={t('coach.thinking')} />}
-      {!muted && text && (
-        <div
-          className="coach-md min-w-0 break-words text-sm text-ink-800 dark:text-ink-100"
-          style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}
-          dangerouslySetInnerHTML={{ __html: renderMarkdown(stripReasoning(text)) }}
-        />
-      )}
-      {!muted && !busy && actions.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {actions.map((a) => a.kind === 'learn' ? (
-            <Link key={`learn-${a.lesson}`} to={`/learn?lesson=${encodeURIComponent(a.lesson)}`} className="btn-secondary text-xs">
-              <GraduationCap className="h-3.5 w-3.5" /> {t('coach.next.learn')}
-            </Link>
-          ) : (
-            <Link key="train" to="/train" className="btn-secondary text-xs">
-              <Puzzle className="h-3.5 w-3.5" /> {t('coach.next.train')}
-            </Link>
-          ))}
-        </div>
-      )}
-      {!muted && busy && text && (
-        <div className="mt-2 text-xs text-ink-400"><ThinkingDots /></div>
-      )}
-      {!muted && error && <div className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{error}</div>}
-      {(followupContext || hintDraft) && (
-        <CoachFollowups context={followupContext} muted={muted} hintDraft={hintDraft} openingAdvice={openingAdvice} />
-      )}
-      {showContext && lastBody && (
-        <details open className="mt-3 rounded-lg border border-ink-200 bg-ink-50 p-2 text-xs dark:border-ink-700 dark:bg-ink-900/40">
-          <summary className="cursor-pointer text-ink-500">{t('coach.contextSent')}</summary>
-          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-snug text-ink-600 dark:text-ink-300">
-            {JSON.stringify(lastBody, null, 2)}
-          </pre>
-        </details>
-      )}
+      {(fitViewport || followupContext || hintDraft) ? (
+        <CoachFollowups
+          context={followupContext}
+          muted={muted}
+          hintDraft={hintDraft}
+          openingAdvice={openingAdvice}
+          fitViewport={fitViewport}
+        >
+          {transcript}
+        </CoachFollowups>
+      ) : transcript}
+      {!fitViewport && contextDetails}
     </div>
   );
 }

@@ -1212,6 +1212,7 @@ export default function Play() {
               request={autoCoach}
               autoPlay={!!autoCoach}
               hintDraft={activeHintDraft}
+              fitViewport
               triggerKey={`${lastClassifiedMove?.ply ?? 'h'}-${moves.length}`}
               debounceMs={500}
             />
