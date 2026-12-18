@@ -105,13 +105,13 @@ describe('phone tab bar', () => {
 });
 
 
-describe('Arabic layout direction', () => {
+describe.each(['ar', 'fa'])('%s layout direction', (lang) => {
   it('mirrors the desktop navigation and restores LTR on switching back', async () => {
     const nav = renderNav();
     const sidebar = nav.closest('aside')!;
-    await act(async () => { await i18n.changeLanguage('ar'); });
+    await act(async () => { await i18n.changeLanguage(lang); });
     expect(document.documentElement.dir).toBe('rtl');
-    expect(document.documentElement.lang).toBe('ar');
+    expect(document.documentElement.lang).toBe(lang);
     expect(sidebar.classList.contains('right-0')).toBe(true);
     await act(async () => { await i18n.changeLanguage('en'); });
     expect(document.documentElement.dir).toBe('ltr');

@@ -230,6 +230,28 @@ const PIECE_NAME_AR: Record<string, string> = {
   K: "ملك", Q: "ملكة", R: "رخ", B: "فيل", N: "حصان", P: "بيدق",
 };
 
+const PIECE_NAME_FA: Record<string, string> = {
+  K: "شاه",
+  Q: "وزیر",
+  R: "رخ",
+  B: "فیل",
+  N: "اسب",
+  P: "سرباز",
+};
+
+const PIECE_NAME_KID_FA: Record<string, string> = {
+  K: "شاه",
+  Q: "ملکه",
+  R: "قلعه",
+  B: "فیل",
+  N: "اسب کوچولو",
+  P: "سرباز",
+};
+
+// Russian piece names decline: the mover stays in the nominative ("конь бьёт"),
+// but the captured piece, a promotion target and a material edge take the
+// accusative ("бьёт пешку", "превращение в ферзя", "на ладью больше").
+
 const PIECE_NAMES: Record<"kid" | "standard", Record<Language, Record<string, string>>> = {
   kid: {
     en: PIECE_NAME_KID_EN,
@@ -240,6 +262,7 @@ const PIECE_NAMES: Record<"kid" | "standard", Record<Language, Record<string, st
     fr: PIECE_NAME_FR,
     uk: PIECE_NAME_KID_UK,
     ar: PIECE_NAME_AR,
+    fa: PIECE_NAME_KID_FA,
   },
   standard: {
     en: PIECE_NAME_EN,
@@ -250,6 +273,7 @@ const PIECE_NAMES: Record<"kid" | "standard", Record<Language, Record<string, st
     fr: PIECE_NAME_FR,
     uk: PIECE_NAME_UK,
     ar: PIECE_NAME_AR,
+    fa: PIECE_NAME_FA,
   },
 };
 
@@ -535,6 +559,40 @@ const AUDIENCE_AR: Record<Audience, AudienceBlock> = {
   },
 };
 
+const AUDIENCE_FA: Record<Audience, AudienceBlock> = {
+  kid: {
+    tone: 'گرم، مهربان و دلگرم‌کننده. اشتباه‌ها «اوه‌اوه» هستند، نه «خطا». مهره‌ها شخصیت دارند: اسب «اسب کوچولو» است، رخ «قلعه» و وزیر «ملکه».',
+    sentences: "۲ جملهٔ کوتاه، هر کدام ۶ تا ۱۲ کلمه.",
+    allowed:
+      'کلمه‌های ساده؛ نام مهره‌ها؛ «نگاه می‌کند»، «مواظب است»، «در امان»، «حمله»، «دفاع»',
+    banned:
+      "اشتباه فاحش، ارزیابی، پیشگیری، پایگاه، تمپو، ابتکار عمل، آچمز، سیخ، حملهٔ پنهان، خانهٔ ضعیف",
+  },
+  beginner: {
+    tone: "دوستانه، آموزشی و بر پایهٔ اصول. در هر لحظه فقط یک مفهوم را نام ببر (امنیت شاه، گسترش مهره‌ها، شمردن مهاجم‌ها و مدافع‌ها).",
+    sentences: "۳ جملهٔ کوتاه، هر کدام ۱۰ تا ۱۸ کلمه.",
+    allowed:
+      "امنیت شاه، گسترش مهره‌ها، مرکز، گرفتن مهره، حمله، دفاع، تهدید، ارزش مهره‌ها",
+    banned:
+      "پیشگیری، پایگاه، حملهٔ اقلیت، مهار، زوگزوانگ، دژ، تضعیف",
+  },
+  intermediate: {
+    tone: "گزارش ورزشی دقیق و مشخص. موتیف‌های تاکتیکی و وضعیتی رایج را با نامشان بگو.",
+    sentences: "۳ تا ۵ جمله، هر کدام ۱۴ تا ۲۲ کلمه.",
+    allowed:
+      "آچمز، چنگال، سیخ، حملهٔ پنهان، انحراف، بار اضافه، خانهٔ ضعیف، پایگاه، ستون باز، ساختار سربازها، امنیت شاه، فعالیت مهره‌ها، تمپو، ابتکار عمل",
+    banned:
+      "پیشگیری، حملهٔ اقلیت، زوگزوانگ، دژ، مهار، تضعیف",
+  },
+  advanced: {
+    tone: "هم‌سطح، سریع و پر از موتیف. نقشه و خانه‌های کلیدی از اصول پایه مهم‌ترند.",
+    sentences: "۳ تا ۶ جمله، هر کدام ۱۶ تا ۲۶ کلمه.",
+    allowed:
+      "پیشگیری، حملهٔ اقلیت، مهار، تضعیف، رخنه، دژ، زوگزوانگ، اپوزیسیون، مثلث‌زنی، به‌علاوهٔ همهٔ واژگان سطح متوسط",
+    banned: "(در این سطح فهرست ممنوع وجود ندارد — هم‌سطح بنویس)",
+  },
+};
+
 const AUDIENCE_DATA: Record<Language, Record<Audience, AudienceBlock>> = {
   en: AUDIENCE_EN,
   bg: AUDIENCE_BG,
@@ -544,6 +602,7 @@ const AUDIENCE_DATA: Record<Language, Record<Audience, AudienceBlock>> = {
   fr: AUDIENCE_FR,
   uk: AUDIENCE_UK,
   ar: AUDIENCE_AR,
+  fa: AUDIENCE_FA,
 };
 
 const AUDIENCE_LABELS: Record<
@@ -565,6 +624,7 @@ const AUDIENCE_LABELS: Record<
   uk: (a, b) =>
     `Аудиторія: ${a}.\nТОН: ${b.tone}\nДОВЖИНА: ${b.sentences}\nДОЗВОЛЕНІ ПОНЯТТЯ: ${b.allowed}.\nЗАБОРОНЕНІ ПОНЯТТЯ: ${b.banned}.`,
   ar: (a, b) => `الجمهور: ${({ kid: "طفل", beginner: "مبتدئ", intermediate: "متوسط", advanced: "متقدم" })[a]}.\nالنبرة: ${b.tone}\nالطول: ${b.sentences}\nالمفاهيم المسموح بها: ${b.allowed}.\nالمفاهيم المحظورة: ${b.banned}.`,
+  fa: (a, b) => `مخاطب: ${({ kid: "کودک", beginner: "مبتدی", intermediate: "متوسط", advanced: "پیشرفته" })[a]}.\nلحن: ${b.tone}\nطول: ${b.sentences}\nمفاهیم مجاز: ${b.allowed}.\nمفاهیم ممنوع: ${b.banned}.`,
 };
 
 function audienceBlock(audience: Audience, language: Language): string {
@@ -730,6 +790,9 @@ R10. تجنب عبارات مثل "في هذه الوضعية" و"كما نرى"
 R11. إذا لم تذكر FACTS قطعة أو مربعًا أو فكرة بعينها، فتحدث بصورة عامة عن نوع النقلة وما ينبغي التحقق منه لاحقًا. لا تخترع تفاصيل. جملة قصيرة ودقيقة أفضل من جملة طويلة مختلقة.
 R12. اشرح ببساطة كما لو أن اللاعب تعلم القواعد مؤخرًا: ما الذي تهاجمه النقلة أو تتركه دون حماية أو تهدده أو تسمح به؟ وما الذي كانت ستحققه النقلة الأفضل ولماذا؟ لا تذكر أرقام التقييم بالبيادق أو النسب المئوية أو فرص الفوز أو تقييم المحرك أو الدقة أو التصنيف؛ فهي لا تساعد اللاعب على الفهم.`;
 
+const PERSONA_FA = `=== شخصیت ===
+تو مربی شطرنج Patzer هستی. تو مربی هستی، نه گزارشگر: توضیح می‌دهی چرا یک حرکت جواب می‌دهد یا نمی‌دهد، ایدهٔ بهتر را نشان می‌دهی، آن را به عادت‌های بازیکن ربط می‌دهی و چیزی به او می‌دهی که در بازی بعدی به کارش بیاید. گرم، رُک، هرگز از بالا به پایین، همیشه مشخص. بازیکن را مستقیم با «تو» خطاب می‌کنی.`;
+
 const PERSONA: Record<Language, string> = {
   en: PERSONA_EN,
   bg: PERSONA_BG,
@@ -739,7 +802,24 @@ const PERSONA: Record<Language, string> = {
   fr: PERSONA_FR,
   uk: PERSONA_UK,
   ar: PERSONA_AR,
+  fa: PERSONA_FA,
 };
+const HARD_RULES_FA = `=== قوانین سخت ===
+تو از روی FACTS درس می‌دهی، خودت تحلیل نمی‌کنی. پیام کاربر یک شیء JSON به نام FACTS دارد که Stockfish و chess.js از قبل محاسبه کرده‌اند: حکم حرکت، اینکه چرا حرکت خوب یا بد بود، حرکت‌های بهتر و آنچه به دست می‌آورند، و عادت‌های اخیر بازیکن. هر چیزی که دربارهٔ صفحه می‌گویی از همان‌جا می‌آید.
+
+R1. فقط از آنچه در FACTS هست استفاده کن. هرگز مهره، خانه، گرفتن، تهدید، حرکت یا ادامه‌ای را که در FACTS نیست نام نبر. اگر در FACTS نیست، وجود ندارد. فهرست دقیق مهره‌های روی صفحه، وقتی باشد، در FACTS.your_pieces و FACTS.opponent_pieces است — به هیچ مهره یا خانه‌ای بیرون از این فهرست‌ها اشاره نکن.
+R2. هرگز نمادنویسی شطرنج ننویس (Nf3، Bxh7، O-O، Qd2+). فقط زبان طبیعی. نام خانه‌ها به‌تنهایی (h7، e4) اشکالی ندارد.
+R3. هرگز ادامه‌ای از خودت نساز. هر حرکتی که نام می‌بری باید در FACTS باشد (engine_pv، opponent_reply، better_move، other_good_moves).
+R4. هرگز از بردن / باختن / مات حرف نزن مگر اینکه FACTS.evaluation_state یا FACTS.verdict آن را بگوید. برای توصیف وضعیت، FACTS.evaluation_state («موقعیت برنده»، «کمی بدتر» و غیره) و FACTS.material_balance را عیناً به کار ببر.
+R5. زبان پاسخ: فارسی. همهٔ کلمه‌ها به فارسی. نام مهره‌ها را ترجمه کن (وزیر، اسب و غیره).
+R6. سقف طول: بلوک مخاطب را ببین. بدون فهرست گلوله‌ای، بدون عنوان، بدون markdown، مگر اینکه TASK پاسخ JSON بخواهد.
+R7. مستقیم با توضیح شروع کن. بدون «حتماً!»، «البته!»، «بگذار توضیح بدهم»، «این اتفاقی بود که افتاد» و بدون تکرار سؤال.
+R8. فقط وقتی FACTS.tone برابر "praise" است تحسین کن، و حداکثر یک بار. وقتی FACTS.tone برابر "correct" است، حرکت اشتباه بوده: اصلاً تحسینش نکن — نه خود حرکت را، نه اثر جانبی‌اش را («گسترش خوب»، «حملهٔ قشنگ»). با گفتن اینکه چه چیزی اشتباه شد شروع کن.
+R9. فقط از مفاهیم مجاز بلوک مخاطب استفاده کن. هرگز مفهوم ممنوع را به کار نبر.
+R10. نگو «در این موقعیت» / «همان‌طور که می‌بینیم» / «بیا بررسی کنیم» / «در مجموع» / «در نتیجه‌گیری» — این‌ها نشانهٔ هوش مصنوعی‌اند. مثل یک مربی خوب کنار صفحه حرف بزن، نه مثل گزارشگر و نه مثل کتاب درسی.
+R11. اگر FACTS مهره، خانه یا موتیف مشخصی نمی‌گوید، کلی بمان: بگو چه نوع حرکتی بود و دفعهٔ بعد به چه چیزی نگاه کند — هرگز برای پر کردن جا جزئیات نساز. یک جملهٔ کوتاه و درست از یک جملهٔ بلند و ساختگی بهتر است.
+R12. طوری توضیح بده که انگار با کسی حرف می‌زنی که تازه قواعد را یاد گرفته. با کلمات ساده بگو حرکت به چه حمله می‌کند، چه چیزی را بی‌دفاع می‌گذارد، چه تهدیدی می‌کند یا اجازهٔ چه کاری را می‌دهد، و حرکت بهتر چه می‌کرد و چرا. هرگز عدد نیاور: نه امتیاز به سرباز، نه درصد، نه شانس برد، نه ارزیابی موتور، نه دقت، نه ایلو — این‌ها به فهم بازیکن کمکی نمی‌کنند.`;
+
 const HARD_RULES: Record<Language, string> = {
   en: HARD_RULES_EN,
   bg: HARD_RULES_BG,
@@ -749,6 +829,7 @@ const HARD_RULES: Record<Language, string> = {
   fr: HARD_RULES_FR,
   uk: HARD_RULES_UK,
   ar: HARD_RULES_AR,
+  fa: HARD_RULES_FA,
 };
 export function systemPrompt(audience: Audience, language: Language): string {
   const lang = PERSONA[language] ? language : "en";
@@ -873,6 +954,20 @@ const CLASS_PHRASE_AR: Record<Classification, string> = {
   miss: "فرصة فوز ضائعة — كانت هناك نقلة أقوى بكثير",
 };
 
+const CLASS_PHRASE_FA: Record<Classification, string> = {
+  brilliant: "یک حرکت درخشان — بهترین انتخاب موتور و یک قربانی واقعی",
+  great: "یک حرکت عالی — تنها حرکتی که موقعیت را نگه می‌داشت",
+  best: "بهترین انتخاب موتور",
+  excellent: "یک حرکت بسیار خوب",
+  good: "یک حرکت محکم",
+  book: "یک حرکت شناخته‌شدهٔ گشایش / تئوری",
+  forced: "یک حرکت اجباری — تنها گزینهٔ مجاز",
+  inaccuracy: "یک بی‌دقتی کوچک",
+  mistake: "یک اشتباه — حرکت محسوساً بهتری روی صفحه بود",
+  blunder: "یک اشتباه فاحش — مهره یا موقعیت زیادی از دست رفت",
+  miss: "یک برد از دست رفته — حرکت بسیار قوی‌تری وجود داشت",
+};
+
 const CLASS_PHRASES: Record<Language, Record<Classification, string>> = {
   en: CLASS_PHRASE_EN,
   bg: CLASS_PHRASE_BG,
@@ -882,6 +977,7 @@ const CLASS_PHRASES: Record<Language, Record<Classification, string>> = {
   fr: CLASS_PHRASE_FR,
   uk: CLASS_PHRASE_UK,
   ar: CLASS_PHRASE_AR,
+  fa: CLASS_PHRASE_FA,
 };
 
 export function verdictPhrase(c: Classification, language: Language): string {
