@@ -19,6 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The stdio MCP server is now an installable package: `npx -y @patzer/mcp`, with `bin`, `files`, `publishConfig` and a package README.
 - A `Publish MCP package` workflow publishes it to npm on demand once an `NPM_TOKEN` secret exists.
 
+### Added: Persian (فارسی) (#78)
+
+- **Patzer speaks Persian**: the whole interface, all lesson texts and the coach (persona, rules, piece names,
+  move phrasing, verdicts, board facts, the written game report and its fallback). Moves read verb-last, the
+  way Persian does ("اسب سرباز را در e5 می‌گیرد"), and a count takes the singular ("۸ سرباز").
+- **Right-to-left layout**, on the same path as Arabic: one `isRtl()` decides the page direction and which side
+  the desktop sidebar sits on. The board, eval bar, evaluation graph, move list and the move-step buttons stay
+  left to right, and moves and scores inside RTL sentences read left to right ("Nf3+", not "+Nf3") — for
+  Arabic too.
+- **Vazirmatn font** (SIL OFL 1.1), bundled because the CSP allows fonts from `'self'` only; the browser
+  downloads it only on Persian pages.
+
 ## [7.32.0] — 2026-12-15
 
 *Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan).*

@@ -55,6 +55,7 @@ const TEXTS: Partial<Record<Language, () => Promise<{ default: unknown }>>> = {
   fr: () => import('../locales/learn/fr.json'),
   uk: () => import('../locales/learn/uk.json'),
   ar: () => import('../locales/learn/ar.json'),
+  fa: () => import('../locales/learn/fa.json'),
 };
 
 const loadedTexts = new Map<Language, Promise<void>>();

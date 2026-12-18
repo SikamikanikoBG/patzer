@@ -334,5 +334,36 @@ cg-board square.last-move.premove-dest {
   .coach, .coach * { animation: none !important; transition: none !important; }
 }
 
-/* Keep chessboard files and ranks in their original order in Arabic. */
+/* Right to left (Arabic, Persian). The page flips via dir="rtl" and logical
+   utilities; the board, eval bar, graph, move list and move-step buttons stay
+   left to right (dir="ltr" on each). These cover what that can't. */
+/* Keep chessboard files and ranks in their original order. */
 html[dir='rtl'] .cg-wrap { direction: ltr; }
+/* Chess text — moves, scores, counts — reads left to right inside RTL
+   sentences: without this, "Nf3+" shows as "+Nf3". */
+html[dir='rtl'] .font-mono { direction: ltr; unicode-bidi: isolate; }
+/* "Next" / "open" arrows point the way the page reads — except inside the
+   board and move-step controls, which stay left to right (dir="ltr").
+   `scale`, not `transform`, so it composes with Tailwind's translate utilities. */
+html[dir='rtl'] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left):not([dir='ltr'] *) {
+  scale: -1 1;
+}
+
+/* Persian. Vazirmatn is a modern Persian sans-serif (SIL OFL 1.1, licence in
+   assets/fonts). It ships inside the app — the CSP allows fonts from 'self'
+   only, and a household server may have no internet anyway. One variable
+   file covers weights 100–900, and the browser downloads it only when a
+   Persian page uses it. */
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('./assets/fonts/Vazirmatn-wght.woff2') format('woff2-variations'),
+       url('./assets/fonts/Vazirmatn-wght.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+/* The script also wants a little more line height. */
+html:lang(fa) body {
+  font-family: 'Vazirmatn', Tahoma, system-ui, sans-serif;
+  line-height: 1.6;
+}

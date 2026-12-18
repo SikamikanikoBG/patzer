@@ -36,6 +36,7 @@ const SECOND_PERSON_PERSPECTIVE: Record<Language, string> = {
   fr: "vous",
   uk: "ти",
   ar: "أنت",
+  fa: "تو",
 };
 /** FACTS payload for /api/coach/explain. */
 export function factsForExplain(
@@ -236,6 +237,16 @@ Sautez une étape si son champ dans FACTS est vide. ${address} Au plus ${n} phra
 5. اختم بقاعدة من FACTS.takeaway أو بسؤال يدفع اللاعب للنظر إلى الرقعة.
 تخطَّ الخطوات ذات الحقول الفارغة. خاطب اللاعب بصفة "${persp}". الحد الأقصى ${n} جمل ويعلو ذلك على قسم الجمهور. استخدم FACTS فقط. لا ترميز شطرنج ولا JSON. العربية الفصحى فقط.`;
   }
+  if (language === "fa") {
+    const persp = own ? "تو" : input.player === "White" ? "سفید" : "سیاه";
+    return `TASK: دربارهٔ این حرکت مثل یک مربی با بازیکن حرف بزن، به این ترتیب:
+1. صریح بگو این چه نوع حرکتی بود (FACTS.verdict).${tone === "correct" ? " هیچ تحسینی نکن." : ""}
+2. با FACTS.why و FACTS.opponent_reply توضیح بده چرا — پیامد مشخص روی صفحه.
+3. اگر FACTS.better_move هست، ایدهٔ بهتر و دستاوردش را نشان بده؛ اگر در FACTS.other_good_moves چیزی هست، یکی را نام ببر.
+4. اگر FACTS.player_history موردی دارد، این حرکت را در یک جمله به آن ربط بده.
+5. با FACTS.takeaway به‌عنوان قاعده‌ای برای به خاطر سپردن تمام کن، یا با یک سؤال کوتاه که بازیکن را وادار کند به صفحه نگاه کند.
+هر مرحله‌ای را که فیلدش در FACTS خالی است رد کن. بازیکن را «${persp}» خطاب کن. حداکثر ${n} جمله — این بر بلوک مخاطب مقدم است. فقط FACTS. بدون نمادنویسی شطرنج. بدون JSON. فقط زبان طبیعی، به فارسی.`;
+  }
   const persp = own ? "you" : input.player;
   return `TASK: Coach the player on this move, in this order:
 1. Say plainly what kind of move it was (FACTS.verdict).${tone === "correct" ? " No praise at all." : ""}
@@ -274,6 +285,7 @@ export function correctionNote(language: Language, verdict: string): string {
     fr: `IMPORTANT : votre réponse précédente contredisait FACTS.verdict ("${verdict}"). Commencez par ce verdict et ne félicitez pas le coup.`,
     uk: `ВАЖЛИВО: твоя попередня відповідь суперечила FACTS.verdict ("${verdict}"). Почни з цього вердикту й не хвали хід.`,
     ar: `مهم: تعارضت إجابتك السابقة مع FACTS.verdict ("${verdict}"). ابدأ بهذا الحكم ولا تمدح النقلة.`,
+    fa: `مهم: پاسخ قبلی‌ات با FACTS.verdict ("${verdict}") در تناقض بود. با همین حکم شروع کن و حرکت را تحسین نکن.`,
   };
   return notes[language] ?? notes.en;
 }
@@ -316,6 +328,9 @@ export function hintPrompt(
   }
   if (language === "ar") {
     return `FACTS:\n${factsJson}\n\nTASK: درّب اللاعب قبل نقلته. لا تذكر أفضل نقلة أو أي نقلة محددة. استخدم FACTS.where_to_look وFACTS.best_move_idea لتوضيح ما يهم في الوضعية ولماذا؛ وإذا وُجدت FACTS.player_history فذكّره بهذه العادة. اختم بسؤال يدفعه للنظر إلى الرقعة. الحد الأقصى ${n} جمل. لا ترميز شطرنج. العربية الفصحى فقط.`;
+  }
+  if (language === "fa") {
+    return `FACTS:\n${factsJson}\n\nTASK: پیش از حرکت بازیکن مثل یک مربی کمکش کن. بهترین حرکت یا هیچ حرکت مشخصی را نگو. با FACTS.where_to_look و FACTS.best_move_idea نشان بده چه چیزی در این موقعیت مهم است و چرا؛ اگر FACTS.player_history موردی دارد، آن عادت را یادش بینداز. با یک سؤال تمام کن که او را وادار کند به صفحه نگاه کند. حداکثر ${n} جمله. بدون نمادنویسی شطرنج. فقط زبان طبیعی، به فارسی.`;
   }
   return `FACTS:\n${factsJson}\n\nTASK: Coach the player before their move. Do NOT name the best move or any concrete move. Using FACTS.where_to_look and FACTS.best_move_idea, point out what matters in this position and why; if FACTS.player_history has an entry, remind them of that habit. End with one question that makes them look at the board. At most ${n} sentences. No chess notation. Natural language only, in English.`;
 }
