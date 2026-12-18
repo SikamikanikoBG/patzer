@@ -29,6 +29,7 @@ const profileSchema = z.object({
   chesscom_username: z.string().trim().regex(/^[A-Za-z0-9_-]{2,40}$/).nullable().or(z.literal('')).optional(),
   lichess_username: z.string().trim().regex(/^[A-Za-z0-9_-]{2,30}$/).nullable().or(z.literal('')).optional(),
   coach_behavior: z.enum(['silent', 'on_demand', 'always_on_pedagogical']).optional(),
+  coach_trace_enabled: z.boolean().optional(),
   tts_enabled: z.boolean().optional(),
   tts_voice: z.string().nullable().optional(),
   tts_rate: z.number().min(0.5).max(2).optional(),

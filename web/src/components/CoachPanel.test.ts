@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseSseBlock } from './CoachPanel';
+import { parseSseBlock } from '../lib/coachStream';
 
 // The panel used to append every `data:` line to the coach's text, whatever
 // the event — an error message showed up as coaching, and the new `actions`

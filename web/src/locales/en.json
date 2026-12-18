@@ -427,6 +427,24 @@
     "miss": "Miss"
   },
   "coach": {
+    "trace": {
+      "capture": "Save my Play Coach traces",
+      "description": "Store prompts, replies, and engine checks on this instance for up to 30 days or 200 requests.",
+      "download": "Download OTLP traces"
+    },
+    "followup": {
+      "askAboutHint": "Ask about this hint",
+      "whyHint": "Why did Hint suggest {{move}}?",
+      "whyReply": "Why might they reply {{reply}}?",
+      "placeholder": "Ask the coach…",
+      "send": "Send",
+      "whyBest": "Why is {{best}} best?",
+      "afterBest": "What happens after {{best}}?",
+      "whyPlayed": "What was wrong with {{played}}?",
+      "limit": "You’ve reached six follow-ups for this explanation.",
+      "error": "The coach couldn’t answer. Try again.",
+      "rateLimited": "Too many questions. Try again in a few minutes."
+    },
     "title": "Coach",
     "askExplain": "Why was this move {{cls}}?",
     "askHint": "Give me a hint",

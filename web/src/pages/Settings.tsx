@@ -97,6 +97,7 @@ export default function Settings() {
       chesscom_username: form.chesscom_username || null,
       lichess_username: form.lichess_username || null,
       coach_behavior: form.coach_behavior,
+      coach_trace_enabled: !!form.coach_trace_enabled,
       ...(hintChanged ? hintLimit : {}),
       tts_enabled: !!form.tts_enabled,
       tts_voice: form.tts_voice,
@@ -300,6 +301,14 @@ export default function Settings() {
               </button>
             ))}
           </div>
+          <label className="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-ink-50 dark:hover:bg-ink-700/50">
+            <input type="checkbox" className="mt-1" checked={!!form.coach_trace_enabled} onChange={(event) => set('coach_trace_enabled', event.target.checked ? 1 : 0)} />
+            <span>
+              <span className="block text-sm font-medium">{t('coach.trace.capture')}</span>
+              <span className="block text-xs text-ink-500">{t('coach.trace.description')}</span>
+            </span>
+          </label>
+          <a href="/api/coach/traces" download className="btn-secondary text-sm">{t('coach.trace.download')}</a>
         </div>
       </section>
 

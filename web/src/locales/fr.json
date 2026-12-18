@@ -427,6 +427,24 @@
     "miss": "Occasion manquée"
   },
   "coach": {
+    "trace": {
+      "capture": "Enregistrer les traces de mon coach dans Jouer",
+      "description": "Conserve les consignes, les réponses et les vérifications du moteur sur cette instance pendant 30 jours ou 200 requêtes au maximum.",
+      "download": "Télécharger les traces OTLP"
+    },
+    "followup": {
+      "askAboutHint": "Poser une question sur cet indice",
+      "whyHint": "Pourquoi l’indice suggère-t-il {{move}} ?",
+      "whyReply": "Pourquoi l’adversaire pourrait-il répondre par {{reply}} ?",
+      "placeholder": "Interrogez le coach…",
+      "send": "Envoyer",
+      "whyBest": "Pourquoi {{best}} est-il le meilleur coup ?",
+      "afterBest": "Que se passe-t-il après {{best}} ?",
+      "whyPlayed": "Qu’est-ce qui n’allait pas avec {{played}} ?",
+      "limit": "Vous avez posé six questions sur cette explication.",
+      "error": "Le coach n’a pas pu répondre. Réessayez.",
+      "rateLimited": "Trop de questions. Réessayez dans quelques minutes."
+    },
     "title": "Coach",
     "askExplain": "Pourquoi ce coup était {{cls}} ?",
     "askHint": "Donnez-moi un indice",
