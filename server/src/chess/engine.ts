@@ -58,6 +58,39 @@ export function createAnalysisEngine(backend: EngineBackend = engineBackend()): 
   return backend === 'chessapi' ? new ChessApiEngine() : new StockfishEngine();
 }
 
+// ---- engine resources ----
+
+// The background Chess.com sync gets a fifth of the configured engine resources:
+// nobody is waiting on its results, and the sweep must not starve the engine
+// behind the Analyze button or a live game. Runs the player watches — the Analyze
+// button, the automatic post-game analysis — keep the full amount. The same clamps
+// apply on both sides, so the fraction can never take a run below 1 thread or
+// below the 16 MB floor.
+const BACKGROUND_ENGINE_FRACTION = 0.2;
+
+export interface EngineResourceOptions {
+  /** A run nobody is waiting on (the Chess.com sync): scaled down, see above. */
+  background?: boolean;
+  /** Hash (MB) when STOCKFISH_HASH is unset. A whole game: 128; a single
+   *  position (explorer, trainer check): 64. */
+  defaultHashMb?: number;
+}
+
+/**
+ * Threads and hash (MB) for a Stockfish run. Operational tunables — bigger
+ * boxes can spend more; the defaults match v6.
+ */
+export function engineResources(opts: EngineResourceOptions = {}): { threads: number; hashMb: number } {
+  const { background = false, defaultHashMb = 128 } = opts;
+  const threadsFull = Math.max(1, Math.min(16, Number(process.env.STOCKFISH_THREADS) || 2));
+  const hashFull = Math.max(16, Math.min(4096, Number(process.env.STOCKFISH_HASH) || defaultHashMb));
+  const fraction = background ? BACKGROUND_ENGINE_FRACTION : 1;
+  return {
+    threads: Math.max(1, Math.min(16, Math.round(threadsFull * fraction))),
+    hashMb: Math.max(16, Math.min(4096, Math.round(hashFull * fraction))),
+  };
+}
+
 // ---- chess-api.com ----
 
 export type FetchLike = (url: string, init: RequestInit) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
