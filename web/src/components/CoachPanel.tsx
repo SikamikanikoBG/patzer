@@ -51,6 +51,10 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const [conversationId] = useState(() => fitViewport
+    ? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+    : undefined);
+  const traceConversation = user?.profile.coach_trace_enabled ? conversationId : undefined;
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +93,7 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
     const { url, body } = request;
     setLastBody(body);
     try {
-      const answer = await readCoachStream(url, body, ac.signal, { onText: setText, onActions: setActions });
+      const answer = await readCoachStream(url, { ...body, conversation_id: traceConversation }, ac.signal, { onText: setText, onActions: setActions });
       if (ac.signal.aborted) return;
       setAnswerReady(!!stripReasoning(answer).trim());
       if (autoPlay && answer.trim() && user?.profile.tts_enabled && !mutedRef.current) {
@@ -234,6 +238,7 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
           muted={muted}
           hintDraft={hintDraft}
           openingAdvice={openingAdvice}
+          conversationId={traceConversation}
           fitViewport={fitViewport}
         >
           {transcript}

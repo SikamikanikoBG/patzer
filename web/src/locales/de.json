@@ -427,6 +427,11 @@
     "miss": "Verpasst"
   },
   "coach": {
+    "trace": {
+      "capture": "Meine Coach-Traces beim Spielen speichern",
+      "description": "Speichert Prompts, Antworten und Engine-Prüfungen auf dieser Instanz für bis zu 30 Tage oder 200 Anfragen.",
+      "download": "OTLP-Traces herunterladen"
+    },
     "followup": {
       "askAboutHint": "Zu diesem Hinweis fragen",
       "whyHint": "Warum empfiehlt der Hinweis {{move}}?",

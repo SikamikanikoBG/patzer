@@ -382,6 +382,11 @@
     "miss": "Oportunidad perdida"
   },
   "coach": {
+    "trace": {
+      "capture": "Guardar mis trazas del entrenador en Jugar",
+      "description": "Guarda las instrucciones, respuestas y comprobaciones del motor en esta instancia durante un máximo de 30 días o 200 solicitudes.",
+      "download": "Descargar trazas OTLP"
+    },
     "followup": {
       "askAboutHint": "Preguntar sobre esta pista",
       "whyHint": "¿Por qué la pista sugiere {{move}}?",

@@ -319,6 +319,14 @@ All user-facing configuration is done **through the UI** and persisted in SQLite
 System settings (coach provider and model, Stockfish path override, who can sign up) live in *Admin → System*; invites in *Admin → Users*.
 Per-profile settings (language, audience, coach behavior, TTS voice, sound sets, Chess.com / Lichess usernames) live in *Settings*.
 
+## Play Coach traces
+
+Enable **Settings → Coach → Save my Play Coach traces** to record your own Play Coach conversations. Patzer stores up to 200 requests from the past 30 days in its SQLite database. Traces contain the prompts, visible replies, model timing and token counts when the provider reports them, and any engine checks the Coach ran. They stay on this instance until you download them.
+
+**Download OTLP traces** exports an [OTLP/HTTP JSON trace request](https://opentelemetry.io/docs/specs/otlp/#otlphttp). Each Coach request has its own trace, with a shared `gen_ai.conversation.id` across messages about the same position. A download contains private conversation content.
+
+After revealing a move with **Hint**, choose **Ask about this hint** and ask the Coach to “explore more” or compare another move. The Coach can check up to three candidate lines and a named legal alternative using its bounded engine search. Its answers distinguish those checks from the original Hint.
+
 ## How move classification works
 
 Each played move is compared against the engine's best move at the same position. We compute the **win-percentage drop** using the Lichess sigmoid (`50 + 50 · (2 / (1 + exp(-0.00368208 · cp)) − 1)`) and combine it with real centipawn loss as a guard against lopsided positions:

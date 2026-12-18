@@ -210,6 +210,57 @@ describe('POST /api/coach/followup', () => {
     expect(prompts).toEqual([]);
   });
 
+  it('checks more alternatives on request and exports an opt-in OTLP trace of the conversation', async () => {
+    const { db } = await import('../src/db.js');
+    const fen = at([]);
+    const conversation_id = '1234567890abcdef1234567890abcdef';
+    const headers = { Cookie: cookie, 'Content-Type': 'application/json' };
+    const hintContext = { kind: 'hint', fen, pv_san: ['d4', 'Nf6'], opening_advice: 'Develop your pieces.' };
+    const sendFollowup = (session: string) => coach.request('/followup', {
+      method: 'POST', headers: { ...headers, Cookie: session },
+      body: JSON.stringify({ conversation_id, context: hintContext, messages: [question('Explore more')] }),
+    });
+    const download = (session: string) => coach.request('/traces', { headers: { Cookie: session } });
+    const originalLines = ENGINE[fen]!;
+    ENGINE[fen] = [...originalLines, { cp: 21, mate: null, pv: ['d2d4', 'g8f6'] }];
+    db.prepare('UPDATE profiles SET coach_trace_enabled = 1 WHERE user_id = 1').run();
+    try {
+      replies = ['Develop your pieces.', '<think>private model reasoning</think> The king pawn is another way to claim the center.', 'Try the queen pawn.'];
+      const opening = await coach.request('/hint', { method: 'POST', headers, body: JSON.stringify({ fen, conversation_id }) });
+      expect(await opening.text()).toContain('event: done');
+      expect(await (await sendFollowup(cookie)).text()).toContain('another way to claim the center');
+      db.prepare('UPDATE profiles SET coach_trace_enabled = 0 WHERE user_id = 1').run();
+      expect(await (await sendFollowup(cookie)).text()).toContain('Try the queen pawn.');
+      expect(engineCalls).toEqual([fen, fen, fen]);
+      const facts = JSON.parse(prompts[1]!.system.split('\nFACTS:\n')[1]!);
+      expect(facts.suggestion.san).toBe('d4');
+      expect(facts.fresh_search.candidates).toHaveLength(2);
+      expect(facts.fresh_search.candidates[0].continuation[0]).toMatch(/e4/);
+
+      const exportResponse = await download(cookie);
+      expect(exportResponse.headers.get('cache-control')).toBe('no-store');
+      const json = await exportResponse.text();
+      expect(json).not.toContain('private model reasoning');
+      const spans = JSON.parse(json).resourceSpans[0].scopeSpans[0].spans;
+      const roots = spans.filter((span: { parentSpanId?: string }) => !span.parentSpanId);
+      expect(roots).toHaveLength(2);
+      expect(roots[0].traceId).toMatch(/^[a-f0-9]{32}$/);
+      expect(roots[0].traceId).not.toBe(roots[1].traceId);
+      expect(roots[1].attributes).toContainEqual({ key: 'gen_ai.conversation.id', value: { stringValue: conversation_id } });
+      const children = spans.filter((span: { parentSpanId?: string }) => span.parentSpanId === roots[1].spanId);
+      expect(children.map(({ name }: { name: string }) => name)).toEqual(['execute_tool stockfish', 'chat coach-model']);
+      expect(children.every((child: { traceId: string }) => child.traceId === roots[1].traceId)).toBe(true);
+      expect(json).toContain('Explore more');
+      expect(json).toContain('Develop your pieces.');
+      expect(json).toContain('another way to claim the center');
+      expect(JSON.stringify(await (await download(otherCookie)).json())).not.toContain(conversation_id);
+    } finally {
+      db.prepare('UPDATE profiles SET coach_trace_enabled = 0 WHERE user_id = 1').run();
+      db.prepare('DELETE FROM coach_traces WHERE user_id = 1').run();
+      ENGINE[fen] = originalLines;
+    }
+  });
+
   it('rejects unsupported model API routes', async () => {
     const { port } = llm.address() as AddressInfo;
     const response = await fetch(`http://127.0.0.1:${port}/v1/v1/chat/completions`, {

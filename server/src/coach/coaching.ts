@@ -8,6 +8,7 @@ import { sanToNatural } from "./moves.js";
 import { evaluationStateNatural } from "./facts-utils.js";
 import { mistakeKind, missedInTrainer, playerMemory, weakestPhase, type MistakeKind, type PlayerMemory } from "./memory.js";
 import { moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
+import { startCoachSpan } from "./traces.js";
 
 // What turns the coach from a narrator into a coach. For the move being
 // explained it works out, before the LLM sees anything:
@@ -87,8 +88,21 @@ const stockfishLines: CoachEngine = async (fen, n) => (await stockfishLinesBatch
 let coachEngine: CoachEngine = stockfishLines;
 let coachEngineBatch: CoachEngineBatch = stockfishLinesBatch;
 
-export function evaluateCoachPositions(positions: Parameters<CoachEngineBatch>[0]) {
-  return coachEngineBatch(positions);
+export async function evaluateCoachPositions(positions: Parameters<CoachEngineBatch>[0]) {
+  if (!positions.length) return [];
+  const finishTrace = startCoachSpan("execute_tool stockfish", 1, () => ({
+    "gen_ai.operation.name": "execute_tool",
+    "gen_ai.tool.name": "stockfish",
+    "gen_ai.tool.call.arguments": JSON.stringify({ positions, depth: COACH_DEPTH, timeout_ms: COACH_ENGINE_TIMEOUT_MS }),
+  }));
+  try {
+    const lines = await coachEngineBatch(positions);
+    finishTrace?.({ "gen_ai.tool.call.result": JSON.stringify(lines) }, lines.every((line) => !line?.length));
+    return lines;
+  } catch (error) {
+    finishTrace?.({}, true);
+    throw error;
+  }
 }
 
 /** Swap the engine — tests use a scripted one. Returns the previous one. */
@@ -827,7 +841,7 @@ export async function hintCoaching(fen: string, userId: number, lang: Language, 
   if (f.castling === "available" && f.phase !== "endgame" && Number(fen.split(" ")[5] ?? 1) >= 5) look.push(P.hint.notCastled);
 
   // What the best move achieves — never the move itself.
-  const lines = await coachEngine(fen, 1);
+  const [lines] = await evaluateCoachPositions([{ fen, n: 1 }]);
   let idea: string | null = null;
   let state: string | null = null;
   if (lines?.[0]) {

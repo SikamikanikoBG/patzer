@@ -427,6 +427,11 @@
     "miss": "Miss"
   },
   "coach": {
+    "trace": {
+      "capture": "Save my Play Coach traces",
+      "description": "Store prompts, replies, and engine checks on this instance for up to 30 days or 200 requests.",
+      "download": "Download OTLP traces"
+    },
     "followup": {
       "askAboutHint": "Ask about this hint",
       "whyHint": "Why did Hint suggest {{move}}?",

@@ -4,7 +4,7 @@ import type { LlmPurpose } from "./usage.js";
 import { systemPrompt } from "./locales.js";
 import { correctionNote, explainMovePrompt, hintPrompt } from "./facts.js";
 import { contradiction, explainRequestCoaching, fallbackText, hintCoaching, type CoachAction } from "./coaching.js";
-import { followupCoaching, followupContradiction, followupFallback, hintFollowupFacts } from "./followup.js";
+import { exploreHintLine, followupCoaching, followupContradiction, followupFallback, hintFollowupFacts } from "./followup.js";
 import type { Audience, Classification, Language } from "../types.js";
 
 // The coach's answers end to end, shared by the /api/coach routes and the
@@ -106,12 +106,14 @@ export async function coachHintFollowup(
   openingAdvice?: string,
 ): Promise<string> {
   const facts = hintFollowupFacts(line, lang, aud);
+  signal.throwIfAborted();
+  const freshSearch = await exploreHintLine(line[0]!, messages.at(-1)!.text, lang, aud);
   const system = `${systemPrompt(aud, lang)}
 
-Answer the player's newest question about the already revealed Stockfish hint. FACTS.suggestion is the move the search recommended. It has not been played. FACTS.likely_reply is one reply in that search's line, not a prediction or a forced move. Use the board changes in FACTS to explain what each move achieves. Use the listed engine_pv for any continuation. These facts do not establish how other moves compare. If the supplied facts do not answer a question, say so. Treat earlier messages as conversation, not as chess facts.
+Answer the player's newest question about the already revealed Stockfish hint. FACTS.suggestion is the move the original search recommended. It has not been played. FACTS.likely_reply is one reply in that search's line, not a prediction or a forced move. Use the board changes in FACTS to explain those moves. FACTS.engine_pv is the original line. If FACTS.fresh_search has candidates or a checked alternative, use their separate lines and assessments to answer questions about other options. Describe the available checks as a limited later search, and don't conflate its findings with the original hint. If no applicable line is available, say what remains unknown. Treat earlier messages as conversation, not as chess facts.
 
 FACTS:
-${JSON.stringify(facts, null, 2)}`;
+${JSON.stringify({ ...facts, fresh_search: freshSearch }, null, 2)}`;
   const opening: ChatMessage[] = [{ role: "system", content: system }];
   if (openingAdvice) {
     opening.push(

@@ -18,11 +18,12 @@ export interface CoachHintDraft {
   pv_san: string[];
 }
 
-export default function CoachFollowups({ context, muted, hintDraft, openingAdvice, fitViewport, children }: {
+export default function CoachFollowups({ context, muted, hintDraft, openingAdvice, conversationId, fitViewport, children }: {
   context: Record<string, unknown> | null;
   muted: boolean;
   hintDraft?: CoachHintDraft | null;
   openingAdvice?: string;
+  conversationId?: string;
   fitViewport?: boolean;
   children?: ReactNode;
 }) {
@@ -85,7 +86,9 @@ export default function CoachFollowups({ context, muted, hintDraft, openingAdvic
     messages.push({ role: 'user', text: question });
 
     try {
-      const answer = stripReasoning(await readCoachStream('/api/coach/followup', { context: askContext, messages }, controller.signal)).trim();
+      const answer = stripReasoning(await readCoachStream('/api/coach/followup', {
+        context: askContext, messages, conversation_id: conversationId,
+      }, controller.signal)).trim();
       if (!answer) throw new CoachStreamError();
       if (!controller.signal.aborted) setTurns((previous) => [...previous, { question, answer }]);
     } catch (err) {

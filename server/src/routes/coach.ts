@@ -7,6 +7,7 @@ import { llmConfigured } from '../coach/llm.js';
 import { coachAdviceFollowup, coachExplain, coachFollowup, coachHint, coachHintFollowup } from '../coach/explain.js';
 import { explainCoaching, fallbackText } from '../coach/coaching.js';
 import { replayHintLine } from '../coach/followup.js';
+import { coachTraceMessages, exportCoachTraces, traceCoachReply, withCoachTrace } from '../coach/traces.js';
 import { LANGUAGES, type Audience, type Classification, type Language } from '../types.js';
 
 const router = new Hono();
@@ -16,7 +17,16 @@ router.get('/status', (c) => {
   return c.json({ configured: llmConfigured() });
 });
 
+router.get('/traces', (c) => {
+  c.header('Cache-Control', 'no-store');
+  c.header('Content-Disposition', 'attachment; filename="patzer-coach-traces.otlp.json"');
+  return c.json(exportCoachTraces(c.get('user').id));
+});
+
+const conversationId = z.string().regex(/^[0-9a-f]{32}$/).optional();
+
 const explainSchema = z.object({
+  conversation_id: conversationId,
   fen: z.string(),
   player: z.enum(['White', 'Black']),
   played_san: z.string(),
@@ -42,16 +52,17 @@ router.post('/explain', async (c) => {
   if (!parsed.success) return c.json({ error: 'invalid_input' }, 400);
   const lang: Language = parsed.data.language ?? user.profile.language;
   const aud: Audience = parsed.data.audience ?? user.profile.audience;
-  const { language: _l, audience: _a, ...params } = parsed.data;
+  const { language: _l, audience: _a, conversation_id, ...params } = parsed.data;
 
   return streamSSE(c, async (stream) => {
     try {
       // Generated in full and checked against the verdict before it is sent
       // (see coach/explain.ts), so it arrives in one piece, not token by token.
-      const answer = await coachExplain(
-        { ...params, classification: params.classification as Classification },
-        user.id, lang, aud,
-      );
+      const answer = await withCoachTrace(user, conversation_id, 'move_explanation', { 'patzer.chess.fen': params.fen.slice(0, 128) }, async () => {
+        const answer = await coachExplain({ ...params, classification: params.classification as Classification }, user.id, lang, aud);
+        traceCoachReply(answer.text);
+        return answer;
+      });
       if (answer.actions.length) await stream.writeSSE({ event: 'actions', data: JSON.stringify(answer.actions) });
       await stream.writeSSE({ data: answer.text });
     } catch (err) {
@@ -81,6 +92,7 @@ const adviceFollowupSchema = z.object({
 });
 
 const followupSchema = z.object({
+  conversation_id: conversationId,
   context: z.union([hintFollowupSchema, adviceFollowupSchema, explainSchema]),
   messages: z.array(z.object({
     role: z.enum(['user', 'coach']),
@@ -117,7 +129,7 @@ router.post('/followup', async (c) => {
   const user = c.get('user');
   const parsed = followupSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: 'invalid_input' }, 400);
-  const { context, messages } = parsed.data;
+  const { context, messages, conversation_id } = parsed.data;
 
   const retryAfter = takeFollowupSlot(user.id);
   if (retryAfter) {
@@ -128,16 +140,20 @@ router.post('/followup', async (c) => {
   const { language, audience } = user.profile;
   return streamSSE(c, async (stream) => {
     try {
-      let answer: string;
-      if ('kind' in context) {
-        const controller = new AbortController();
-        stream.onAbort(() => controller.abort());
-        answer = context.kind === 'hint'
-          ? await coachHintFollowup(context.line, messages, user.id, language, audience, controller.signal, context.opening_advice)
-          : await coachAdviceFollowup(context, messages, user.id, language, audience, controller.signal);
-      } else {
-        answer = await coachFollowup(context, messages, user.id, context.language ?? language, context.audience ?? audience);
-      }
+      const controller = new AbortController();
+      stream.onAbort(() => controller.abort());
+      const answer = await withCoachTrace(user, conversation_id, 'kind' in context ? context.kind : 'move_followup', {
+        'patzer.chess.fen': context.fen.slice(0, 128),
+        'gen_ai.input.messages': conversation_id ? coachTraceMessages([{ role: 'user', content: messages.at(-1)!.text }]) : undefined,
+      }, async () => {
+        const answer = 'kind' in context
+          ? context.kind === 'hint'
+            ? await coachHintFollowup(context.line, messages, user.id, language, audience, controller.signal, context.opening_advice)
+            : await coachAdviceFollowup(context, messages, user.id, language, audience, controller.signal)
+          : await coachFollowup(context, messages, user.id, context.language ?? language, context.audience ?? audience);
+        traceCoachReply(answer);
+        return answer;
+      });
       await stream.writeSSE({ data: answer });
     } catch (err) {
       await stream.writeSSE({ event: 'error', data: err instanceof Error ? err.message : String(err) });
@@ -186,6 +202,7 @@ router.post('/plain', async (c) => {
 });
 
 const hintReqSchema = z.object({
+  conversation_id: conversationId,
   fen: z.string(),
   history: z.array(z.string()).optional(),
   language: z.enum(LANGUAGES).optional(),
@@ -202,10 +219,18 @@ router.post('/hint', async (c) => {
 
   return streamSSE(c, async (stream) => {
     try {
-      const { actions } = await coachHint(
-        parsed.data.fen, parsed.data.history ?? [], user.id, lang, aud,
-        async (chunk) => { await stream.writeSSE({ data: chunk }); },
-      );
+      const controller = new AbortController();
+      stream.onAbort(() => controller.abort());
+      const { conversation_id, fen, history } = parsed.data;
+      const { actions } = await withCoachTrace(user, conversation_id, 'advice', { 'patzer.chess.fen': fen.slice(0, 128) }, async () => {
+        let text = '';
+        const answer = await coachHint(fen, history ?? [], user.id, lang, aud, async (chunk) => {
+          if (conversation_id && user.profile.coach_trace_enabled) text = (text + chunk).slice(0, 24_000);
+          await stream.writeSSE({ data: chunk });
+        }, { signal: controller.signal });
+        traceCoachReply(text);
+        return answer;
+      });
       if (actions.length) await stream.writeSSE({ event: 'actions', data: JSON.stringify(actions) });
     } catch (err) {
       await stream.writeSSE({ event: 'error', data: err instanceof Error ? err.message : String(err) });

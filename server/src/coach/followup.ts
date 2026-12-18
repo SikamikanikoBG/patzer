@@ -115,6 +115,43 @@ function proposedMoves(fen: string, question: string, lang: Language): Map<strin
   return moves;
 }
 
+const explorationCues: Record<Language, RegExp> = {
+  en: /\b(explor\w*|alternatives?|compar\w*|other (?:moves?|lines?|options?)|what if|instead|(?:go|dig) deeper|(?:tell|show) me more)\b/iu,
+  bg: /проучи|разгледай|сравни|алтернатив|други ходове|ами ако/iu,
+  es: /explor|alternativ|compar|otras jugadas|otras líneas|y si/iu,
+  de: /erkund|vertief|alternativ|vergleich|andere züge|was wäre wenn/iu,
+  ru: /изучи|подробнее|альтернатив|сравни|другие ходы|что если/iu,
+  fr: /explor|alternativ|compar|autres coups|approfond|et si/iu,
+  uk: /дослід|детальніше|альтернатив|порівняй|інші ходи|що якби/iu,
+  ar: /استكشف|تعمق|بدائل|قارن|نقلات أخرى|ماذا لو/u,
+};
+
+/** A fresh, bounded search only when the player asks for more than the displayed line. */
+export async function exploreHintLine(hint: Move, question: string, lang: Language, aud: Audience) {
+  const fen = hint.before;
+  const alternative = [...proposedMoves(fen, question, lang).values()].find((move) => move && move.san !== hint.san);
+  if (!alternative && !explorationCues[lang].test(question)) return undefined;
+
+  const [top, checked] = await evaluateCoachPositions([{ fen, n: 3 }, ...(alternative ? [{ fen: alternative.after, n: 1 }] : [])]);
+  const labels = wording[lang];
+  const side = (ply: number) => ((ply % 2 === 0) === (hint.color === "w") ? labels.white : labels.black);
+  const moverEvaluation = (line: EngineLine) => {
+    const winPct = line.mate != null ? (line.mate > 0 ? 100 : 0) : line.cp != null ? cpToWinPct(line.cp) : null;
+    return winPct === null ? null : evaluationStateNatural(winPct, lang);
+  };
+  return {
+    candidates: (top ?? []).map((line) => ({
+      evaluation_for_player: moverEvaluation(line),
+      continuation: naturalLine(fen, line.pv, 6, lang, aud, side),
+    })).filter((line) => line.continuation.length),
+    requested_alternative: alternative ? {
+      move: sanToNatural(alternative.san, fen, lang, aud),
+      evaluation_for_player: checked?.[0] ? moverEvaluation(flipScorePerspective(checked[0])) : null,
+      continuation: checked?.[0] ? naturalLine(alternative.after, checked[0].pv, 5, lang, aud, (ply) => side(ply + 1)) : [],
+    } : null,
+  };
+}
+
 function terminalLine(board: Chess): EngineLine | null {
   if (board.isCheckmate()) return { cp: null, mate: 0, pv: [] };
   if (board.isDraw()) return { cp: 0, mate: null, pv: [] };
