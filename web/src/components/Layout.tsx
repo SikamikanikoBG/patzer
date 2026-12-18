@@ -9,7 +9,7 @@ import { cn } from '../lib/utils';
 import ChangelogModal from './ChangelogModal';
 import GitHubStar from './GitHubStar';
 import { LogoMark, LogoLockup } from './Logo';
-import { LANGUAGES, normalizeLanguage } from '../lib/languages';
+import { LANGUAGES, normalizeLanguage, isRtl } from '../lib/languages';
 import { endSession } from '../lib/logout';
 import { useIsFill, useIsImmersive } from '../state/immersive';
 import { useAuthConfig } from '../lib/useAuthConfig';
@@ -110,10 +110,10 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   ];
 
   return (
-    <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950', uiLang === 'ar' ? 'lg:pr-[184px]' : 'lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
+    <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950', isRtl(uiLang) ? 'lg:pr-[184px]' : 'lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
       <UpdateNotice />
       {/* Desktop sidebar — chess.com's left rail. */}
-      <aside className={cn("fixed inset-y-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-[#262522] px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]", uiLang === "ar" ? "right-0" : "left-0")}>
+      <aside className={cn("fixed inset-y-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-[#262522] px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]", isRtl(uiLang) ? "right-0" : "left-0")}>
         <NavLink to="/" className="mb-3 flex items-center gap-2 px-2 py-1">
           <LogoMark size={32} />
           <span className="text-[22px] font-extrabold tracking-tight">{t('app.name')}</span>

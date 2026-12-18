@@ -1,0 +1,58 @@
+name: Publish MCP package
+
+# Publishes integrations/mcp (@patzer/mcp) to npm on demand.
+# Needs an NPM_TOKEN repository secret (npm Automation token for the @patzer
+# scope). Without the secret the job skips instead of failing, so the workflow
+# is safe to merge before the token exists.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run everything except the actual publish'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://registry.npmjs.org
+
+      - name: Build
+        run: |
+          npm ci --prefix integrations/mcp --no-audit --no-fund
+          npm run build --prefix integrations/mcp
+
+      - name: Test
+        run: npm test --prefix integrations/mcp
+
+      - name: Check for NPM_TOKEN
+        id: token
+        env:
+          TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: if [ -n "$TOKEN" ]; then echo "set=true" >> "$GITHUB_OUTPUT"; else echo "set=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Publish
+        if: github.event.inputs.dry_run != 'true' && steps.token.outputs.set == 'true'
+        working-directory: integrations/mcp
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Explain a skipped publish
+        if: steps.token.outputs.set == 'false'
+        run: echo "::warning::NPM_TOKEN is not set — nothing was published. Add an npm Automation token for the @patzer scope as a repository secret."
+
+      - name: Dry run (pack only)
+        if: github.event.inputs.dry_run == 'true'
+        working-directory: integrations/mcp
+        run: npm pack --dry-run

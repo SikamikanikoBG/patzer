@@ -6,6 +6,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+*Merged contributions since the last release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf).*
+
+### Changed: the Chess.com sync runs Stockfish lean (#152, @66Ton99)
+
+- Games the background Chess.com sync analyzes now start Stockfish with 20% of the
+  configured `STOCKFISH_THREADS` and `STOCKFISH_HASH`, so the sweep competes less with
+  the analyses people are actually waiting for. Runs the player watches — the Analyze
+  button, the automatic post-game analysis — keep the full amount. The normal clamps
+  still apply: never fewer than 1 thread, never below Patzer's 16 MB hash floor.
+
+### Added: Publish the MCP server as @patzer/mcp
+
+- The stdio MCP server is now an installable package: `npx -y @patzer/mcp`, with `bin`, `files`, `publishConfig` and a package README.
+- A `Publish MCP package` workflow publishes it to npm on demand once an `NPM_TOKEN` secret exists.
+
+### Added: Persian (فارسی) (#78, #153, @aminghuf)
+
+- **Patzer speaks Persian**: the whole interface, all lesson texts and the coach (persona, rules, piece names,
+  move phrasing, verdicts, board facts, the written game report and its fallback). Moves read verb-last, the
+  way Persian does ("اسب سرباز را در e5 می‌گیرد"), and a count takes the singular ("۸ سرباز").
+- **Right-to-left layout**, on the same path as Arabic: one `isRtl()` decides the page direction and which side
+  the desktop sidebar sits on. The board, eval bar, evaluation graph, move list and the move-step buttons stay
+  left to right, and moves and scores inside RTL sentences read left to right ("Nf3+", not "+Nf3") — for
+  Arabic too.
+- **Vazirmatn font** (SIL OFL 1.1), bundled because the CSP allows fonts from `'self'` only; the browser
+  downloads it only on Persian pages.
+
 ### Added: Scout — prepare for a specific opponent
 
 - **Scout** (`/scout`): type any public Chess.com or Lichess username and Patzer

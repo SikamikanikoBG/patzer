@@ -1,9 +1,43 @@
 {
   "name": "@patzer/mcp",
-  "private": true,
+  "version": "1.0.0",
+  "description": "MCP server for Patzer, the self-hosted Chess.com: list saved games, read a game with its cached Stockfish analysis, and fetch the existing AI review.",
   "type": "module",
+  "license": "MIT",
+  "bin": {
+    "patzer-mcp": "dist/stdio.js"
+  },
+  "main": "./dist/stdio.js",
+  "exports": {
+    "./stdio": "./dist/stdio.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SikamikanikoBG/patzer.git",
+    "directory": "integrations/mcp"
+  },
+  "homepage": "https://github.com/SikamikanikoBG/patzer#readme",
+  "bugs": {
+    "url": "https://github.com/SikamikanikoBG/patzer/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "chess",
+    "chess-com",
+    "self-hosted",
+    "stockfish",
+    "patzer"
+  ],
   "engines": {
     "node": ">=20.11"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

@@ -77,6 +77,7 @@ const FOX_BY_LANG = {
   fr: 'Renard',
   uk: 'Лисиця',
   ar: 'ثعلب',
+  fa: 'روباه',
 } as const;
 
 const BIRD_AVATARS = {

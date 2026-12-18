@@ -1,7 +1,7 @@
 // Single source of truth for the UI languages. Adding a language = one entry
 // here + a locale JSON + `LANGUAGES` in server/src/types.ts. Everything else
 // (toggles, TTS, signup default) iterates this list.
-export type Language = 'en' | 'bg' | 'es' | 'de' | 'ru' | 'fr' | 'uk' | 'ar';
+export type Language = 'en' | 'bg' | 'es' | 'de' | 'ru' | 'fr' | 'uk' | 'ar' | 'fa';
 
 export interface LanguageInfo {
   code: Language;
@@ -24,6 +24,7 @@ export const LANGUAGES: readonly LanguageInfo[] = [
   { code: 'fr', short: 'FR', native: 'Français', bcp47: 'fr-FR' },
   { code: 'uk', short: 'UK', native: 'Українська', bcp47: 'uk-UA' },
   { code: 'ar', short: 'AR', native: 'العربية', bcp47: 'ar' },
+  { code: 'fa', short: 'FA', native: 'فارسی', bcp47: 'fa-IR' },
 ] as const;
 
 export const LANGUAGE_CODES: readonly Language[] = LANGUAGES.map((l) => l.code);
@@ -36,6 +37,14 @@ export function isLanguage(v: unknown): v is Language {
 export function normalizeLanguage(detected: string | undefined | null): Language {
   const base = (detected ?? '').toLowerCase().split('-')[0];
   return isLanguage(base) ? base : 'en';
+}
+
+/** Languages written right to left: the page flips (dir="rtl"); the board,
+ *  eval bar, graph and move list stay left to right. */
+export const RTL_LANGUAGES: readonly Language[] = ['ar', 'fa'];
+
+export function isRtl(lang: string | undefined | null): boolean {
+  return (RTL_LANGUAGES as readonly string[]).includes((lang ?? '').toLowerCase().split('-')[0]!);
 }
 
 export function bcp47For(lang: Language): string {

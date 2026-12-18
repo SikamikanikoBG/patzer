@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createInstance } from 'i18next';
 import en from './en.json';
 import ar from './ar.json';
+import fa from './fa.json';
 import de from './de.json';
 import learnEn from './learn/en.json';
 import learnDe from './learn/de.json';
@@ -11,6 +12,7 @@ import learnRu from './learn/ru.json';
 import learnFr from './learn/fr.json';
 import learnUk from './learn/uk.json';
 import learnAr from './learn/ar.json';
+import learnFa from './learn/fa.json';
 import ru from './ru.json';
 import uk from './uk.json';
 import bg from './bg.json';
@@ -69,7 +71,7 @@ describe('fr locale', () => {
 
 // Lesson texts have their own namespace; missing keys must not silently put
 // English sentences into a translated lesson.
-describe.each([['de', learnDe], ['ru', learnRu], ['fr', learnFr], ['uk', learnUk], ['ar', learnAr]] as const)('%s lesson texts', (lang, texts) => {
+describe.each([['de', learnDe], ['ru', learnRu], ['fr', learnFr], ['uk', learnUk], ['ar', learnAr], ['fa', learnFa]] as const)('%s lesson texts', (lang, texts) => {
   const enFlat = flatten(learnEn as Tree);
   const translated = flatten(texts as Tree);
 
@@ -291,6 +293,34 @@ describe('ar locale', () => {
     } });
     for (const [count, form] of [[0, 'zero'], [1, 'one'], [2, 'two'], [3, 'few'], [11, 'many'], [100, 'other']] as const) {
       expect(i18n.t('learn.tasks', { count })).toBe(arFlat[`learn.tasks_${form}`]!.replace('{{count}}', String(count)));
+    }
+  });
+});
+
+// Persian has the same two plural categories as English (one / other), so it
+// is pinned one to one like German and French. Persian numerals in the text
+// are fine; the placeholders must survive untouched.
+describe('fa locale', () => {
+  const enFlat = flatten(en as Tree);
+  const faFlat = flatten(fa as Tree);
+
+  it('has every key that en has, and nothing else', () => {
+    expect(Object.keys(faFlat).sort()).toEqual(Object.keys(enFlat).sort());
+  });
+
+  it('keeps every interpolation placeholder', () => {
+    for (const key of Object.keys(enFlat)) {
+      expect(placeholders(faFlat[key] ?? ''), key).toEqual(placeholders(enFlat[key]!));
+    }
+  });
+
+  it('resolves Persian plurals instead of falling back to English', async () => {
+    const i18n = createInstance();
+    await i18n.init({ lng: 'fa', fallbackLng: 'en', resources: {
+      en: { translation: en }, fa: { translation: fa },
+    } });
+    for (const [count, form] of [[1, 'one'], [2, 'other'], [100, 'other']] as const) {
+      expect(i18n.t('learn.tasks', { count })).toBe(faFlat[`learn.tasks_${form}`]!.replace('{{count}}', String(count)));
     }
   });
 });
