@@ -140,6 +140,9 @@ The Nix apps and shells automatically set:
 - `STOCKFISH_THREADS`: Defaults to `2` in the Nix environment (overridable up to 16).
 - `STOCKFISH_HASH`: Defaults to `512` (MB) in the Nix environment (overridable up to 4096).
 
+The background Chess.com sync analyzes its games on 20% of these two values (rounded,
+never below 1 thread / 16 MB); every other analysis uses the full amount.
+
 All standard Patzer configuration variables can be passed inline or set in a `.env` file in the root directory:
 
 | Variable | Default | Description |

@@ -14,7 +14,7 @@ import { Chess } from 'chess.js';
 import { db } from '../db.js';
 import { requireAuth } from '../auth/middleware.js';
 import { SCORING_VERSION, cpToWinPct, normalizeEval } from '../chess/classifier.js';
-import { createAnalysisEngine } from '../chess/engine.js';
+import { createAnalysisEngine, engineResources } from '../chess/engine.js';
 import { dayOf } from '../chess/openingTrainer.js';
 import { afterTry, isDue, isPuzzleMove, positionAfter, puzzleLine, type QueueState } from '../chess/gamePuzzles.js';
 import type { AnalyzedMove } from '../types.js';
@@ -240,8 +240,8 @@ router.post('/check', async (c) => {
   const engine = createAnalysisEngine();
   try {
     await engine.start();
-    const threads = Math.max(1, Math.min(16, Number(process.env.STOCKFISH_THREADS) || 2));
-    const hashMb = Math.max(16, Math.min(4096, Number(process.env.STOCKFISH_HASH) || 64));
+    // Shared engine tunables; the lighter 64 MB default suits a single position.
+    const { threads, hashMb } = engineResources({ defaultHashMb: 64 });
     await engine.setOption('Threads', String(threads));
     await engine.setOption('Hash', String(hashMb));
     const mover = new Chess(fen).turn();
