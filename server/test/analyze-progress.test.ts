@@ -40,7 +40,10 @@ async function nextPendingEval(): Promise<DeferredEval> {
   return pendingEvals.shift()!;
 }
 
-vi.mock('../src/chess/engine.js', () => ({
+// engineResources is the real scaling math the route uses; only the engine
+// factory is stood in for.
+vi.mock('../src/chess/engine.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/chess/engine.js')>()),
   createAnalysisEngine: () => (enginesCreated++, {
     kind: 'local',
     start: async () => {},
