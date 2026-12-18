@@ -13,32 +13,54 @@ interface Turn {
   answer: string;
 }
 
-export default function CoachFollowups({ context, muted }: { context: Record<string, unknown>; muted: boolean }) {
+export interface CoachHintDraft {
+  fen: string;
+  pv_san: string[];
+}
+
+export default function CoachFollowups({ context, muted, hintDraft, openingAdvice }: {
+  context: Record<string, unknown> | null;
+  muted: boolean;
+  hintDraft?: CoachHintDraft | null;
+  openingAdvice?: string;
+}) {
   const { t } = useTranslation();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState('');
   const [error, setError] = useState('');
   const activeRequest = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
-  const hintLine = context.kind === 'hint' && Array.isArray(context.pv_san) ? context.pv_san : null;
-  const best = typeof context.best_san === 'string' ? context.best_san : '';
-  const played = typeof context.played_san === 'string' ? context.played_san : '';
+  useEffect(() => {
+    if (!hintDraft) {
+      setDraft('');
+      return;
+    }
+    const [move, reply] = hintDraft.pv_san;
+    const question = t('coach.followup.whyHint', { move });
+    setDraft(reply ? `${question} ${t('coach.followup.whyReply', { reply })}` : question);
+    setError('');
+  }, [hintDraft, t]);
+
+  useEffect(() => {
+    if (hintDraft && !muted && !pending) inputRef.current?.focus();
+  }, [hintDraft, muted, pending]);
+
+  const best = !hintDraft && typeof context?.best_san === 'string' ? context.best_san : '';
+  const played = !hintDraft && typeof context?.played_san === 'string' ? context.played_san : '';
   const chips = best ? [t('coach.followup.whyBest', { best }), t('coach.followup.afterBest', { best })] : [];
-  if (hintLine) {
-    chips.push(t('coach.followup.whyHint', { move: hintLine[0] }));
-    if (hintLine[1]) chips.push(t('coach.followup.whyReply', { reply: hintLine[1] }));
-  }
-  if (played && typeof context.classification === 'string' && MISTAKE_CLASSES.has(context.classification)) {
+  if (played && typeof context?.classification === 'string' && MISTAKE_CLASSES.has(context.classification)) {
     chips.push(t('coach.followup.whyPlayed', { played }));
   }
   const atLimit = turns.length >= MAX_FOLLOWUPS;
 
   async function ask(text: string) {
     const question = text.trim();
-    if (muted || atLimit || activeRequest.current || !question || question.length > MAX_MESSAGE_LENGTH) return;
+    const askContext = hintDraft ? { kind: 'hint', ...hintDraft, opening_advice: openingAdvice || undefined } : context;
+    if (!askContext || muted || atLimit || activeRequest.current || !question || question.length > MAX_MESSAGE_LENGTH) return;
     const controller = new AbortController();
     activeRequest.current = controller;
     setDraft('');
@@ -51,12 +73,12 @@ export default function CoachFollowups({ context, muted }: { context: Record<str
     messages.push({ role: 'user', text: question });
 
     try {
-      const answer = stripReasoning(await readCoachStream('/api/coach/followup', { context, messages }, controller.signal)).trim();
+      const answer = stripReasoning(await readCoachStream('/api/coach/followup', { context: askContext, messages }, controller.signal)).trim();
       if (!answer) throw new CoachStreamError();
       if (!controller.signal.aborted) setTurns((previous) => [...previous, { question, answer }]);
     } catch (err) {
       if (!controller.signal.aborted) {
-        setDraft(question);
+        setDraft((current) => current || question);
         setError(t(err instanceof CoachStreamError && err.status === 429 ? 'coach.followup.rateLimited' : 'coach.followup.error'));
       }
     } finally {
@@ -95,8 +117,8 @@ export default function CoachFollowups({ context, muted }: { context: Record<str
           )}
           <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void ask(draft); }}>
             <input
+              ref={inputRef}
               type="text"
-              autoFocus={!!hintLine}
               dir="auto"
               aria-label={t('coach.followup.placeholder')}
               placeholder={t('coach.followup.placeholder')}
@@ -104,7 +126,7 @@ export default function CoachFollowups({ context, muted }: { context: Record<str
               value={draft}
               disabled={!!pending}
               onChange={(event) => setDraft(event.target.value)}
-              className={`input min-w-0 flex-1 text-sm ${hintLine ? 'scroll-mb-44' : ''}`}
+              className="input min-w-0 scroll-mb-44 flex-1 text-sm"
             />
             <button type="submit" className="btn-primary shrink-0 text-xs" disabled={!!pending || !draft.trim()}>
               {t('coach.followup.send')}

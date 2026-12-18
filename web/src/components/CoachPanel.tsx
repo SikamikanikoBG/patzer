@@ -6,17 +6,12 @@ import { useAuth } from '../state/auth';
 import { speak, cancel as cancelSpeak } from '../lib/tts';
 import { renderMarkdown, stripReasoning } from '../lib/markdown';
 import { CoachStreamError, readCoachStream, type CoachAction } from '../lib/coachStream';
-import CoachFollowups from './CoachFollowups';
+import CoachFollowups, { type CoachHintDraft } from './CoachFollowups';
 import { ThinkingDots } from './Spinner';
 
 const MUTE_STORAGE_KEY = 'coach.mute';
 
 type CoachRequest = { url: string; body: Record<string, unknown> };
-interface HintDiscussion {
-  kind: 'hint';
-  fen: string;
-  pv_san: string[];
-}
 export type { CoachAction } from '../lib/coachStream';
 
 interface Props {
@@ -30,10 +25,10 @@ interface Props {
   debounceMs?: number;
   /** Compact rendering for tight spaces. */
   compact?: boolean;
-  hintDiscussion?: HintDiscussion;
+  hintDraft?: CoachHintDraft | null;
 }
 
-export default function CoachPanel({ systemConfigured, request, triggerKey, hintDiscussion, ...props }: Props) {
+export default function CoachPanel({ systemConfigured, request, triggerKey, ...props }: Props) {
   const { t } = useTranslation();
   if (!systemConfigured) {
     return <div className="card p-4 text-sm text-ink-500">{t('coach.notConfigured')}</div>;
@@ -41,15 +36,15 @@ export default function CoachPanel({ systemConfigured, request, triggerKey, hint
   // Callers create fresh request functions during ordinary renders. A change
   // to the URL, payload or trigger identifies a new move or puzzle.
   const context = request?.() ?? null;
-  return <CoachExplanation key={JSON.stringify([triggerKey, context, hintDiscussion])} request={context} hintDiscussion={hintDiscussion} {...props} />;
+  return <CoachExplanation key={JSON.stringify([triggerKey, context])} request={context} {...props} />;
 }
 
-function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDiscussion }: {
+function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDraft }: {
   request: CoachRequest | null;
   autoPlay?: boolean;
   debounceMs?: number;
   compact?: boolean;
-  hintDiscussion?: HintDiscussion;
+  hintDraft?: CoachHintDraft | null;
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -137,6 +132,18 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDi
 
   useEffect(() => () => { abortRef.current?.abort(); cancelSpeak(); }, []);
 
+  const openingAdvice = answerReady ? stripReasoning(text).trim().slice(0, 2000) : '';
+  let followupContext: Record<string, unknown> | null = null;
+  if (answerReady && request?.url === '/api/coach/explain') followupContext = request.body;
+  if (answerReady && request?.url === '/api/coach/hint') {
+    followupContext = {
+      kind: 'advice',
+      fen: request.body.fen,
+      history: request.body.history,
+      opening_advice: openingAdvice,
+    };
+  }
+
   return (
     <div className={`card overflow-hidden ${compact ? 'p-3' : 'p-4'}`}>
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -150,7 +157,7 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDi
               {t('coach.askExplain', { cls: '?' })}
             </button>
           )}
-          {(autoPlay || hintDiscussion) && (
+          {(autoPlay || hintDraft) && (
             <button
               onClick={toggleMute}
               className="btn-ghost p-1.5"
@@ -201,29 +208,8 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDi
         <div className="mt-2 text-xs text-ink-400"><ThinkingDots /></div>
       )}
       {!muted && error && <div className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{error}</div>}
-      {hintDiscussion && (
-        <>
-          <p className="text-sm">
-            {hintDiscussion.pv_san[1]
-              ? t('play.hintLine', { move: hintDiscussion.pv_san[0], reply: hintDiscussion.pv_san[1] })
-              : t('play.hintMove', { move: hintDiscussion.pv_san[0] })}
-          </p>
-          <CoachFollowups context={{ ...hintDiscussion }} muted={muted} />
-        </>
-      )}
-      {answerReady && request?.url === '/api/coach/explain' && (
-        <CoachFollowups context={request.body} muted={muted} />
-      )}
-      {answerReady && request?.url === '/api/coach/hint' && (
-        <CoachFollowups
-          context={{
-            kind: 'advice',
-            fen: request.body.fen,
-            history: request.body.history,
-            opening_advice: stripReasoning(text).trim().slice(0, 2000),
-          }}
-          muted={muted}
-        />
+      {(followupContext || hintDraft) && (
+        <CoachFollowups context={followupContext} muted={muted} hintDraft={hintDraft} openingAdvice={openingAdvice} />
       )}
       {showContext && lastBody && (
         <details open className="mt-3 rounded-lg border border-ink-200 bg-ink-50 p-2 text-xs dark:border-ink-700 dark:bg-ink-900/40">

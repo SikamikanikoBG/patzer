@@ -7,6 +7,7 @@ import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
 import ClassificationBadge from '../components/ClassificationBadge';
 import CoachPanel from '../components/CoachPanel';
+import type { CoachHintDraft } from '../components/CoachFollowups';
 import CapturedPieces from '../components/CapturedPieces';
 import PieceEmotionsOverlay from '../components/PieceEmotionsOverlay';
 import Spinner from '../components/Spinner';
@@ -196,7 +197,7 @@ export default function Play() {
   const [result, setResult] = useState<GameResult | null>(null);
   const [coachConfigured, setCoachConfigured] = useState(false);
   const [hint, setHint] = useState<{ from: string; to: string; san?: string; reply?: string | null; hintId?: number; pv?: string[] } | null>(null);
-  const [discussingHint, setDiscussingHint] = useState(false);
+  const [hintDraft, setHintDraft] = useState<CoachHintDraft | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
   const [hintFailed, setHintFailed] = useState(false);
   const [botReady, setBotReady] = useState(false);
@@ -746,7 +747,7 @@ export default function Play() {
   function clearHint() {
     pendingHintRequestId.current = null;
     setHint(null);
-    setDiscussingHint(false);
+    setHintDraft(null);
     setHintLoading(false);
     setHintFailed(false);
   }
@@ -767,7 +768,7 @@ export default function Play() {
     const sent = socket().send({ type: 'request_hint', request_id: requestId });
     pendingHintRequestId.current = sent ? requestId : null;
     setHint(null);
-    setDiscussingHint(false);
+    setHintDraft(null);
     setHintLoading(sent);
     setHintFailed(!sent);
   }
@@ -1022,20 +1023,19 @@ export default function Play() {
     : hint?.san && hint.reply ? t('play.hintLine', { move: hint.san, reply: hint.reply })
     : hint?.san ? t('play.hintMove', { move: hint.san }) : null;
   const hintDiscussion = !isPvP && canRequestBotHint && coachConfigured && hint?.san ? {
-    kind: 'hint' as const,
     fen,
     pv_san: hint.pv ?? (hint.reply ? [hint.san, hint.reply] : [hint.san]),
   } : null;
-  const showHintDiscussion = discussingHint && !!hintDiscussion;
+  const activeHintDraft = hintDiscussion ? hintDraft : null;
+  const autoCoach = showAlwaysCoach ? coachReq : null;
   const hintSummary = (
     <>
       <span role="status">{hintStatus}</span>
       {hintDiscussion && (
         <button
           type="button"
-          aria-expanded={showHintDiscussion}
           className="btn-ghost text-xs"
-          onClick={() => setDiscussingHint((open) => !open)}
+          onClick={() => setHintDraft(hintDiscussion)}
         >
           <Sparkles className="h-3.5 w-3.5" />
           {t('coach.followup.askAboutHint')}
@@ -1206,13 +1206,12 @@ export default function Play() {
         {/* SIDE PANEL — on phones the move list moves into the bottom sheet;
             the coach and the post-game pill stay in the flow. */}
         <div className="flex-1 space-y-3 lg:w-[360px] lg:flex-initial lg:max-w-md">
-          {showHintDiscussion && hintDiscussion ? (
-            <CoachPanel systemConfigured={coachConfigured} request={null} hintDiscussion={hintDiscussion} />
-          ) : showAlwaysCoach && coachReq && (
+          {(autoCoach || activeHintDraft) && (
             <CoachPanel
               systemConfigured={coachConfigured}
-              request={coachReq}
-              autoPlay
+              request={autoCoach}
+              autoPlay={!!autoCoach}
+              hintDraft={activeHintDraft}
               triggerKey={`${lastClassifiedMove?.ply ?? 'h'}-${moves.length}`}
               debounceMs={500}
             />

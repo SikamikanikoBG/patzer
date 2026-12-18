@@ -103,6 +103,7 @@ Continue the conversation about the initial coaching advice. Answer the latest q
 
 export async function coachHintFollowup(
   line: Move[], messages: FollowupMessage[], userId: number, lang: Language, aud: Audience, signal: AbortSignal,
+  openingAdvice?: string,
 ): Promise<string> {
   const facts = hintFollowupFacts(line, lang, aud);
   const system = `${systemPrompt(aud, lang)}
@@ -111,7 +112,14 @@ Answer the player's newest question about the already revealed Stockfish hint. F
 
 FACTS:
 ${JSON.stringify(facts, null, 2)}`;
-  return generateFollowup([{ role: "system", content: system }], messages, userId, signal);
+  const opening: ChatMessage[] = [{ role: "system", content: system }];
+  if (openingAdvice) {
+    opening.push(
+      { role: "user", content: "Give me some coaching advice for my game." },
+      { role: "assistant", content: openingAdvice },
+    );
+  }
+  return generateFollowup(opening, messages, userId, signal);
 }
 
 async function generateFollowup(

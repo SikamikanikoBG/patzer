@@ -180,11 +180,15 @@ describe('POST /api/coach/followup', () => {
   });
 
   it('explains the revealed hint line using the exact suggestion, reply, and board effects', async () => {
-    const context = { kind: 'hint', fen: at([]), pv_san: ['d4', 'Nf6', 'c4'] };
+    const context = { kind: 'hint', fen: at([]), pv_san: ['d4', 'Nf6', 'c4'], opening_advice: 'Look at your undeveloped pieces.' };
     replies = ['The pawn claims d4 and opens the diagonal for your bishop. The knight comes out and puts pressure on d5 and e4.'];
     const response = await followup([{ role: 'user', text: 'Why did Hint suggest d4 and Nf6?' }], cookie, context);
     expect(await response.text()).toContain('The pawn claims d4');
     expect(engineCalls).toEqual([]);
+    expect(prompts[0]!.messages.slice(-2)).toEqual([
+      { role: 'assistant', content: context.opening_advice },
+      { role: 'user', content: 'Why did Hint suggest d4 and Nf6?' },
+    ]);
     const facts = JSON.parse(prompts[0]!.system.split('\nFACTS:\n')[1]!);
     expect(facts).toMatchObject({
       suggestion: {

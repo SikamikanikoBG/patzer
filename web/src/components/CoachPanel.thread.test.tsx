@@ -28,23 +28,36 @@ const input = () => screen.getByRole('textbox', { name: 'Ask the coach…' });
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
 describe('CoachPanel follow-ups', () => {
-  it('lets players discuss an exact revealed hint before asking for any other coach advice', async () => {
-    const discussion = { kind: 'hint' as const, fen: context.fen, pv_san: ['d4', 'Nf6', 'c4'] };
-    const { rerender } = render(<CoachPanel systemConfigured request={null} hintDiscussion={discussion} />);
-    expect(screen.getByText('Suggested move d4 · Likely reply Nf6')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Why did Hint suggest d4?' })).toBeTruthy();
-    expect(fetchCoach).not.toHaveBeenCalled();
+  it('prefills an editable question about the hint and keeps the original coaching thread', async () => {
+    const draft = { fen: context.fen, pv_san: ['d4', 'Nf6', 'c4'] };
+    const { rerender } = render(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} />);
+    await screen.findByText(original);
+    fireEvent.change(input(), { target: { value: 'What should I look at?' } });
+    send();
+    await screen.findByText(answer);
 
-    const chip = screen.getByRole('button', { name: 'Why might they reply Nf6?' });
-    fireEvent.click(chip);
-    expect(await screen.findByText(answer)).toBeTruthy();
-    expect(JSON.parse(String(fetchCoach.mock.calls[0]?.[1]?.body))).toEqual({
-      context: discussion, messages: [{ role: 'user', text: 'Why might they reply Nf6?' }],
+    rerender(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} hintDraft={draft} />);
+    expect(screen.getByText(original)).toBeTruthy();
+    expect(screen.getByText(answer)).toBeTruthy();
+    expect((input() as HTMLInputElement).value).toBe('Why did Hint suggest d4? Why might they reply Nf6?');
+    expect(document.activeElement).toBe(input());
+    expect(fetchCoach).toHaveBeenCalledTimes(2);
+
+    fireEvent.change(input(), { target: { value: 'Why Nf6 after d4?' } });
+    send();
+    await waitFor(() => expect(screen.getAllByText(answer)).toHaveLength(2));
+    expect(JSON.parse(String(fetchCoach.mock.calls[2]?.[1]?.body))).toEqual({
+      context: { kind: 'hint', ...draft, opening_advice: original },
+      messages: [
+        { role: 'user', text: 'What should I look at?' },
+        { role: 'coach', text: answer },
+        { role: 'user', text: 'Why Nf6 after d4?' },
+      ],
     });
 
-    rerender(<CoachPanel systemConfigured request={null} hintDiscussion={{ ...discussion, pv_san: ['e4'] }} />);
-    expect(screen.queryByText(answer)).toBeNull();
-    expect(screen.queryByRole('button', { name: /why might they reply/i })).toBeNull();
+    rerender(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} hintDraft={{ ...draft, pv_san: ['e4'] }} />);
+    expect((input() as HTMLInputElement).value).toBe('Why did Hint suggest e4?');
+    expect(screen.getAllByText(answer)).toHaveLength(2);
   });
 
   it('offers chips after an explanation and sends a conversation with the same move context', async () => {

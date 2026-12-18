@@ -65,6 +65,7 @@ const hintFollowupSchema = z.object({
   kind: z.literal('hint'),
   fen: z.string().max(128),
   pv_san: z.array(z.string().min(1).max(12)).min(1).max(8),
+  opening_advice: z.string().max(2000).trim().min(1).optional(),
 }).transform((context, ctx) => {
   const line = replayHintLine(context.fen, context.pv_san);
   if (line) return { ...context, line };
@@ -132,7 +133,7 @@ router.post('/followup', async (c) => {
         const controller = new AbortController();
         stream.onAbort(() => controller.abort());
         answer = context.kind === 'hint'
-          ? await coachHintFollowup(context.line, messages, user.id, language, audience, controller.signal)
+          ? await coachHintFollowup(context.line, messages, user.id, language, audience, controller.signal, context.opening_advice)
           : await coachAdviceFollowup(context, messages, user.id, language, audience, controller.signal);
       } else {
         answer = await coachFollowup(context, messages, user.id, context.language ?? language, context.audience ?? audience);
