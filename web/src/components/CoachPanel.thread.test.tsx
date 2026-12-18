@@ -39,7 +39,8 @@ describe('CoachPanel follow-ups', () => {
     rerender(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} hintDraft={draft} />);
     expect(screen.getByText(original)).toBeTruthy();
     expect(screen.getByText(answer)).toBeTruthy();
-    expect((input() as HTMLInputElement).value).toBe('Why did Hint suggest d4? Why might they reply Nf6?');
+    expect(input()).toBeInstanceOf(HTMLTextAreaElement);
+    expect((input() as HTMLTextAreaElement).value).toBe('Why did Hint suggest d4? Why might they reply Nf6?');
     expect(document.activeElement).toBe(input());
     expect(fetchCoach).toHaveBeenCalledTimes(2);
 
@@ -56,7 +57,7 @@ describe('CoachPanel follow-ups', () => {
     });
 
     rerender(<CoachPanel systemConfigured request={hint} autoPlay debounceMs={0} hintDraft={{ ...draft, pv_san: ['e4'] }} />);
-    expect((input() as HTMLInputElement).value).toBe('Why did Hint suggest e4?');
+    expect((input() as HTMLTextAreaElement).value).toBe('Why did Hint suggest e4?');
     expect(screen.getAllByText(answer)).toHaveLength(2);
   });
 
@@ -160,7 +161,7 @@ describe('CoachPanel follow-ups', () => {
     fireEvent.change(input(), { target: { value: 'Why?' } });
     send();
     expect((await screen.findByRole('alert')).textContent).toContain('Too many questions');
-    expect((input() as HTMLInputElement).value).toBe('Why?');
+    expect((input() as HTMLTextAreaElement).value).toBe('Why?');
 
     for (let i = 1; i <= 6; i++) {
       fireEvent.change(input(), { target: { value: `Question ${i}?` } });

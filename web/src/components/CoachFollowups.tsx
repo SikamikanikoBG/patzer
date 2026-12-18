@@ -30,7 +30,7 @@ export default function CoachFollowups({ context, muted, hintDraft, openingAdvic
   const [pending, setPending] = useState('');
   const [error, setError] = useState('');
   const activeRequest = useRef<AbortController | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
@@ -94,12 +94,12 @@ export default function CoachFollowups({ context, muted, hintDraft, openingAdvic
       <div role="log" className="space-y-3 text-sm">
         {turns.map((turn, index) => (
           <div key={index} className="space-y-1">
-            <div dir="auto" className="break-words rounded-md bg-ink-100 px-2 py-1 font-medium dark:bg-ink-800">{turn.question}</div>
+            <div dir="auto" className="whitespace-pre-wrap break-words rounded-md bg-ink-100 px-2 py-1 font-medium dark:bg-ink-800">{turn.question}</div>
             <div dir="auto" className="coach-md break-words [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: renderMarkdown(turn.answer) }} />
           </div>
         ))}
         {pending && <div className="space-y-1">
-          <div dir="auto" className="break-words rounded-md bg-ink-100 px-2 py-1 font-medium dark:bg-ink-800">{pending}</div>
+          <div dir="auto" className="whitespace-pre-wrap break-words rounded-md bg-ink-100 px-2 py-1 font-medium dark:bg-ink-800">{pending}</div>
           <ThinkingDots label={t('coach.thinking')} />
         </div>}
       </div>
@@ -115,10 +115,10 @@ export default function CoachFollowups({ context, muted, hintDraft, openingAdvic
               ))}
             </div>
           )}
-          <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void ask(draft); }}>
-            <input
+          <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); void ask(draft); }}>
+            <textarea
               ref={inputRef}
-              type="text"
+              rows={3}
               dir="auto"
               aria-label={t('coach.followup.placeholder')}
               placeholder={t('coach.followup.placeholder')}
@@ -126,7 +126,12 @@ export default function CoachFollowups({ context, muted, hintDraft, openingAdvic
               value={draft}
               disabled={!!pending}
               onChange={(event) => setDraft(event.target.value)}
-              className="input min-w-0 scroll-mb-44 flex-1 text-sm"
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }}
+              className="input min-h-[3.75rem] max-h-[40vh] min-w-0 flex-1 scroll-mb-44 resize-y text-sm [field-sizing:content]"
             />
             <button type="submit" className="btn-primary shrink-0 text-xs" disabled={!!pending || !draft.trim()}>
               {t('coach.followup.send')}
