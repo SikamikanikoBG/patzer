@@ -157,6 +157,33 @@ const followupFacts = () => JSON.parse(prompts[0]!.system.split('\nFACTS:\n')[1]
 };
 
 describe('POST /api/coach/followup', () => {
+  it('explains the revealed hint line using the exact suggestion, reply, and board effects', async () => {
+    const context = { kind: 'hint', fen: at([]), pv_san: ['d4', 'Nf6', 'c4'] };
+    replies = ['The pawn claims d4 and opens the diagonal for your bishop. The knight comes out and puts pressure on d5 and e4.'];
+    const response = await followup([{ role: 'user', text: 'Why did Hint suggest d4 and Nf6?' }], cookie, context);
+    expect(await response.text()).toContain('The pawn claims d4');
+    expect(engineCalls).toEqual([]);
+    const facts = JSON.parse(prompts[0]!.system.split('\nFACTS:\n')[1]!);
+    expect(facts).toMatchObject({
+      suggestion: {
+        san: 'd4',
+        occupies_center: true,
+        central_squares_attacked_by_moved_piece: ['e5'],
+        opened_bishop_diagonals: [{ bishop: 'c1', new_squares: expect.arrayContaining(['d2', 'e3', 'f4']) }],
+      },
+      likely_reply: { san: 'Nf6', central_squares_attacked_by_moved_piece: ['d5', 'e4'], motifs: { develops: true } },
+      engine_pv: [{ san: 'd4' }, { san: 'Nf6' }, { san: 'c4' }],
+    });
+  });
+
+  it('rejects an illegal hint continuation before sending it to the coach', async () => {
+    const response = await followup([{ role: 'user', text: 'Why this move?' }], cookie, {
+      kind: 'hint', fen: at([]), pv_san: ['d4', 'Nf3'],
+    });
+    expect(response.status).toBe(400);
+    expect(prompts).toEqual([]);
+  });
+
   it('rejects unsupported model API routes', async () => {
     const { port } = llm.address() as AddressInfo;
     const response = await fetch(`http://127.0.0.1:${port}/v1/v1/chat/completions`, {

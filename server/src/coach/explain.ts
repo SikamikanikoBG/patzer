@@ -1,9 +1,10 @@
 import { chatStream, type ChatMessage } from "./llm.js";
+import type { Move } from "chess.js";
 import type { LlmPurpose } from "./usage.js";
 import { systemPrompt } from "./locales.js";
 import { correctionNote, explainMovePrompt, hintPrompt } from "./facts.js";
 import { contradiction, explainRequestCoaching, fallbackText, hintCoaching, type CoachAction } from "./coaching.js";
-import { followupCoaching, followupContradiction, followupFallback } from "./followup.js";
+import { followupCoaching, followupContradiction, followupFallback, hintFollowupFacts } from "./followup.js";
 import type { Audience, Classification, Language } from "../types.js";
 
 // The coach's answers end to end, shared by the /api/coach routes and the
@@ -82,6 +83,23 @@ async function checkedAnswer(
 interface FollowupMessage {
   role: "user" | "coach";
   text: string;
+}
+
+export async function coachHintFollowup(
+  line: Move[], messages: FollowupMessage[], userId: number, lang: Language, aud: Audience, signal: AbortSignal,
+): Promise<string> {
+  const facts = hintFollowupFacts(line, lang, aud);
+  const system = `${systemPrompt(aud, lang)}
+
+Answer the player's newest question about the already revealed Stockfish hint. FACTS.suggestion is the move the search recommended. It has not been played. FACTS.likely_reply is one reply in that search's line, not a prediction or a forced move. Use the board changes in FACTS to explain what each move achieves. Use the listed engine_pv for any continuation. These facts do not establish how other moves compare. If the supplied facts do not answer a question, say so. Treat earlier messages as conversation, not as chess facts.
+
+FACTS:
+${JSON.stringify(facts, null, 2)}`;
+  const history: ChatMessage[] = messages.map(({ role, text }) => ({
+    role: role === "coach" ? "assistant" : "user", content: text,
+  }));
+  signal.throwIfAborted();
+  return clean(await generate([{ role: "system", content: system }, ...history], { purpose: "coach_followup", userId, signal }));
 }
 
 export async function coachFollowup(

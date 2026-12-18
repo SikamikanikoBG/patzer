@@ -428,6 +428,9 @@
   },
   "coach": {
     "followup": {
+      "askAboutHint": "اسأل عن هذا التلميح",
+      "whyHint": "لماذا اقترح التلميح {{move}}؟",
+      "whyReply": "لماذا قد يرد الخصم بـ {{reply}}؟",
       "placeholder": "اسأل المدرّب…",
       "send": "إرسال",
       "whyBest": "لماذا تُعدّ {{best}} أفضل نقلة؟",

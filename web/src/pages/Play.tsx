@@ -103,6 +103,7 @@ interface ServerMsg {
   request_id?: number;
   hint_id?: number;
   reply_san?: string | null;
+  pv_san?: string[];
   message?: string;
   ply?: number;
   classification?: Classification;
@@ -194,7 +195,8 @@ export default function Play() {
   const [blackMs, setBlackMs] = useState(0);
   const [result, setResult] = useState<GameResult | null>(null);
   const [coachConfigured, setCoachConfigured] = useState(false);
-  const [hint, setHint] = useState<{ from: string; to: string; san?: string; reply?: string | null; hintId?: number } | null>(null);
+  const [hint, setHint] = useState<{ from: string; to: string; san?: string; reply?: string | null; hintId?: number; pv?: string[] } | null>(null);
+  const [discussingHint, setDiscussingHint] = useState(false);
   const [hintLoading, setHintLoading] = useState(false);
   const [hintFailed, setHintFailed] = useState(false);
   const [botReady, setBotReady] = useState(false);
@@ -626,7 +628,7 @@ export default function Play() {
         pendingHintRequestId.current = null;
         setHintLoading(false);
         if (msg.best_uci) {
-          setHint({ from: msg.best_uci.slice(0, 2), to: msg.best_uci.slice(2, 4), san: msg.best_san, reply: msg.reply_san, hintId: msg.hint_id });
+          setHint({ from: msg.best_uci.slice(0, 2), to: msg.best_uci.slice(2, 4), san: msg.best_san, reply: msg.reply_san, hintId: msg.hint_id, pv: msg.pv_san });
         } else if (!pvpGameId) {
           setHintFailed(true);
         }
@@ -744,6 +746,7 @@ export default function Play() {
   function clearHint() {
     pendingHintRequestId.current = null;
     setHint(null);
+    setDiscussingHint(false);
     setHintLoading(false);
     setHintFailed(false);
   }
@@ -764,6 +767,7 @@ export default function Play() {
     const sent = socket().send({ type: 'request_hint', request_id: requestId });
     pendingHintRequestId.current = sent ? requestId : null;
     setHint(null);
+    setDiscussingHint(false);
     setHintLoading(sent);
     setHintFailed(!sent);
   }
@@ -1017,6 +1021,28 @@ export default function Play() {
     : hintFailed ? t('play.hintFailed')
     : hint?.san && hint.reply ? t('play.hintLine', { move: hint.san, reply: hint.reply })
     : hint?.san ? t('play.hintMove', { move: hint.san }) : null;
+  const hintDiscussion = !isPvP && canRequestBotHint && coachConfigured && hint?.san ? {
+    kind: 'hint' as const,
+    fen,
+    pv_san: hint.pv ?? (hint.reply ? [hint.san, hint.reply] : [hint.san]),
+  } : null;
+  const showHintDiscussion = discussingHint && !!hintDiscussion;
+  const hintSummary = (
+    <>
+      <span role="status">{hintStatus}</span>
+      {hintDiscussion && (
+        <button
+          type="button"
+          aria-expanded={showHintDiscussion}
+          className="btn-ghost text-xs"
+          onClick={() => setDiscussingHint((open) => !open)}
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          {t('coach.followup.askAboutHint')}
+        </button>
+      )}
+    </>
+  );
 
   const statusNode = isBrowsing ? <span className="font-medium text-amber-600">{t('play.browsingPast')}</span>
     : previewing ? <Spinner inline label={t('play.checking')} />
@@ -1159,7 +1185,7 @@ export default function Play() {
               </div>
             </div>
           )}
-          {!isPvP && phase === 'playing' && <p role="status" className="mt-2 hidden text-right text-sm lg:block">{hintStatus}</p>}
+          {!isPvP && phase === 'playing' && <div className="mt-2 hidden flex-wrap items-center justify-end gap-x-2 text-sm lg:flex">{hintSummary}</div>}
           {/* Phone: one-line status under the board; everything else lives in the sticky bar. */}
           {phase === 'playing' && <div className="mt-2 text-center text-sm lg:hidden">{statusNode}</div>}
 
@@ -1180,7 +1206,9 @@ export default function Play() {
         {/* SIDE PANEL — on phones the move list moves into the bottom sheet;
             the coach and the post-game pill stay in the flow. */}
         <div className="flex-1 space-y-3 lg:w-[360px] lg:flex-initial lg:max-w-md">
-          {showAlwaysCoach && coachReq && (
+          {showHintDiscussion && hintDiscussion ? (
+            <CoachPanel systemConfigured={coachConfigured} request={null} hintDiscussion={hintDiscussion} />
+          ) : showAlwaysCoach && coachReq && (
             <CoachPanel
               systemConfigured={coachConfigured}
               request={coachReq}
@@ -1223,7 +1251,9 @@ export default function Play() {
       {phase !== 'setup' && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 backdrop-blur dark:border-ink-700 dark:bg-ink-900/95 lg:hidden"
              style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-          {!isPvP && phase === 'playing' && <p role="status" className={hintStatus ? 'px-2 pt-2 text-center text-sm' : undefined}>{hintStatus}</p>}
+          {!isPvP && phase === 'playing' && (
+            <div className={hintStatus ? 'flex flex-wrap items-center justify-center gap-x-2 px-2 pt-2 text-sm' : undefined}>{hintSummary}</div>
+          )}
           <div className="mx-auto flex max-w-7xl items-center gap-1.5 px-2 py-2">
             <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
             <button onClick={isBrowsing ? stepForward : goToLive} disabled={!isBrowsing} className={`h-11 w-11 shrink-0 p-0 ${isBrowsing ? 'btn-primary' : 'btn-secondary'}`} title={isBrowsing ? t('play.rewindNext') : t('play.rewindLive')}>

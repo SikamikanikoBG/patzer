@@ -23,9 +23,14 @@ export default function CoachFollowups({ context, muted }: { context: Record<str
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
+  const hintLine = context.kind === 'hint' && Array.isArray(context.pv_san) ? context.pv_san : null;
   const best = typeof context.best_san === 'string' ? context.best_san : '';
   const played = typeof context.played_san === 'string' ? context.played_san : '';
   const chips = best ? [t('coach.followup.whyBest', { best }), t('coach.followup.afterBest', { best })] : [];
+  if (hintLine) {
+    chips.push(t('coach.followup.whyHint', { move: hintLine[0] }));
+    if (hintLine[1]) chips.push(t('coach.followup.whyReply', { reply: hintLine[1] }));
+  }
   if (played && typeof context.classification === 'string' && MISTAKE_CLASSES.has(context.classification)) {
     chips.push(t('coach.followup.whyPlayed', { played }));
   }
@@ -91,6 +96,7 @@ export default function CoachFollowups({ context, muted }: { context: Record<str
           <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void ask(draft); }}>
             <input
               type="text"
+              autoFocus={!!hintLine}
               dir="auto"
               aria-label={t('coach.followup.placeholder')}
               placeholder={t('coach.followup.placeholder')}
@@ -98,7 +104,7 @@ export default function CoachFollowups({ context, muted }: { context: Record<str
               value={draft}
               disabled={!!pending}
               onChange={(event) => setDraft(event.target.value)}
-              className="input min-w-0 flex-1 text-sm"
+              className={`input min-w-0 flex-1 text-sm ${hintLine ? 'scroll-mb-44' : ''}`}
             />
             <button type="submit" className="btn-primary shrink-0 text-xs" disabled={!!pending || !draft.trim()}>
               {t('coach.followup.send')}

@@ -428,6 +428,9 @@
   },
   "coach": {
     "followup": {
+      "askAboutHint": "Poser une question sur cet indice",
+      "whyHint": "Pourquoi l’indice suggère-t-il {{move}} ?",
+      "whyReply": "Pourquoi l’adversaire pourrait-il répondre par {{reply}} ?",
       "placeholder": "Interrogez le coach…",
       "send": "Envoyer",
       "whyBest": "Pourquoi {{best}} est-il le meilleur coup ?",

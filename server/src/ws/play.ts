@@ -356,13 +356,15 @@ async function requestBotHint(ws: WebSocket, session: BotSession | null, request
     if (!result.bestMoveUci || botMoveTimeLeftMs(session) <= 0) { respond({ best_uci: null }); return; }
     const line = new Chess(fen);
     const bestSan = line.move(result.bestMoveUci).san;
-    let replySan: string | null = null;
-    if (result.pv[0] === result.bestMoveUci && result.pv[1]) {
-      try { replySan = line.move(result.pv[1]).san; } catch { /* the suggestion can still be shown */ }
+    const pvSan = [bestSan];
+    if (result.pv[0] === result.bestMoveUci) {
+      for (const uci of result.pv.slice(1, 8)) {
+        try { pvSan.push(line.move(uci).san); } catch { break; }
+      }
     }
     const hintId = ++nextHintId;
     session.hintOffer = { id: hintId, ply: session.chess.history().length + 1, hint: { uci: result.bestMoveUci, san: bestSan } };
-    respond({ best_uci: result.bestMoveUci, best_san: bestSan, reply_san: replySan, eval_cp: result.cp, hint_id: hintId });
+    respond({ best_uci: result.bestMoveUci, best_san: bestSan, reply_san: pvSan[1] ?? null, pv_san: pvSan, eval_cp: result.cp, hint_id: hintId });
   } catch {
     if (isCurrent()) respond({ best_uci: null, error: 'unavailable' });
   } finally {

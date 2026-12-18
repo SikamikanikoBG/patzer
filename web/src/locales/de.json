@@ -428,6 +428,9 @@
   },
   "coach": {
     "followup": {
+      "askAboutHint": "Zu diesem Hinweis fragen",
+      "whyHint": "Warum empfiehlt der Hinweis {{move}}?",
+      "whyReply": "Warum könnte der Gegner mit {{reply}} antworten?",
       "placeholder": "Frag den Coach…",
       "send": "Senden",
       "whyBest": "Warum ist {{best}} der beste Zug?",

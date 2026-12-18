@@ -1,10 +1,11 @@
-import { Chess, type Move } from "chess.js";
+import { Chess, SQUARES, type Move } from "chess.js";
 import { cpToWinPct } from "../chess/classifier.js";
 import type { Audience, Classification, Language } from "../types.js";
 import { contradiction, evaluateCoachPositions, explainRequestCoaching, fallbackText, naturalLine, type EngineLine } from "./coaching.js";
 import type { ExplainParams } from "./explain.js";
 import { evaluationStateNatural } from "./facts-utils.js";
 import { sanToNatural } from "./moves.js";
+import { moveMotifs } from "./tactics.js";
 
 const SAN_TOKEN = /(?<![\p{L}\p{N}])(?:[O0]-[O0](?:-[O0])?|[KQRBN](?:[a-h][1-8]?|[1-8])?x?[a-h][1-8]|(?:[a-h]x)?[a-h][1-8](?:=?[QRBN])?)[+#]?(?![\p{L}\p{N}])/gu;
 const BARE_SQUARE = /^[a-h][1-8]$/;
@@ -41,6 +42,53 @@ const wording = {
   uk: { white: "Білі", black: "Чорні", illegal: "У цій позиції такий хід неможливий.", unavailable: "Я не маю варіанта рушія для цього ходу.", line: "Варіант рушія" },
   ar: { white: "الأبيض", black: "الأسود", illegal: "هذه النقلة غير قانونية هنا.", unavailable: "ليست لدي متابعة من المحرّك لهذه النقلة.", line: "متابعة المحرّك" },
 } satisfies Record<Language, { white: string; black: string; illegal: string; unavailable: string; line: string }>;
+
+export function replayHintLine(fen: string, san: string[]): Move[] | null {
+  try {
+    const board = new Chess(fen);
+    return san.map((move) => board.move(move, { strict: true }));
+  } catch {
+    return null;
+  }
+}
+
+const CENTER = ["d4", "d5", "e4", "e5"] as const;
+
+export function hintFollowupFacts(line: Move[], lang: Language, aud: Audience) {
+  const engineLine = line.map((move) => ({
+    side: move.color === "w" ? wording[lang].white : wording[lang].black,
+    san: move.san,
+    move_in_words: sanToNatural(move.san, move.before, lang, aud),
+  }));
+  const firstMoves = line.slice(0, 2).map((move) => {
+    const before = new Chess(move.before);
+    const after = new Chess(move.after);
+    const openedBishopDiagonals = before.board().flat()
+      .filter((piece) => piece?.type === "b" && piece.color === move.color && piece.square !== move.from)
+      .flatMap((bishop) => {
+        if (!bishop) return [];
+        const squares = SQUARES.filter((square) =>
+          after.get(square)?.color !== move.color &&
+          after.attackers(square, move.color).includes(bishop.square) &&
+          (before.get(square)?.color === move.color || !before.attackers(square, move.color).includes(bishop.square)));
+        return squares.length ? [{ bishop: bishop.square, new_squares: squares }] : [];
+      });
+    return {
+      san: move.san,
+      from: move.from,
+      to: move.to,
+      occupies_center: CENTER.some((square) => square === move.to),
+      central_squares_attacked_by_moved_piece: CENTER.filter((square) => after.attackers(square, move.color).includes(move.to)),
+      opened_bishop_diagonals: openedBishopDiagonals,
+      motifs: moveMotifs(move.before, move.san),
+    };
+  });
+  return {
+    suggestion: firstMoves[0],
+    likely_reply: firstMoves[1] ?? null,
+    engine_pv: engineLine,
+  };
+}
 
 function readMove(fen: string, san: string): Move | null {
   try {

@@ -383,6 +383,9 @@
   },
   "coach": {
     "followup": {
+      "askAboutHint": "Preguntar sobre esta pista",
+      "whyHint": "¿Por qué la pista sugiere {{move}}?",
+      "whyReply": "¿Por qué podría responder con {{reply}}?",
       "placeholder": "Pregúntale al entrenador…",
       "send": "Enviar",
       "whyBest": "¿Por qué {{best}} es la mejor jugada?",

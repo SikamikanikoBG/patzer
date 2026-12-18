@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { streamSSE } from 'hono/streaming';
 import { requireAuth } from '../auth/middleware.js';
 import { llmConfigured } from '../coach/llm.js';
-import { coachExplain, coachFollowup, coachHint } from '../coach/explain.js';
+import { coachExplain, coachFollowup, coachHint, coachHintFollowup } from '../coach/explain.js';
 import { explainCoaching, fallbackText } from '../coach/coaching.js';
+import { replayHintLine } from '../coach/followup.js';
 import { LANGUAGES, type Audience, type Classification, type Language } from '../types.js';
 
 const router = new Hono();
@@ -59,8 +60,19 @@ router.post('/explain', async (c) => {
   });
 });
 
+const hintFollowupSchema = z.object({
+  kind: z.literal('hint'),
+  fen: z.string().max(128),
+  pv_san: z.array(z.string().min(1).max(12)).min(1).max(8),
+}).transform((context, ctx) => {
+  const line = replayHintLine(context.fen, context.pv_san);
+  if (line) return { ...context, line };
+  ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid hint position or line' });
+  return z.NEVER;
+});
+
 const followupSchema = z.object({
-  context: explainSchema,
+  context: z.union([hintFollowupSchema, explainSchema]),
   messages: z.array(z.object({
     role: z.enum(['user', 'coach']),
     text: z.string().max(600).trim().min(1),
@@ -96,6 +108,7 @@ router.post('/followup', async (c) => {
   const user = c.get('user');
   const parsed = followupSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: 'invalid_input' }, 400);
+  const { context, messages } = parsed.data;
 
   const retryAfter = takeFollowupSlot(user.id);
   if (retryAfter) {
@@ -103,12 +116,17 @@ router.post('/followup', async (c) => {
     return c.json({ error: 'rate_limited' }, 429);
   }
 
-  const { context, messages } = parsed.data;
+  const { language, audience } = user.profile;
   return streamSSE(c, async (stream) => {
     try {
-      const answer = await coachFollowup(
-        context, messages, user.id, context.language ?? user.profile.language, context.audience ?? user.profile.audience,
-      );
+      let answer: string;
+      if ('kind' in context) {
+        const controller = new AbortController();
+        stream.onAbort(() => controller.abort());
+        answer = await coachHintFollowup(context.line, messages, user.id, language, audience, controller.signal);
+      } else {
+        answer = await coachFollowup(context, messages, user.id, context.language ?? language, context.audience ?? audience);
+      }
       await stream.writeSSE({ data: answer });
     } catch (err) {
       await stream.writeSSE({ event: 'error', data: err instanceof Error ? err.message : String(err) });

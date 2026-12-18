@@ -12,6 +12,11 @@ import { ThinkingDots } from './Spinner';
 const MUTE_STORAGE_KEY = 'coach.mute';
 
 type CoachRequest = { url: string; body: Record<string, unknown> };
+interface HintDiscussion {
+  kind: 'hint';
+  fen: string;
+  pv_san: string[];
+}
 export type { CoachAction } from '../lib/coachStream';
 
 interface Props {
@@ -25,9 +30,10 @@ interface Props {
   debounceMs?: number;
   /** Compact rendering for tight spaces. */
   compact?: boolean;
+  hintDiscussion?: HintDiscussion;
 }
 
-export default function CoachPanel({ systemConfigured, request, triggerKey, ...props }: Props) {
+export default function CoachPanel({ systemConfigured, request, triggerKey, hintDiscussion, ...props }: Props) {
   const { t } = useTranslation();
   if (!systemConfigured) {
     return <div className="card p-4 text-sm text-ink-500">{t('coach.notConfigured')}</div>;
@@ -35,14 +41,15 @@ export default function CoachPanel({ systemConfigured, request, triggerKey, ...p
   // Callers create fresh request functions during ordinary renders. A change
   // to the URL, payload or trigger identifies a new move or puzzle.
   const context = request?.() ?? null;
-  return <CoachExplanation key={JSON.stringify([triggerKey, context])} request={context} {...props} />;
+  return <CoachExplanation key={JSON.stringify([triggerKey, context, hintDiscussion])} request={context} hintDiscussion={hintDiscussion} {...props} />;
 }
 
-function CoachExplanation({ request, autoPlay, debounceMs = 600, compact }: {
+function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDiscussion }: {
   request: CoachRequest | null;
   autoPlay?: boolean;
   debounceMs?: number;
   compact?: boolean;
+  hintDiscussion?: HintDiscussion;
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -143,7 +150,7 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact }: {
               {t('coach.askExplain', { cls: '?' })}
             </button>
           )}
-          {autoPlay && (
+          {(autoPlay || hintDiscussion) && (
             <button
               onClick={toggleMute}
               className="btn-ghost p-1.5"
@@ -194,6 +201,16 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact }: {
         <div className="mt-2 text-xs text-ink-400"><ThinkingDots /></div>
       )}
       {!muted && error && <div className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{error}</div>}
+      {hintDiscussion && (
+        <>
+          <p className="text-sm">
+            {hintDiscussion.pv_san[1]
+              ? t('play.hintLine', { move: hintDiscussion.pv_san[0], reply: hintDiscussion.pv_san[1] })
+              : t('play.hintMove', { move: hintDiscussion.pv_san[0] })}
+          </p>
+          <CoachFollowups context={{ ...hintDiscussion }} muted={muted} />
+        </>
+      )}
       {answerReady && request?.url === '/api/coach/explain' && (
         <CoachFollowups context={request.body} muted={muted} />
       )}

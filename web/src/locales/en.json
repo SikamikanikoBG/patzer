@@ -428,6 +428,9 @@
   },
   "coach": {
     "followup": {
+      "askAboutHint": "Ask about this hint",
+      "whyHint": "Why did Hint suggest {{move}}?",
+      "whyReply": "Why might they reply {{reply}}?",
       "placeholder": "Ask the coach…",
       "send": "Send",
       "whyBest": "Why is {{best}} best?",

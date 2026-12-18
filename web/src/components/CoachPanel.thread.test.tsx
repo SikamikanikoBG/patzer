@@ -28,6 +28,25 @@ const input = () => screen.getByRole('textbox', { name: 'Ask the coach…' });
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
 describe('CoachPanel follow-ups', () => {
+  it('lets players discuss an exact revealed hint before asking for any other coach advice', async () => {
+    const discussion = { kind: 'hint' as const, fen: context.fen, pv_san: ['d4', 'Nf6', 'c4'] };
+    const { rerender } = render(<CoachPanel systemConfigured request={null} hintDiscussion={discussion} />);
+    expect(screen.getByText('Suggested move d4 · Likely reply Nf6')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Why did Hint suggest d4?' })).toBeTruthy();
+    expect(fetchCoach).not.toHaveBeenCalled();
+
+    const chip = screen.getByRole('button', { name: 'Why might they reply Nf6?' });
+    fireEvent.click(chip);
+    expect(await screen.findByText(answer)).toBeTruthy();
+    expect(JSON.parse(String(fetchCoach.mock.calls[0]?.[1]?.body))).toEqual({
+      context: discussion, messages: [{ role: 'user', text: 'Why might they reply Nf6?' }],
+    });
+
+    rerender(<CoachPanel systemConfigured request={null} hintDiscussion={{ ...discussion, pv_san: ['e4'] }} />);
+    expect(screen.queryByText(answer)).toBeNull();
+    expect(screen.queryByRole('button', { name: /why might they reply/i })).toBeNull();
+  });
+
   it('offers chips after an explanation and sends a conversation with the same move context', async () => {
     render(<CoachPanel systemConfigured request={explain} />);
     expect(screen.queryByPlaceholderText('Ask the coach…')).toBeNull();
@@ -94,7 +113,7 @@ describe('CoachPanel follow-ups', () => {
     expect(screen.queryByText(answer)).toBeNull();
   });
 
-  it('offers no follow-ups for a hint, when muted, or when the coach is unconfigured', async () => {
+  it('offers no follow-ups for a pedagogical hint, when muted, or when the coach is unconfigured', async () => {
     const { rerender } = render(<CoachPanel systemConfigured request={hint} />);
     ask();
     await screen.findByText(original);
