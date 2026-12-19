@@ -153,7 +153,7 @@ export default function NotationTrainer() {
               </>
             ) : result !== 'right' && (
               <button type="submit" className="btn-primary flex-1 text-sm">
-                {t('train.notation.next')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                {t('train.notation.next')} <ArrowRight className="h-4 w-4" />
               </button>
             )}
           </div>

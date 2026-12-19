@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Vazirmatn font** (SIL OFL 1.1), bundled because the CSP allows fonts from `'self'` only; the browser
   downloads it only on Persian pages.
 
-### Added: Coordinate and notation trainers in Train
+### Added: Coordinate and notation trainers in Train (#155, @aminghuf)
 
 - **Coordinates.** A 30-second drill that works both ways: a square's name is
   shown and you click it, or a square lights up and you type its name. Play
