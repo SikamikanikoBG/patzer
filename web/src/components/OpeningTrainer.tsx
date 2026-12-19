@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Eye, GitBranch, GraduationCap, Lightbulb, Repeat, RotateCcw, Target, Trash2, Trophy, X, Zap } from 'lucide-react';
 import ChessBoard from './ChessBoard';
 import { api } from '../api';
@@ -112,6 +113,37 @@ export default function OpeningTrainer({ repertoirePrefix, onClearRepertoire, st
       onClearRepertoire={onClearRepertoire}
       onStart={(line) => setMode({ kind: 'drill', line, run: Date.now(), phase: 'ask' })}
       onReview={startReview}
+    />
+  );
+}
+
+// ---- A line from elsewhere -------------------------------------------------
+
+/** The drill for a line that comes from outside the trainer — Scout's
+ *  preparation against a player. Same drill, same branches one after the
+ *  other, and misses land in the same review queue; only the picker is
+ *  missing, so "back" goes wherever `onExit` says. */
+export function LineDrill({ line, onExit }: { line: DrillLine; onExit: () => void }) {
+  const nav = useNavigate();
+  const { data: info } = useQuery({ queryKey: TRAINER_QUERY_KEY, queryFn: fetchTrainer });
+  const [state, setState] = useState<{ line: DrillLine; run: number; phase: Phase; queue?: DrillLine[]; total?: number }>(
+    () => ({ line, run: Date.now(), phase: 'ask' }));
+  useEffect(() => { setState({ line, run: Date.now(), phase: 'ask' }); }, [line]);
+  const startBranches = (drills: DrillLine[], total = drills.length) =>
+    setState({ line: drills[0]!, queue: drills.slice(1), total, run: Date.now(), phase: 'test' });
+  const { line: current, queue, total } = state;
+  return (
+    <Drill
+      key={state.run}
+      line={current}
+      phase={state.phase}
+      due={info?.due ?? 0}
+      onRestart={(phase) => setState({ ...state, phase: phase ?? state.phase, run: state.run + 1 })}
+      onExit={onExit}
+      onReview={() => nav('/openings?tab=trainer')}
+      onBranches={!current.branch && current.branches?.length ? () => startBranches(branchDrills(current)) : undefined}
+      onNextBranch={queue?.length ? () => startBranches(queue, total) : undefined}
+      branchPos={current.branch && total ? { i: total - (queue?.length ?? 0), n: total } : undefined}
     />
   );
 }

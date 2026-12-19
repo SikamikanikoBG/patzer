@@ -107,4 +107,12 @@ describe('live bot games survive the socket that created them', () => {
     replay.loadPgn(row.pgn, { strict: false });
     expect(replay.history()).toEqual(['e4', 'e5']);
   });
+
+  it('remembers which scouted player\'s clone the game is against', () => {
+    live.persistLiveBotGame(snapshotAfter(['e4'], { opponentModelId: 7 }));
+    expect(live.loadLiveBotGame(USER)!.opponent_model_id).toBe(7);
+    // A plain bot game after it has none.
+    live.persistLiveBotGame(snapshotAfter(['d4']));
+    expect(live.loadLiveBotGame(USER)!.opponent_model_id).toBeNull();
+  });
 });
