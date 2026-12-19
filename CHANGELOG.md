@@ -6,9 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-*Merged contributions since the last release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf).*
+## [7.33.0] — 2026-12-19
 
-### Fixed: the eval graph's dots are round and no longer clipped (#154, @aminghuf)
+*Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf).*
+
+### Fixed: the eval graph's dots are round and no longer clipped (#154, #156, @aminghuf)
 
 - **Game Review's eval graph** is stretched to the width of the side panel (358 × 96 px, about 3.7 times wider
   than tall), and its move markers were circles inside that stretched SVG, so blunders, mistakes and the
@@ -24,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   button, the automatic post-game analysis — keep the full amount. The normal clamps
   still apply: never fewer than 1 thread, never below Patzer's 16 MB hash floor.
 
-### Added: Publish the MCP server as @patzer/mcp
+### Added: Publish the MCP server as @patzer/mcp (#150)
 
 - The stdio MCP server is now an installable package: `npx -y @patzer/mcp`, with `bin`, `files`, `publishConfig` and a package README.
 - A `Publish MCP package` workflow publishes it to npm on demand once an `NPM_TOKEN` secret exists.
