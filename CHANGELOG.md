@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 *Merged contributions since the last release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf).*
 
+### Fixed: the eval graph's dots are round and no longer clipped (#154, @aminghuf)
+
+- **Game Review's eval graph** is stretched to the width of the side panel (358 × 96 px, about 3.7 times wider
+  than tall), and its move markers were circles inside that stretched SVG, so blunders, mistakes and the
+  current-move dot came out as flat ovals, and those on the top or bottom edge were cut in half. The dots are now
+  drawn over the chart, so they stay round and show whole; line widths stay at fixed pixel sizes; and the graph
+  is 128 px tall instead of 96.
+
 ### Changed: the Chess.com sync runs Stockfish lean (#152, @66Ton99)
 
 - Games the background Chess.com sync analyzes now start Stockfish with 20% of the
