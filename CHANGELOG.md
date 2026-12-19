@@ -6,34 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-*Merged contributions since the last release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf).*
-
-### Changed: the Chess.com sync runs Stockfish lean (#152, @66Ton99)
-
-- Games the background Chess.com sync analyzes now start Stockfish with 20% of the
-  configured `STOCKFISH_THREADS` and `STOCKFISH_HASH`, so the sweep competes less with
-  the analyses people are actually waiting for. Runs the player watches — the Analyze
-  button, the automatic post-game analysis — keep the full amount. The normal clamps
-  still apply: never fewer than 1 thread, never below Patzer's 16 MB hash floor.
-
-### Added: Publish the MCP server as @patzer/mcp
-
-- The stdio MCP server is now an installable package: `npx -y @patzer/mcp`, with `bin`, `files`, `publishConfig` and a package README.
-- A `Publish MCP package` workflow publishes it to npm on demand once an `NPM_TOKEN` secret exists.
-
-### Added: Persian (فارسی) (#78, #153, @aminghuf)
-
-- **Patzer speaks Persian**: the whole interface, all lesson texts and the coach (persona, rules, piece names,
-  move phrasing, verdicts, board facts, the written game report and its fallback). Moves read verb-last, the
-  way Persian does ("اسب سرباز را در e5 می‌گیرد"), and a count takes the singular ("۸ سرباز").
-- **Right-to-left layout**, on the same path as Arabic: one `isRtl()` decides the page direction and which side
-  the desktop sidebar sits on. The board, eval bar, evaluation graph, move list and the move-step buttons stay
-  left to right, and moves and scores inside RTL sentences read left to right ("Nf3+", not "+Nf3") — for
-  Arabic too.
-- **Vazirmatn font** (SIL OFL 1.1), bundled because the CSP allows fonts from `'self'` only; the browser
-  downloads it only on Persian pages.
-
-### Added: Scout — prepare for a specific opponent
+### Added: Scout — prepare for a specific opponent (#146, @aminghuf)
 
 - **Scout** (`/scout`): type any public Chess.com or Lichess username and Patzer
   reads their recent games (50–300) and builds a model of how they play: record
@@ -51,6 +24,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   often as they played them, while the position is in their games, then picks
   among Stockfish's top five the way a player of their rating and style would.
   Resumes like any bot game; saved as "<name> (clone)".
+
+## [7.33.0] — 2026-12-19
+
+*Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf).*
+
+### Fixed: the eval graph's dots are round and no longer clipped (#154, #156, @aminghuf)
+
+- **Game Review's eval graph** is stretched to the width of the side panel (358 × 96 px, about 3.7 times wider
+  than tall), and its move markers were circles inside that stretched SVG, so blunders, mistakes and the
+  current-move dot came out as flat ovals, and those on the top or bottom edge were cut in half. The dots are now
+  drawn over the chart, so they stay round and show whole; line widths stay at fixed pixel sizes; and the graph
+  is 128 px tall instead of 96.
+
+### Changed: the Chess.com sync runs Stockfish lean (#152, @66Ton99)
+
+- Games the background Chess.com sync analyzes now start Stockfish with 20% of the
+  configured `STOCKFISH_THREADS` and `STOCKFISH_HASH`, so the sweep competes less with
+  the analyses people are actually waiting for. Runs the player watches — the Analyze
+  button, the automatic post-game analysis — keep the full amount. The normal clamps
+  still apply: never fewer than 1 thread, never below Patzer's 16 MB hash floor.
+
+### Added: Publish the MCP server as @patzer/mcp (#150)
+
+- The stdio MCP server is now an installable package: `npx -y @patzer/mcp`, with `bin`, `files`, `publishConfig` and a package README.
+- A `Publish MCP package` workflow publishes it to npm on demand once an `NPM_TOKEN` secret exists.
+
+### Added: Persian (فارسی) (#78, #153, @aminghuf)
+
+- **Patzer speaks Persian**: the whole interface, all lesson texts and the coach (persona, rules, piece names,
+  move phrasing, verdicts, board facts, the written game report and its fallback). Moves read verb-last, the
+  way Persian does ("اسب سرباز را در e5 می‌گیرد"), and a count takes the singular ("۸ سرباز").
+- **Right-to-left layout**, on the same path as Arabic: one `isRtl()` decides the page direction and which side
+  the desktop sidebar sits on. The board, eval bar, evaluation graph, move list and the move-step buttons stay
+  left to right, and moves and scores inside RTL sentences read left to right ("Nf3+", not "+Nf3") — for
+  Arabic too.
+- **Vazirmatn font** (SIL OFL 1.1), bundled because the CSP allows fonts from `'self'` only; the browser
+  downloads it only on Persian pages.
+
+### Added: Coordinate and notation trainers in Train (#155, @aminghuf)
+
+- **Coordinates.** A 30-second drill that works both ways: a square's name is
+  shown and you click it, or a square lights up and you type its name. Play
+  it from White's or Black's side, with or without coordinates on the board.
+  Your best score for each mode is kept on this device.
+- **Notation.** A move is played on the board and you write it as a
+  scoresheet would: c4, Qe4, Nxf7+, O-O. Check and mate marks are optional,
+  castling may be written with zeros, and wrong capitals ("nf3") get their
+  own hint. A short key to the notation sits beside the board.
+- Both are new tabs on the Train page (`?tab=coordinates`, `?tab=notation`),
+  translated into every interface language.
 
 ## [7.32.0] — 2026-12-15
 

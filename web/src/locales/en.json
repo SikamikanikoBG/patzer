@@ -889,7 +889,9 @@
     },
     "tabs": {
       "mine": "From your games",
-      "puzzles": "Puzzles"
+      "puzzles": "Puzzles",
+      "coordinates": "Coordinates",
+      "notation": "Notation"
     },
     "puzzles": {
       "intro": "Tactic puzzles from the Lichess puzzle database, chosen to match your puzzle rating. The first try counts: solve it and your rating goes up.",
@@ -932,6 +934,52 @@
         "more": "More puzzles",
         "already": "You did this one today — trying again doesn’t change your rating or your streak."
       }
+    },
+    "coords": {
+      "title": "Coordinate trainer",
+      "intro": "Learn the names of the squares until you no longer have to count them out. You get 30 seconds — how many can you find?",
+      "modeFind": "Find the square",
+      "modeName": "Name the square",
+      "sideWhite": "As White",
+      "sideBlack": "As Black",
+      "showCoords": "Show coordinates on the board",
+      "start": "Start",
+      "again": "Play again",
+      "taskFind": "Click this square",
+      "taskName": "Which square is lit up?",
+      "inputPlaceholder": "e.g. e4",
+      "time": "Time",
+      "score": "Score",
+      "mistakes": "Mistakes",
+      "best": "Best",
+      "done": "Time's up!",
+      "doneScore": "{{score}} squares in 30 seconds",
+      "newBest": "New best!"
+    },
+    "notation": {
+      "title": "Notation trainer",
+      "intro": "A move is played on the board. Write it the way it goes on a scoresheet — c4, Qe4, Nxf7+.",
+      "whitePlayed": "White just moved — write the move",
+      "blackPlayed": "Black just moved — write the move",
+      "flip": "Flip board",
+      "placeholder": "e.g. Nf3",
+      "check": "Check",
+      "showAnswer": "Show answer",
+      "next": "Next move",
+      "correct": "Correct!",
+      "wrong": "Not quite — it was",
+      "answer": "The move was",
+      "caseHint": "Pieces get a capital letter (K, Q, R, B, N); files are small letters (a–h).",
+      "score": "Correct",
+      "streak": "Streak",
+      "bestStreak": "Best streak",
+      "legendTitle": "How moves are written",
+      "legendPieces": "K king · Q queen · R rook · B bishop · N knight. A pawn gets no letter: e4.",
+      "legendCapture": "x is a capture: Bxe5. A pawn capture starts with its file: exd5.",
+      "legendCheck": "+ is check and # is checkmate. You may leave them out here.",
+      "legendCastle": "O-O is castling short, O-O-O is castling long.",
+      "legendPromo": "=Q is a promotion: e8=Q.",
+      "legendDisambig": "When two of the same piece could go there, add the file or rank it came from: Nbd2, R1e2."
     }
   },
   "learn": {

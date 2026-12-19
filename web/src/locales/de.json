@@ -889,7 +889,9 @@
     },
     "tabs": {
       "mine": "Aus deinen Partien",
-      "puzzles": "Taktikaufgaben"
+      "puzzles": "Taktikaufgaben",
+      "coordinates": "Koordinaten",
+      "notation": "Notation"
     },
     "puzzles": {
       "intro": "Taktikaufgaben aus der Lichess-Puzzle-Datenbank, passend zu deiner Puzzle-Wertung ausgesucht. Der erste Versuch zählt: Löst du sie, steigt deine Wertung.",
@@ -932,6 +934,52 @@
         "more": "Weitere Aufgaben",
         "already": "Die hast du heute schon gemacht – nochmal lösen ändert weder Wertung noch Serie."
       }
+    },
+    "coords": {
+      "title": "Koordinatentrainer",
+      "intro": "Lerne die Namen der Felder, bis du nicht mehr abzählen musst. Du hast 30 Sekunden – wie viele findest du?",
+      "modeFind": "Feld finden",
+      "modeName": "Feld benennen",
+      "sideWhite": "Als Weiß",
+      "sideBlack": "Als Schwarz",
+      "showCoords": "Koordinaten auf dem Brett anzeigen",
+      "start": "Start",
+      "again": "Noch einmal",
+      "taskFind": "Klicke auf dieses Feld",
+      "taskName": "Welches Feld leuchtet?",
+      "inputPlaceholder": "z. B. e4",
+      "time": "Zeit",
+      "score": "Punkte",
+      "mistakes": "Fehler",
+      "best": "Bestwert",
+      "done": "Die Zeit ist um!",
+      "doneScore": "{{score}} Felder in 30 Sekunden",
+      "newBest": "Neuer Bestwert!"
+    },
+    "notation": {
+      "title": "Notationstrainer",
+      "intro": "Auf dem Brett wird ein Zug gespielt. Schreibe ihn so, wie er auf dem Partieformular steht – c4, Qe4, Nxf7+.",
+      "whitePlayed": "Weiß hat gezogen – schreibe den Zug",
+      "blackPlayed": "Schwarz hat gezogen – schreibe den Zug",
+      "flip": "Brett drehen",
+      "placeholder": "z. B. Nf3",
+      "check": "Prüfen",
+      "showAnswer": "Lösung zeigen",
+      "next": "Nächster Zug",
+      "correct": "Richtig!",
+      "wrong": "Nicht ganz – es war",
+      "answer": "Der Zug war",
+      "caseHint": "Figuren bekommen einen Großbuchstaben (K, Q, R, B, N); Linien sind Kleinbuchstaben (a–h).",
+      "score": "Richtig",
+      "streak": "Serie",
+      "bestStreak": "Beste Serie",
+      "legendTitle": "So schreibt man Züge",
+      "legendPieces": "K König · Q Dame · R Turm · B Läufer · N Springer. Ein Bauer bekommt keinen Buchstaben: e4.",
+      "legendCapture": "x bedeutet Schlagen: Bxe5. Schlägt ein Bauer, steht seine Linie vorn: exd5.",
+      "legendCheck": "+ ist Schach und # ist Matt. Hier darfst du beides weglassen.",
+      "legendCastle": "O-O ist die kurze Rochade, O-O-O die lange.",
+      "legendPromo": "=Q ist eine Umwandlung: e8=Q.",
+      "legendDisambig": "Könnten zwei gleiche Figuren dorthin ziehen, kommt die Linie oder Reihe des Startfelds dazu: Nbd2, R1e2."
     }
   },
   "learn": {
