@@ -3,15 +3,20 @@
 // position is a real moment from your own play where you missed something.
 // A second tab (?tab=puzzles) has general puzzles for when you've run out of
 // your own, or have no analyzed games yet (components/TacticsPuzzles.tsx).
+// Two more tabs train board vision rather than tactics:
+//   - ?tab=coordinates: name the squares (components/CoordinateTrainer.tsx).
+//   - ?tab=notation: write the move that was just played (components/NotationTrainer.tsx).
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Chess } from 'chess.js';
-import { Target, RotateCcw, ArrowRight, Lightbulb, Check, X, Trophy, BookOpen, Zap, Eye, Loader2, Repeat } from 'lucide-react';
+import { Target, RotateCcw, ArrowRight, Lightbulb, Check, X, Trophy, BookOpen, Zap, Eye, Loader2, Repeat, Grid3x3, PenLine } from 'lucide-react';
 import BetaBadge from '../components/BetaBadge';
 import TacticsPuzzles from '../components/TacticsPuzzles';
+import CoordinateTrainer from '../components/CoordinateTrainer';
+import NotationTrainer from '../components/NotationTrainer';
 import ChessBoard from '../components/ChessBoard';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
@@ -24,16 +29,21 @@ import CoachPanel from '../components/CoachPanel';
 
 interface Stats { total: number; solved: number; failed: number; accuracy: number; due: number }
 
+type Tab = 'mine' | 'puzzles' | 'coordinates' | 'notation';
+const TABS: readonly Tab[] = ['mine', 'puzzles', 'coordinates', 'notation'];
+
 export default function Train() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'puzzles' ? 'puzzles' : 'mine';
-  const setTab = (next: 'mine' | 'puzzles') => setParams(next === 'puzzles' ? { tab: 'puzzles' } : {}, { replace: true });
-  const tabClass = (active: boolean) => `tab-pill flex items-center gap-1.5 ${active ? 'is-active' : ''}`;
+  const raw = params.get('tab');
+  const tab: Tab = TABS.includes(raw as Tab) ? (raw as Tab) : 'mine';
+  const setTab = (next: Tab) => setParams(next === 'mine' ? {} : { tab: next }, { replace: true });
+  const tabClass = (active: boolean) => `tab-pill flex shrink-0 items-center gap-1.5 whitespace-nowrap ${active ? 'is-active' : ''}`;
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div role="tablist" className="flex gap-1 border-b border-chesscom-200 dark:border-chesscom-700">
+      {/* Four tabs are wider than a phone: the bar scrolls sideways instead of wrapping. */}
+      <div role="tablist" className="flex gap-1 overflow-x-auto pb-px [scrollbar-width:none] sm:overflow-visible sm:pb-0 border-b border-chesscom-200 dark:border-chesscom-700">
         <button role="tab" aria-selected={tab === 'mine'} onClick={() => setTab('mine')} className={tabClass(tab === 'mine')}>
           <Target className="h-4 w-4" /> {t('train.tabs.mine')}
         </button>
@@ -41,8 +51,32 @@ export default function Train() {
           <Zap className="h-4 w-4" /> {t('train.tabs.puzzles')}
           <BetaBadge />
         </button>
+        <button role="tab" aria-selected={tab === 'coordinates'} onClick={() => setTab('coordinates')} className={tabClass(tab === 'coordinates')}>
+          <Grid3x3 className="h-4 w-4" /> {t('train.tabs.coordinates')}
+        </button>
+        <button role="tab" aria-selected={tab === 'notation'} onClick={() => setTab('notation')} className={tabClass(tab === 'notation')}>
+          <PenLine className="h-4 w-4" /> {t('train.tabs.notation')}
+        </button>
       </div>
-      {tab === 'puzzles' ? (
+      {tab === 'coordinates' && (
+        <>
+          <header>
+            <h1 className="page-h1 flex items-center gap-2"><Grid3x3 className="h-6 w-6 text-board-dark" />{t('train.coords.title')}</h1>
+            <p className="page-sub">{t('train.coords.intro')}</p>
+          </header>
+          <CoordinateTrainer />
+        </>
+      )}
+      {tab === 'notation' && (
+        <>
+          <header>
+            <h1 className="page-h1 flex items-center gap-2"><PenLine className="h-6 w-6 text-board-dark" />{t('train.notation.title')}</h1>
+            <p className="page-sub">{t('train.notation.intro')}</p>
+          </header>
+          <NotationTrainer />
+        </>
+      )}
+      {tab === 'coordinates' || tab === 'notation' ? null : tab === 'puzzles' ? (
         <>
           <header>
             <h1 className="page-h1 flex items-center gap-2"><Zap className="h-6 w-6 text-gold-600" />{t('train.tabs.puzzles')}</h1>
