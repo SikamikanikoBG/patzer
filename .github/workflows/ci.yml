@@ -146,6 +146,6 @@ jobs:
       - name: It starts and answers on a missing config with a clear error
         run: |
           # stdio server with no credentials must fail fast and say why, not hang.
-          out=$(docker run -i --rm patzer-mcp < /dev/null 2>&1 || true)
+          out=$(docker run -i --rm patzer-mcp:ci < /dev/null 2>&1 || true)
           echo "$out"
           echo "$out" | grep -qi "PATZER_USERNAME"
