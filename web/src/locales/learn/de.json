@@ -717,5 +717,34 @@
     "intro": "Damenendspiele sind voller Schachgebote: Eine Dame kann von fast überall Schach geben. Achte auf Gabeln – und auf den Moment, in dem der Damentausch gewinnt, weil deine Bauern schneller sind. Hier: **Da1+ Kh2 De5+** – Schach, und die Damen verschwinden: **Dxe5 fxe5**. Jetzt ist der schwarze a-Bauer weit weg vom weißen König und läuft nach a1.",
     "intro_kid": "Damen sind die schnellsten Figuren! Manchmal ist der beste Trick, sie zu tauschen – dann gewinnt dein Bauer das Wettrennen.",
     "task": "{{side}} am Zug. Finde den besten Zug!"
+  },
+  "bishop-knight-mate": {
+    "title": "Matt mit Läufer und Springer",
+    "desc": "Das schwerste Grundmatt: Den König in die Ecken deiner Läuferfarbe treiben.",
+    "intro": "Läufer und Springer besiegen den einzelnen König – aber nur in den Ecken **deiner Läuferfarbe**. Der Verteidiger kämpft ums Zentrum und die „falschen“ Ecken, also musst du ihn in die richtige treiben: Dein König und der Springer nehmen die Fluchtfelder weg, der Läufer deckt aus der Ferne. Hier ist der schwarze König in der **h8**-Ecke gefangen – dunkel, wie der weiße Läufer. **Le5** ist Matt: Der König auf g6 deckt g7 und h7, der Springer auf e7 deckt g8.",
+    "intro_kid": "Ein Läufer und ein Springer können den einsamen König fangen! Aber du musst ihn in die Ecke deiner Läuferfarbe jagen. Dein König und der Springer blockieren die Ausgänge, der Läufer deckt aus der Ferne – und Schachmatt!",
+    "drive1": "Jetzt der Treibetrieb, Teil 1: **Der König wartet nicht am Eck** — er flieht auf die entgegengesetzte Brettseite. Dein König und der Läufer bauen eine Wand, die er nicht überwinden kann, und **treiben ihn zur Ecke deiner Läuferfarbe**, Zug um Zug; der Springer deckt die Lücken — und kann sogar warten, so dass Schwarz stets Platz geben muss.",
+    "drive2": "Teil 2: Der König **wehrt sich bis zum letzten Feld** — er wetzt hin und her entlang des Randes, aber jedes Fluchtfeld ist schon bedeckt. Springer und König rücken näher, der Läufer hütet aus der Ferne, und das Netz zieht sich jedes Mal einen Schritt enger.",
+    "drive3": "Teil 3: Die letzten Ausgänge schließen sich, und der König wird in die Ecke deiner Läuferfarbe getrieben — **Matt**. Gelangt er doch einmal in die falsche Ecke: Dort gibt es kein Zwangsmatt — vertreib ihn mit der **W-Manoeuvre des Springers** (der Zickzack f7–e5–d7–c5–b7) und gewinne bei jedem Sprung ein Tempo, bis er in die richtige Ecke zurückkehrt.",
+    "m1": "Matt in einem Zug – diesmal gibt es der Läufer, in der Ecke seiner Farbe.",
+    "corner": "Weiß hat einen Läufer auf hellen Feldern. In welche Ecken muss der schwarze König getrieben werden?",
+    "corner_light": "a8 oder h1 – die hellen Ecken",
+    "corner_dark": "a1 oder h8 – die dunklen Ecken",
+    "corner_any": "In jede – mit Läufer und Springer ist das egal",
+    "corner_done": "Richtig! Läufer und Springer können nur in den Ecken der Läuferfarbe mattsetzen – a8 und h1 sind hell wie dieser Läufer, dorthin muss der schwarze König also getrieben werden.",
+    "play": "Jetzt du: Setze den schwarzen König mit Läufer, Springer und König matt – Patzer verteidigt mit seinem König allein. Lass dir Zeit, und vor allem: kein Patt!"
+  },
+  "queen-vs-rook": {
+    "title": "Dame gegen Turm",
+    "desc": "Ein Gewinn, aber ein technischer: die Dame jagt den Turm und schlägt ihn – und halt sie sicher.",
+    "intro": "Dame gegen Turm ist ein Gewinn für die Dame – aber ein technischer: **Die Dame allein kann nicht mattsetzen** — der Turm gibt Schach und entkommt, also kommt der Gewinn aus der **Jagd auf den Turm**. Das Rezept: den schwarzen König einsperren, den Turm mit der Dame jagen und schlagen – der König ist nur für das Matt nötig. Im Demo gibt Schwarz mit ...Re1+ und ...Rf1+ Schach, doch der König weicht einfach aus — und geht er nach e5, öffnet sich die Diagonale: ein **entdecktes Schach**, das ein Tempo gewinnt; der Turm auf f1 fällt **Qxf1** zum Opfer. Ohne den Turm ist das Matt mit **Dame und König** einfach: den König an den Rand drängen und mit Königshilfe mattsetzen. Vor allem aber **halt die Dame sicher**: Schlägt der Turm sie umsonst, gewinnt Schwarz mit König und Turm.",
+    "intro_kid": "Die Dame ist stärker als der Turm – also gewinnst du! Aber Vorsicht: Gib die Dame nie geschenkt her, jage den Turm und fang ihn, wenn er wegläuft – und dein König hilft beim Matt!",
+    "m1": "Matt in einem Zug – der Turm steht im Weg, und die Dame schlägt ihn mit Matt.",
+    "plan": "Dame und König gegen Turm und König. Wie gewinnt die Seite mit der Dame?",
+    "plan_hunt": "Den Turm mit der Dame jagen und schlagen",
+    "plan_trade": "Die Dame gegen den Turm tauschen – und trotzdem gewinnen",
+    "plan_checks": "Dem schwarzen König ewig Schach geben",
+    "plan_done": "Richtig! Die Dame allein kann nicht mattsetzen – der weiße König muss mitwirken, und der Turm fällt meist. Aber halt die Dame sicher: ein Tausch gegen den Turm lässt nur die Könige – Remis.",
+    "play": "Jetzt du: Setze mit Dame und König matt – Patzer verteidigt mit Turm und König. Halt die Dame sicher (ein Turm, der sie gratis schlägt, beendet den Versuch), jage den passiven Turm mit der Dame und schläge ihn. Und kein Patt!"
   }
 }

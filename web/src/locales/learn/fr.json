@@ -717,5 +717,34 @@
     "intro": "Les finales de dames sont pleines d'échecs : une dame peut donner échec depuis presque partout. Surveillez les fourchettes – et le moment où échanger les dames gagne, parce que vos pions sont plus rapides. Ici : **Da1+ Rh2 De5+** – échec, et les dames s'échangent : **Dxe5 fxe5**. Maintenant le pion noir de la colonne a est loin du roi blanc et court vers a1.",
     "intro_kid": "Les dames sont les pièces les plus rapides ! Parfois la meilleure astuce est de les échanger – alors votre pion gagne la course.",
     "task": "Aux {{side}} de jouer. Trouvez le meilleur coup !"
+  },
+  "bishop-knight-mate": {
+    "title": "Mat avec fou et cavalier",
+    "desc": "Le mat de base le plus difficile : pousser le roi dans les coins de la couleur de votre fou.",
+    "intro": "Fou et cavalier battent le roi seul – mais seulement dans les coins de **la couleur de votre fou**. Le roi en défense se bat pour le centre et les « mauvais » coins : il faut donc le pousser dans le bon – votre roi et le cavalier prennent les cases de fuite, le fou couvre de loin. Ici le roi noir est pris dans le coin **h8** – sombre, comme le fou blanc. **Fe5** est mat : le roi en g6 couvre g7 et h7, le cavalier en e7 couvre g8.",
+    "intro_kid": "Un fou et un cavalier peuvent attraper le roi seul ! Mais il faut le chasser dans le coin de la couleur de votre fou. Votre roi et le cavalier bloquent les sorties, le fou couvre de loin – et échec et mat !",
+    "drive1": "Voici la conduite, étape 1 : **le roi n'attend pas près du coin** — il fuit vers le côté opposé de l'échiquier. Votre roi et votre fou bâtissent une muraille qu'il ne peut franchir et **le poussent vers le coin de la couleur de votre fou**, coup par coup ; le cavalier couvre les brèches — et peut même attendre, si bien que les Noirs doivent toujours reculer.",
+    "drive2": "Étape 2 : le roi **se bat jusqu'à la dernière case** — il court d'avant en arrière le long du bord, mais chaque case de fuite est déjà couverte. Cavalier et roi s'approchent tandis que le fou surveille au loin, et le filet se resserre d'un cran à chaque fois.",
+    "drive3": "Étape 3 : les dernières sorties se referment et le roi est poussé dans le coin de la couleur de votre fou — **mat**. Et s'il parvenait jusqu'au mauvais coin : il n'y a pas de mat forcé là-bas — chassez-le avec la **manœuvre W du cavalier** (le zigzag f7–e5–d7–c5–b7) et gagnez un temps à chaque bond, jusqu'à son retour dans le bon coin.",
+    "m1": "Échec et mat en un coup – cette fois c'est le fou, dans le coin de sa couleur.",
+    "corner": "Les Blancs ont un fou de cases claires. Dans quels coins faut-il pousser le roi noir ?",
+    "corner_light": "a8 ou h1 – les coins clairs",
+    "corner_dark": "a1 ou h8 – les coins sombres",
+    "corner_any": "N'importe lequel – avec un fou et un cavalier, c'est pareil",
+    "corner_done": "Exact ! Fou et cavalier ne peuvent forcer le mat que dans les coins de la couleur du fou – a8 et h1 sont clairs comme ce fou, c'est donc là qu'il faut pousser le roi noir.",
+    "play": "À vous : faites échec et mat au roi noir avec fou, cavalier et roi – Patzer défend avec son roi seul. Prenez votre temps, et surtout : pas de pat !"
+  },
+  "queen-vs-rook": {
+    "title": "Dame contre tour",
+    "desc": "Une victoire, mais technique : la dame chasse la tour et la prend – et gardez-la en sécurité.",
+    "intro": "Dame contre tour est une victoire pour la dame – mais technique : **la dame seule ne peut pas forcer le mat** — la tour donne échec et s'enfuit, donc la victoire vient de la **chasse à la tour**. La recette : confinez le roi noir, chassez la tour avec la dame et prenez-la – le roi n'est nécessaire que pour le mat. Dans la démo, les Noirs donnent échec avec ...Re1+ et ...Rf1+, mais le roi esquive simplement — et quand il va en e5, la diagonale s'ouvre : un **échec découvert** qui gagne un tempo ; la tour en f1 tombe sous **Qxf1**. Sans la tour, le mat de base **dame et roi** est simple : poussez le roi vers le bord et mater avec l'aide du roi. Surtout, **gardez la dame en sécurité** : si la tour la prend gratuitement, les Noirs gagnent avec roi et tour.",
+    "intro_kid": "La dame est plus forte que la tour – donc vous gagnez ! Mais attention : ne donnez jamais la dame gratuitement, chassez la tour et attrapez-la si elle s'échappe – et votre roi aidera à mater !",
+    "m1": "Échec et mat en un coup – la tour est sur le chemin, et la dame la prend avec mat.",
+    "plan": "Dame et roi contre tour et roi. Comment la dame gagne-t-elle la partie ?",
+    "plan_hunt": "Chasser la tour avec la dame et la prendre",
+    "plan_trade": "Échanger la dame contre la tour – et gagner quand même",
+    "plan_checks": "Donner échec au roi noir pour toujours",
+    "plan_done": "Exact ! La dame seule ne peut pas forcer le mat – le roi blanc doit se joindre à l'attaque, et la tour tombe généralement. Mais gardez la dame en sécurité : l'échanger contre la tour ne laisse que les rois – la nulle.",
+    "play": "À vous : faites échec et mat avec dame et roi – Patzer défend avec tour et roi. Gardez la dame en sécurité (une tour qui la prend gratuitement met fin à la tentative), chassez la tour passive avec la dame et prenez-la. Et évitez le pat !"
   }
 }

@@ -225,6 +225,19 @@
           ]
         },
         {
+          "id": "bishop-knight-mate",
+          "icon": "B",
+          "steps": [
+            {"id": "intro", "type": "info", "fen": "7k/4N3/3B2K1/8/8/8/8/8 w - - 0 1", "demo": ["d6e5"]},
+            {"id": "drive1", "type": "info", "fen": "8/8/8/8/4N3/5K2/7k/2B5 w - - 0 1", "demo": ["e4f2", "h2g1", "c1f4", "g1f1", "f4h2", "f1e1", "f2e4", "e1d1", "f3e3", "d1c2", "e4d2", "c2b2", "h2d6", "b2c3", "d6e7", "c3c2"]},
+            {"id": "drive2", "type": "info", "fen": "8/4B3/8/8/8/4K3/2kN4/8 w - - 16 9", "demo": ["e7f6", "c2c1", "e3d3", "c1d1", "f6h4", "d1c1", "d2c4", "c1d1", "c4b2", "d1c1", "d3c3", "c1b1", "c3b3", "b1c1", "h4g5", "c1b1"]},
+            {"id": "drive3", "type": "info", "fen": "8/8/8/6B1/8/1K6/1N6/1k6 w - - 32 17", "demo": ["b2c4", "b1a1", "g5d2", "a1b1", "c4a3", "b1a1", "d2c3"]},
+            {"id": "m1", "type": "move", "fen": "k7/2K5/B1N5/8/8/8/8/8 w - - 0 1", "line": ["a6b7"], "goal": "mate"},
+            {"id": "corner", "type": "quiz", "fen": "4k3/8/8/8/2B5/8/6K1/5N2 w - - 0 1", "marks": ["a1", "h1", "a8", "h8"], "options": ["light", "dark", "any"], "answer": "light"},
+            {"id": "play", "type": "play", "fen": "8/8/8/1N5k/8/B4K2/8/8 w - - 0 1", "goal": "mate", "limit": 26}
+          ]
+        },
+        {
           "id": "queen-endgames",
           "icon": "Q",
           "steps": [
@@ -235,6 +248,16 @@
             {"id": "p4", "type": "move", "fen": "8/1p6/3Q4/P2Pp2k/4q3/6K1/6P1/8 w - - 0 47", "pre": "d6e6", "line": ["e4f4", "g3h3", "f4h4"], "goal": "mate", "src": "poKim"},
             {"id": "p5", "type": "move", "fen": "8/p4q2/2k5/8/3p4/1KPQ4/1P6/8 w - - 0 38", "pre": "b3a4", "line": ["f7a2", "a4b4", "a7a5"], "goal": "mate", "src": "6hNqo"},
             {"id": "p6", "type": "move", "fen": "8/2q3pp/6k1/4P3/3Q3P/6K1/8/8 b - - 0 35", "pre": "g6f5", "line": ["d4g4", "f5e5", "g4f4", "e5d5", "f4c7"], "src": "oT3ef"}
+          ]
+        },
+        {
+          "id": "queen-vs-rook",
+          "icon": "Q",
+          "steps": [
+            {"id": "intro", "type": "info", "fen": "8/7k/8/8/2Q1K3/8/8/1r6 w - - 0 1", "demo": ["c4c2", "b1e1", "e4f5", "e1f1", "f5e5", "h7h6", "c2h2", "h6g5", "h2g2", "g5h6", "g2f1", "h6g6", "f1f6", "g6h5", "f6g7", "h5h4", "e5f4", "h4h3", "g7g3"]},
+            {"id": "m1", "type": "move", "fen": "7k/6r1/5Q1K/8/8/8/8/8 w - - 0 1", "line": ["f6g7"], "goal": "mate"},
+            {"id": "plan", "type": "quiz", "fen": "8/7k/8/8/2Q1K3/8/8/1r6 w - - 0 1", "options": ["hunt", "trade", "checks"], "answer": "hunt"},
+            {"id": "play", "type": "play", "fen": "8/7k/8/8/2Q1K3/8/7r/8 w - - 0 1", "goal": "mate", "limit": 28}
           ]
         }
       ]
