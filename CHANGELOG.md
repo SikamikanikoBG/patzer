@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: the MCP server runs as its own container
+
+- `integrations/mcp/Dockerfile` builds the MCP server as a standalone stdio image, for people who want the tools in Claude Desktop without keeping a Node.js install on that machine. The `Publish MCP image` workflow pushes it to `ghcr.io/sikamikanikobg/patzer-mcp`.
+- `integrations/mcp/server.json` is the entry for the [official MCP Registry](https://modelcontextprotocol.io/registry), which accepts OCI packages and proves ownership from the `io.modelcontextprotocol.server.name` label in the image. `docs/MCP.md` and the package README cover the container route.
+- The README no longer suggests `npx @patzer/mcp`: the package has never been published to npm, so that command could not have worked.
+
 ### Added: Bishop-knight mate and queen-vs-rook lessons
 
 - The Learn section's advanced "Queen and minor-piece endgames" course gains two lessons: **Bishop and knight mate** (drive the king to the corner of the bishop's colour — demo mate, mate in one, corner quiz, play it out) and **Queen against rook** (the technical win — the queen hunts the passive rook while the king supports the mate; intro, mate in one, plan quiz, play it out).

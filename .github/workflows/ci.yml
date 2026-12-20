@@ -114,3 +114,38 @@ jobs:
           curl -sf http://127.0.0.1:8800/api/meta
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8800/)" = 200
           docker logs patzer-ci
+
+  # The MCP image is the ownership proof for integrations/mcp/server.json in the
+  # official MCP Registry: the label baked into the image has to equal the server
+  # name, and the image has to actually start. A mismatch fails the publish later
+  # with a confusing remote error, so catch it here.
+  mcp-image:
+    runs-on: ubuntu-latest
+    name: MCP image builds and matches server.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: integrations/mcp/Dockerfile
+          push: false
+          load: true
+          tags: patzer-mcp:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: The image's MCP name matches server.json
+        run: |
+          want=$(python3 -c "import json;print(json.load(open('integrations/mcp/server.json'))['name'])")
+          got=$(docker inspect patzer-mcp:ci --format '{{ index .Config.Labels "io.modelcontextprotocol.server.name" }}')
+          echo "server.json: $want / image: $got"
+          test "$want" = "$got"
+
+      - name: It starts and answers on a missing config with a clear error
+        run: |
+          # stdio server with no credentials must fail fast and say why, not hang.
+          out=$(docker run -i --rm patzer-mcp < /dev/null 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -qi "PATZER_USERNAME"
