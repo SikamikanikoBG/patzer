@@ -44,6 +44,12 @@ jobs:
           tags: |
             type=raw,value=latest
             type=raw,value=${{ steps.ver.outputs.version }}
+          # Without these the action fills title/description from the repository
+          # description, i.e. the web app's blurb, on an image that is only the
+          # MCP server.
+          labels: |
+            org.opencontainers.image.title=Patzer MCP server
+            org.opencontainers.image.description=Read-only MCP server for a self-hosted Patzer chess archive
 
       - uses: docker/setup-buildx-action@v3
 
