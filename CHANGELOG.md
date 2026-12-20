@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: Game Review gives the board the height of the window (#154, @aminghuf)
+
+- **The board is sized to the window** instead of to `100vh − 24rem`: the players, move list, step controls and everything else now sit beside it rather than above and below. At 1366 × 768 the board goes from 384 to 680 px; at 1920 × 1080 from 696 to 914 px.
+- **1800 px and wider: three columns.** Players, moves and step controls on the left, the board in the middle, and the coach, eval graph, report and engine tools on the right. Below that, two columns, with the players and step controls at the top of the rail. The cut-off is one constant, `REVIEW_THREE_COLUMN_MIN_PX` in `web/src/lib/useMediaQuery.ts`.
+- **The AI report** is its own card in the rail instead of a tab next to Moves.
+- **Unchanged:** phones (below 1024 px keep their own Game Review), the sidebar, and every other page.
+
 ### Added: the MCP server runs as its own container
 
 - `integrations/mcp/Dockerfile` builds the MCP server as a standalone stdio image, for people who want the tools in Claude Desktop without keeping a Node.js install on that machine. The `Publish MCP image` workflow pushes it to `ghcr.io/sikamikanikobg/patzer-mcp`.

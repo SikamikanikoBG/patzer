@@ -16,7 +16,8 @@ import GameReportPanel, { type GameReviewProse } from '../components/GameReportP
 import KeyMomentsList from '../components/KeyMomentsList';
 import ReviewTeacher from '../components/ReviewTeacher';
 import type { CoachMood } from '../components/CoachCharacter';
-import { PHONE_QUERY, useMediaQuery } from '../lib/useMediaQuery';
+import { PHONE_QUERY, REVIEW_THREE_COLUMN_QUERY, useMediaQuery } from '../lib/useMediaQuery';
+import { cn } from '../lib/utils';
 import { useImmersive } from '../state/immersive';
 import { adjacentMoment, fastForwardDelay, gameHeadline } from '../lib/gameStory';
 import OpeningBanner from '../components/OpeningBanner';
@@ -76,7 +77,7 @@ function fmtCp(cp: number | null | undefined): string {
   return `${sign}${(Math.abs(cp) / 100).toFixed(2)}`;
 }
 
-type Tab = 'moves' | 'report' | 'moments';
+type Tab = 'moves' | 'moments';
 
 export default function GameAnalyzer() {
   const { id } = useParams<{ id: string }>();
@@ -347,6 +348,7 @@ export default function GameAnalyzer() {
   // Phones and tablets get an app screen that never scrolls: coach, board and
   // a bottom bar; everything else is in a sheet pulled up from the bottom.
   const isPhone = useMediaQuery(PHONE_QUERY);
+  const isWide = useMediaQuery(REVIEW_THREE_COLUMN_QUERY);
   useImmersive(isPhone, true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const sheetDrag = useDragControls();
@@ -478,6 +480,80 @@ export default function GameAnalyzer() {
     coachConfigured: coachConfigured,
     coachRequest: coachReq,
   } : null;
+  // Moves / Key moments: where the player is in the game, with the coach's
+  // note on the selected move above the list. `fill` stretches the card to
+  // the height of the left column; otherwise the list keeps a fixed cap.
+  const movesCard = (fill: boolean) => analysis && (
+          <div ref={tabsRef} className={cn('card overflow-hidden scroll-mt-2', fill && 'my-2 flex min-h-0 flex-1 flex-col')}>
+            <div className="flex items-center gap-0.5 border-b border-chesscom-100 bg-chesscom-50/40 px-1 dark:border-chesscom-700 dark:bg-chesscom-900/40 sm:gap-1 sm:px-2">
+              <TabBtn active={tab === 'moves'} onClick={() => setTab('moves')} icon={ListOrdered} label={t('review.moves', { defaultValue: 'Moves' })} />
+              <TabBtn active={tab === 'moments'} onClick={() => setTab('moments')} icon={Sparkles} label={t('review.keyMoments', { defaultValue: 'Key moments' })} />
+              <button onClick={() => setShowDepthControl((s) => !s)} className="btn-ghost ml-auto p-1.5" title={t('review.depth')}>
+                <SettingsIcon className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className={cn('p-3', fill && 'flex min-h-0 flex-1 flex-col')}>
+              {tab === 'moves' && pick && (
+                <div className="mb-2 flex items-center gap-1.5 rounded-lg border border-gold-500/40 bg-gold-50/60 px-2 py-1.5 text-xs dark:bg-gold-700/10">
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="font-semibold">{t(`classification.${pick.classification}`)}</span>
+                    <span className="text-chesscom-500"> · {pick.side === 'both' ? t('review.pickBoth', { defaultValue: 'both sides' }) : t(`review.${pick.side}`)}</span>
+                  </span>
+                  <span className="font-mono tabular-nums text-chesscom-500">{pickIndex >= 0 ? pickIndex + 1 : '–'}/{pickedPlies.length}</span>
+                  <button onClick={() => stepPick(-1)} className="btn-ghost p-1" title={t('review.prev')}><ChevronLeft className="h-4 w-4" /></button>
+                  <button onClick={() => stepPick(1)} className="btn-ghost p-1" title={t('review.next')}><ChevronRight className="h-4 w-4" /></button>
+                  <button onClick={() => setPick(null)} className="btn-ghost p-1" title={t('common.close', { defaultValue: 'Close' })}><X className="h-4 w-4" /></button>
+                </div>
+              )}
+              {tab === 'moves' && move && (
+                <div className={cn(fill && 'max-h-[45%] shrink-0 overflow-y-auto')}>
+                  <MoveExplanation
+                    move={move}
+                    userColor={data.game.user_color}
+                    coachConfigured={coachConfigured}
+                    coachRequest={coachReq}
+                    playFrom={playOn ?? undefined}
+                  />
+                </div>
+              )}
+              {tab === 'moves' && (
+                <div className={cn(fill && 'min-h-0 flex-1')}>
+                <MoveList
+                  moves={analysis.moves.map((m) => ({ ply: m.ply, san: m.san, classification: m.classification }))}
+                  current={ply}
+                  onSelect={nav}
+                  phaseSplit={analysis.phase_split}
+                  highlight={pickedSet}
+                  maxHeight={fill ? '100%' : 460}
+                />
+                </div>
+              )}
+              {tab === 'moments' && (
+                <div className={cn(fill && 'min-h-0 flex-1 overflow-y-auto')}>
+                <KeyMomentsList
+                  items={analysis.key_moments.map((m) => {
+                    const proseHit = reviewProse?.key_moments.find((p) => p.ply === m.ply);
+                    return {
+                      ply: m.ply,
+                      side: m.side,
+                      san: m.san,
+                      classification: m.classification,
+                      cp_loss: m.cp_loss,
+                      win_pct_delta: m.win_pct_delta,
+                      best_san: m.best_san,
+                      title: proseHit?.title,
+                      prose: proseHit?.prose,
+                      mine: data.game.user_color ? m.side === data.game.user_color : undefined,
+                    };
+                  })}
+                  current={ply}
+                  onSelect={travelTo}
+                />
+                </div>
+              )}
+            </div>
+          </div>
+  );
   const details = analysis ? (
     <>
           <OpeningBanner eco={eco} name={openingName} prose={reviewProse?.opening?.prose} />
@@ -540,81 +616,19 @@ export default function GameAnalyzer() {
             </div>
           )}
 
-          {/* Tabbed workspace — Moves / AI report / Key moments / Engine / Coach.
-              This is the ONLY tabbed surface on the page: engine lines moved in
-              here (previously a peer card) so there is one mental model, not three. */}
-          <div ref={tabsRef} className="card overflow-hidden scroll-mt-2">
-            <div className="flex items-center gap-0.5 border-b border-chesscom-100 bg-chesscom-50/40 px-1 dark:border-chesscom-700 dark:bg-chesscom-900/40 sm:gap-1 sm:px-2">
-              <TabBtn active={tab === 'moves'} onClick={() => setTab('moves')} icon={ListOrdered} label={t('review.moves', { defaultValue: 'Moves' })} />
-              <TabBtn active={tab === 'report'} onClick={() => setTab('report')} icon={FileText} label={t('review.gameReport', { defaultValue: 'AI report' })} />
-              <TabBtn active={tab === 'moments'} onClick={() => setTab('moments')} icon={Sparkles} label={t('review.keyMoments', { defaultValue: 'Key moments' })} />
-              <button onClick={() => setShowDepthControl((s) => !s)} className="btn-ghost ml-auto p-1.5" title={t('review.depth')}>
-                <SettingsIcon className="h-3.5 w-3.5" />
-              </button>
+          {/* The AI report is its own card in the rail (it was a tab next to Moves). */}
+          <div className="card p-3">
+            <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+              <FileText className="h-4 w-4 text-chesscom-400" />
+              {t('review.gameReport', { defaultValue: 'AI report' })}
             </div>
-            <div className="p-3">
-              {tab === 'moves' && pick && (
-                <div className="mb-2 flex items-center gap-1.5 rounded-lg border border-gold-500/40 bg-gold-50/60 px-2 py-1.5 text-xs dark:bg-gold-700/10">
-                  <span className="min-w-0 flex-1 truncate">
-                    <span className="font-semibold">{t(`classification.${pick.classification}`)}</span>
-                    <span className="text-chesscom-500"> · {pick.side === 'both' ? t('review.pickBoth', { defaultValue: 'both sides' }) : t(`review.${pick.side}`)}</span>
-                  </span>
-                  <span className="font-mono tabular-nums text-chesscom-500">{pickIndex >= 0 ? pickIndex + 1 : '–'}/{pickedPlies.length}</span>
-                  <button onClick={() => stepPick(-1)} className="btn-ghost p-1" title={t('review.prev')}><ChevronLeft className="h-4 w-4" /></button>
-                  <button onClick={() => stepPick(1)} className="btn-ghost p-1" title={t('review.next')}><ChevronRight className="h-4 w-4" /></button>
-                  <button onClick={() => setPick(null)} className="btn-ghost p-1" title={t('common.close', { defaultValue: 'Close' })}><X className="h-4 w-4" /></button>
-                </div>
-              )}
-              {tab === 'moves' && move && (
-                <MoveExplanation
-                  move={move}
-                  userColor={data.game.user_color}
-                  coachConfigured={coachConfigured}
-                  coachRequest={coachReq}
-                  playFrom={playOn ?? undefined}
-                />
-              )}
-              {tab === 'moves' && (
-                <MoveList
-                  moves={analysis.moves.map((m) => ({ ply: m.ply, san: m.san, classification: m.classification }))}
-                  current={ply}
-                  onSelect={nav}
-                  phaseSplit={analysis.phase_split}
-                  highlight={pickedSet}
-                  maxHeight={typeof window !== 'undefined' && window.innerWidth < 768 ? 320 : 460}
-                />
-              )}
-              {tab === 'report' && (
-                <GameReportPanel
-                  gameId={gameId}
-                  initial={reviewProse}
-                  onMomentJump={travelTo}
-                  onGenerated={setReviewProse}
-                  userColor={data.game.user_color}
-                />
-              )}
-              {tab === 'moments' && (
-                <KeyMomentsList
-                  items={analysis.key_moments.map((m) => {
-                    const proseHit = reviewProse?.key_moments.find((p) => p.ply === m.ply);
-                    return {
-                      ply: m.ply,
-                      side: m.side,
-                      san: m.san,
-                      classification: m.classification,
-                      cp_loss: m.cp_loss,
-                      win_pct_delta: m.win_pct_delta,
-                      best_san: m.best_san,
-                      title: proseHit?.title,
-                      prose: proseHit?.prose,
-                      mine: data.game.user_color ? m.side === data.game.user_color : undefined,
-                    };
-                  })}
-                  current={ply}
-                  onSelect={travelTo}
-                />
-              )}
-            </div>
+            <GameReportPanel
+              gameId={gameId}
+              initial={reviewProse}
+              onMomentJump={travelTo}
+              onGenerated={setReviewProse}
+              userColor={data.game.user_color}
+            />
           </div>
 
           <LinesPanel
@@ -810,120 +824,151 @@ export default function GameAnalyzer() {
     );
   }
 
+  // Desktop: everything but the board leaves the board column, so the board
+  // can use the full height of the workspace. On wide screens
+  // (REVIEW_THREE_COLUMN_QUERY) the players, moves and step controls get a
+  // column of their own on the left; on laptops they lead the right rail.
+  // Phones have their own layout above.
+  const backRow = (
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <Link to="/review" className="btn-ghost text-sm shrink-0"><ChevronLeft className="h-4 w-4" />{t('common.back')}</Link>
+      <div className="min-w-0 truncate text-right text-sm text-chesscom-500">
+        <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{data.game.white}</span> vs{' '}
+        <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{data.game.black}</span>
+        <span className="ml-2">· {data.game.result}</span>
+        {data.game.start_fen && <span className="ml-2 rounded-full bg-chesscom-100 px-2 py-0.5 text-[11px] dark:bg-chesscom-800">{t('review.fromPosition')}</span>}
+      </div>
+    </div>
+  );
+  const topPlayer = (
+    <PlayerHeader
+      name={orientation === 'white' ? data.game.black : data.game.white}
+      accuracy={orientation === 'white' ? analysis?.accuracy_black : analysis?.accuracy_white}
+      elo={orientation === 'white' ? analysis?.estimated_elo_black : analysis?.estimated_elo_white}
+      side={orientation === 'white' ? 'black' : 'white'}
+      fen={pos?.fen ?? ''}
+    />
+  );
+  const bottomPlayer = (
+    <PlayerHeader
+      name={orientation === 'white' ? data.game.white : data.game.black}
+      accuracy={orientation === 'white' ? analysis?.accuracy_white : analysis?.accuracy_black}
+      elo={orientation === 'white' ? analysis?.estimated_elo_white : analysis?.estimated_elo_black}
+      side={orientation}
+      fen={pos?.fen ?? ''}
+      highlighted
+    />
+  );
+  const moveBar = (
+    <div className="mt-2 rounded-lg bg-white px-3 py-2 text-sm shadow-soft dark:bg-chesscom-800">
+      <div className="flex items-center justify-between">
+        <div className="min-w-0 truncate text-chesscom-500">
+          {move || liveHintCard ? (
+            <>
+              <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{ply % 2 === 1 ? t('review.sideShort.white') : t('review.sideShort.black')}: {move?.san ?? played?.san}</span>
+              {!liveHintCard && move?.best_move_san && move.best_move_san !== move.san && (
+                <span className="ml-2 text-xs text-chesscom-400">{t('review.best', { san: move.best_move_san })}</span>
+              )}
+            </>
+          ) : <span className="italic">{t('review.startingPosition')}</span>}
+        </div>
+        {(!liveHintCard || move?.eval_after_cp != null) && (
+          <div className="font-mono text-base font-semibold tabular-nums">
+            {fmtCp(currentEvalCp)}
+          </div>
+        )}
+      </div>
+      {liveHintCard}
+    </div>
+  );
+  const stepControls = (
+    <div className="mt-3 flex items-center justify-center gap-1.5 sm:gap-2" dir="ltr">
+      <button onClick={() => nav(0)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.first')}><ChevronsLeft className="h-5 w-5" /></button>
+      <button onClick={() => nav((p) => Math.max(0, p - 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.prev')}><ChevronLeft className="h-5 w-5" /></button>
+      <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-chesscom-100 px-3 text-sm font-mono tabular-nums dark:bg-chesscom-800 sm:h-12 sm:min-w-[5.5rem]">
+        {ply} / {positions.length - 1}
+      </div>
+      <button onClick={() => nav((p) => Math.min(positions.length - 1, p + 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.next')}><ChevronRight className="h-5 w-5" /></button>
+      <button onClick={() => nav(positions.length - 1)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.last')}><ChevronsRight className="h-5 w-5" /></button>
+    </div>
+  );
+  // In its own column the move list fills the height between the players.
+  // At the top of the rail (laptops) the players and step controls come
+  // first so they stay in view, and the move list follows the coach.
+  const gameColumn = (fill: boolean) => fill ? (
+    <>
+      {backRow}
+      {topPlayer}
+      {movesCard(true) || <div className="flex-1" />}
+      {moveBar}
+      {stepControls}
+      <div className="mt-3">{bottomPlayer}</div>
+    </>
+  ) : (
+    <>
+      {backRow}
+      {topPlayer}
+      {moveBar}
+      {stepControls}
+      <div className="mt-3">{bottomPlayer}</div>
+    </>
+  );
+
   return (
-    <div className="mx-auto max-w-7xl">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <Link to="/review" className="btn-ghost text-sm shrink-0"><ChevronLeft className="h-4 w-4" />{t('common.back')}</Link>
-        <div className="min-w-0 truncate text-right text-sm text-chesscom-500">
-          <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{data.game.white}</span> vs{' '}
-          <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{data.game.black}</span>
-          <span className="ml-2">· {data.game.result}</span>
-          {data.game.start_fen && <span className="ml-2 rounded-full bg-chesscom-100 px-2 py-0.5 text-[11px] dark:bg-chesscom-800">{t('review.fromPosition')}</span>}
+    <div className="flex h-[calc(100vh-5.5rem)] min-h-[26rem] gap-4">
+      {/* LEFT COLUMN (REVIEW_THREE_COLUMN_QUERY and up): players, moves and step controls. */}
+      {isWide && (
+        <div className="flex min-h-0 w-[300px] shrink-0 flex-col 2xl:w-[340px]">
+          {gameColumn(true)}
+        </div>
+      )}
+
+      {/* BOARD COLUMN: the eval bar and the board, as large as the height and
+          the side columns allow (`aspect-square` keeps it square). */}
+      <div className="flex min-w-0 flex-1 items-start justify-center">
+        <div className="relative flex w-full items-stretch justify-center gap-2">
+          <EvalBar cp={currentEvalCp} orientation={orientation} />
+          <div
+            className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} max-w-[calc(100vh-5.5rem)]`}
+          >
+            <ChessBoard
+              fen={pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
+              orientation={orientation}
+              lastMove={pos?.from && pos?.to ? [pos.from as never, pos.to as never] : undefined}
+              arrows={arrow as never[]}
+            />
+            {move && pos?.to && (
+              <ClassificationBadge classification={move.classification} square={pos.to} orientation={orientation} />
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Workspace fits the fold on lg+: the flex row is capped by viewport
-          height; right rail scrolls inside itself (`overflow-y-auto` + `min-h-0`).
-          Page-level scroll is eliminated. */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:gap-5 lg:max-h-[calc(100vh-11rem)] lg:overflow-hidden">
-        {/* BOARD COLUMN — column itself is wide (max 760px). The BOARD element
-            is what's capped by viewport height (aspect-square keeps it square
-            while the height limit shrinks both dimensions). The eval graph
-            moved into the right rail to leave more vertical room here. */}
-        <div className={`mx-auto w-full lg:mx-0 lg:flex-1 lg:max-w-[760px] ${hasLiveHints ? 'lg:min-h-0 lg:overflow-y-auto' : ''}`}>
-          <PlayerHeader
-            name={orientation === 'white' ? data.game.black : data.game.white}
-            accuracy={orientation === 'white' ? analysis?.accuracy_black : analysis?.accuracy_white}
-            elo={orientation === 'white' ? analysis?.estimated_elo_black : analysis?.estimated_elo_white}
-            side={orientation === 'white' ? 'black' : 'white'}
-            fen={pos?.fen ?? ''}
-          />
-          {/* Board sized so column fits in the workspace height. Chrome math:
-              workspace chrome (header + breadcrumb + page padding + footer) ≈
-              11rem; board-column chrome (top header + bottom header + eval row +
-              step controls) ≈ 13rem. Board side ≤ 100vh − 24rem keeps the whole
-              column flush. `aspect-square` makes height = width. */}
-          <div className="relative my-2 flex items-stretch justify-center gap-2">
-            <EvalBar cp={currentEvalCp} orientation={orientation} />
-            <div
-              className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} ${hasLiveHints ? 'lg:max-w-[max(16rem,calc(100vh-30rem))]' : 'lg:max-w-[calc(100vh-24rem)]'}`}
-            >
-              <ChessBoard
-                fen={pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
-                orientation={orientation}
-                lastMove={pos?.from && pos?.to ? [pos.from as never, pos.to as never] : undefined}
-                arrows={arrow as never[]}
-              />
-              {move && pos?.to && (
-                <ClassificationBadge classification={move.classification} square={pos.to} orientation={orientation} />
-              )}
-            </div>
+      {/* RIGHT RAIL: coach, opening, eval graph, report, engine and tools.
+          Scrolls inside itself so the page stays put. */}
+      <div className={cn('min-h-0 min-w-0 shrink-0 space-y-3 overflow-y-auto pr-1', isWide ? 'w-[340px] 2xl:w-[400px]' : 'w-[380px]')}>
+        {!isWide && <div>{gameColumn(false)}</div>}
+        {!analysis && (
+          <div className="space-y-2">
+            <button onClick={() => analyze(requestedDepth, false)} disabled={busy} className="btn-primary w-full">
+              <Sparkles className="h-4 w-4" />
+              {busy
+                ? analyzingLabel
+                : t('review.runEngine', { defaultValue: 'Run engine analysis' })}
+            </button>
+            {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} />}
           </div>
-          <PlayerHeader
-            name={orientation === 'white' ? data.game.white : data.game.black}
-            accuracy={orientation === 'white' ? analysis?.accuracy_white : analysis?.accuracy_black}
-            elo={orientation === 'white' ? analysis?.estimated_elo_white : analysis?.estimated_elo_black}
-            side={orientation}
-            fen={pos?.fen ?? ''}
-            highlighted
-          />
+        )}
 
-          <div className="mt-2 rounded-lg bg-white px-3 py-2 text-sm shadow-soft dark:bg-chesscom-800">
-            <div className="flex items-center justify-between">
-              <div className="min-w-0 truncate text-chesscom-500">
-                {move || liveHintCard ? (
-                  <>
-                    <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{ply % 2 === 1 ? t('review.sideShort.white') : t('review.sideShort.black')}: {move?.san ?? played?.san}</span>
-                    {!liveHintCard && move?.best_move_san && move.best_move_san !== move.san && (
-                      <span className="ml-2 text-xs text-chesscom-400">{t('review.best', { san: move.best_move_san })}</span>
-                    )}
-                  </>
-                ) : <span className="italic">{t('review.startingPosition')}</span>}
-              </div>
-              {(!liveHintCard || move?.eval_after_cp != null) && (
-                <div className="font-mono text-base font-semibold tabular-nums">
-                  {fmtCp(currentEvalCp)}
-                </div>
-              )}
-            </div>
-            {liveHintCard}
-          </div>
-          <div className="mt-3 flex items-center justify-center gap-1.5 sm:gap-2" dir="ltr">
-            <button onClick={() => nav(0)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.first')}><ChevronsLeft className="h-5 w-5" /></button>
-            <button onClick={() => nav((p) => Math.max(0, p - 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.prev')}><ChevronLeft className="h-5 w-5" /></button>
-            <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-chesscom-100 px-3 text-sm font-mono tabular-nums dark:bg-chesscom-800 sm:h-12 sm:min-w-[5.5rem]">
-              {ply} / {positions.length - 1}
-            </div>
-            <button onClick={() => nav((p) => Math.min(positions.length - 1, p + 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.next')}><ChevronRight className="h-5 w-5" /></button>
-            <button onClick={() => nav(positions.length - 1)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.last')}><ChevronsRight className="h-5 w-5" /></button>
-          </div>
+        {analysis && teacherProps && (
+          <>
+            <ReviewTeacher {...teacherProps} summaryMood={summaryMood} />
 
-        </div>
+            {!isWide && movesCard(false)}
 
-        {/* RIGHT RAIL — scrolls inside itself on lg+ so the page stays fixed.
-            `min-h-0` lets the flex child shrink below content height; without it
-            flex would force the page to grow. */}
-        <div className="min-w-0 space-y-3 lg:w-[380px] lg:flex-initial lg:max-w-md lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-          {!analysis && (
-            <div className="space-y-2">
-              <button onClick={() => analyze(requestedDepth, false)} disabled={busy} className="btn-primary w-full">
-                <Sparkles className="h-4 w-4" />
-                {busy
-                  ? analyzingLabel
-                  : t('review.runEngine', { defaultValue: 'Run engine analysis' })}
-              </button>
-              {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} />}
-            </div>
-          )}
-
-          {analysis && teacherProps && (
-            <>
-              <ReviewTeacher {...teacherProps} summaryMood={summaryMood} />
-
-              {details}
-            </>
-          )}
-        </div>
+            {details}
+          </>
+        )}
       </div>
     </div>
   );
