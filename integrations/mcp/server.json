@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sikamikanikobg/patzer-mcp",
+  "title": "Patzer",
+  "description": "Read-only access to a self-hosted Patzer chess archive: saved games, cached Stockfish analysis and existing AI reviews.",
+  "repository": {
+    "url": "https://github.com/SikamikanikoBG/patzer",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "license": "MIT",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/sikamikanikobg/patzer-mcp:1.0.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
