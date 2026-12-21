@@ -13,13 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The AI report** is its own card in the rail instead of a tab next to Moves.
 - **Unchanged:** phones (below 1024 px keep their own Game Review), the sidebar, and every other page.
 
-### Added: the MCP server runs as its own container
+## [7.34.0] — 2026-12-21
+
+*Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99).*
+
+### Added: the MCP server runs as its own container (#161, #162)
 
 - `integrations/mcp/Dockerfile` builds the MCP server as a standalone stdio image, for people who want the tools in Claude Desktop without keeping a Node.js install on that machine. The `Publish MCP image` workflow pushes it to `ghcr.io/sikamikanikobg/patzer-mcp`.
 - `integrations/mcp/server.json` is the entry for the [official MCP Registry](https://modelcontextprotocol.io/registry), which accepts OCI packages and proves ownership from the `io.modelcontextprotocol.server.name` label in the image. `docs/MCP.md` and the package README cover the container route.
 - The README no longer suggests `npx @patzer/mcp`: the package has never been published to npm, so that command could not have worked.
 
-### Added: Bishop-knight mate and queen-vs-rook lessons
+### Added: Bishop-knight mate and queen-vs-rook lessons (#160, @66Ton99)
 
 - The Learn section's advanced "Queen and minor-piece endgames" course gains two lessons: **Bishop and knight mate** (drive the king to the corner of the bishop's colour — demo mate, mate in one, corner quiz, play it out) and **Queen against rook** (the technical win — the queen hunts the passive rook while the king supports the mate; intro, mate in one, plan quiz, play it out).
 - Both lessons are checked by the lesson content tests and by Stockfish (`verify:lessons`), and are translated into every Learn language.
