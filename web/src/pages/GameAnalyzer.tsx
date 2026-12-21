@@ -524,7 +524,7 @@ export default function GameAnalyzer() {
                   onSelect={nav}
                   phaseSplit={analysis.phase_split}
                   highlight={pickedSet}
-                  maxHeight={fill ? '100%' : 460}
+                  maxHeight={fill ? '100%' : typeof window !== 'undefined' && window.innerWidth < 768 ? 320 : 460}
                 />
                 </div>
               )}
@@ -805,7 +805,9 @@ export default function GameAnalyzer() {
                       {liveHintCard}
                     </div>
                   )}
-                  {details ?? (
+                  {/* The phone sheet keeps the move list and Key moments (as on the
+                      desktop's left column or rail), then the rest of the panels. */}
+                  {analysis ? <>{movesCard(false)}{details}</> : (
                     <GameMetaToolbar
                       gameId={gameId}
                       bookmarked={!!data.game.bookmarked}

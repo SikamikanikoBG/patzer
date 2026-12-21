@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -371,7 +371,10 @@ describe('GameAnalyzer → the teacher', () => {
       expect(screen.getByTestId('coach-character').getAttribute('data-mood')).toBe('worried');
 
       fireEvent.click(screen.getByRole('button', { name: 'More' }));
-      expect(screen.getByTestId('review-sheet')).toBeTruthy();
+      const sheet = screen.getByTestId('review-sheet');
+      // The move list and Key moments live in the sheet on a phone (#163).
+      expect(within(sheet).getByRole('button', { name: /^Moves$/ })).toBeTruthy();
+      expect(within(sheet).getByRole('button', { name: /Key moments/ })).toBeTruthy();
     } finally {
       window.matchMedia = realMatchMedia;
     }
