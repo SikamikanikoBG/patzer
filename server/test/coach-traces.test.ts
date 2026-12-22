@@ -75,4 +75,31 @@ describe('saved coach traces', () => {
     });
     expect(stored(1)).toBe(0);
   });
+
+  it('does not store that reply even if capture is turned back on before it finishes', async () => {
+    const user = { id: 1, profile: { coach_trace_enabled: 1 } } as Parameters<typeof traces.withCoachTrace>[0];
+    const turn = (run: () => Promise<void>) => traces.withCoachTrace(user, 'a'.repeat(32), 'advice', {}, run);
+    await turn(async () => {
+      await patch({ coach_trace_enabled: false });
+      await patch({ coach_trace_enabled: true });
+    });
+    expect(stored(1)).toBe(0);
+    await turn(async () => {});
+    expect(stored(1)).toBe(1);
+  });
+
+  it('deletes traces older than 30 days when pruning starts, then every hour', () => {
+    const addOld = () => db.prepare(`INSERT INTO coach_traces (user_id, payload, created_at) VALUES (1, '{}', unixepoch() - 31 * 86400)`).run();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      addOld();
+      traces.startCoachTracePruning();
+      expect(stored(1)).toBe(2);
+      addOld();
+      vi.advanceTimersByTime(60 * 60 * 1000);
+      expect(stored(1)).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
