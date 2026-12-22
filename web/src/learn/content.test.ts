@@ -514,4 +514,52 @@ describe('the explanations tell the truth', () => {
     expect(chess(lu).get('b4')?.type).toBe('r');
     expect(chess(withTurn(lu, 'white')).get('b7')?.type).toBe('p');
   });
+
+  it('advanced: the endgame-technique lessons', () => {
+    // Bishop-knight mate: the intro demo mates in the dark corner with the
+    // dark-squared bishop — king covers g7/h7, knight covers g8.
+    const bkm = find('bishop-knight-mate', 'intro') as { fen: string; demo: string[] };
+    let bkmFen = bkm.fen;
+    for (const m of bkm.demo) bkmFen = demoMove(bkmFen, m)!.fen;
+    const bkmAfter = chess(bkmFen);
+    expect(bkmAfter.isCheckmate()).toBe(true);
+    expect(bkmAfter.get('e5')?.type).toBe('b');
+    expect(new Chess().squareColor('e5')).toBe('dark');
+    expect(new Chess().squareColor('h8')).toBe('dark');
+    expect(bkmAfter.isAttacked('g7', 'w')).toBe(true);
+    expect(bkmAfter.isAttacked('h7', 'w')).toBe(true);
+    expect(bkmAfter.isAttacked('g8', 'w')).toBe(true);
+    // …and the m1 bishop mates in the light corner, its own colour.
+    const bkmM1 = find('bishop-knight-mate', 'm1') as MoveStep;
+    const bkmM1After = chess(play(bkmM1.fen, bkmM1.line[0]!)!.fen);
+    expect(bkmM1After.isCheckmate()).toBe(true);
+    expect(bkmM1After.get('b7')?.type).toBe('b');
+    expect(new Chess().squareColor('a8')).toBe('light');
+    expect(new Chess().squareColor('b7')).toBe('light');
+    // The corner quiz: the bishop on the board is light-squared, matching the
+    // "light" answer and the light corners a8/h1 that answer names.
+    const corner = find('bishop-knight-mate', 'corner') as { fen: string; answer: string };
+    expect(corner.answer).toBe('light');
+    const bishopSq = [...piecesOf(corner.fen, 'white')].find(([, p]) => p === 'b')?.[0];
+    expect(bishopSq).toBeTruthy();
+    expect(new Chess().squareColor(bishopSq as Square)).toBe('light');
+    expect(new Chess().squareColor('a8')).toBe('light');
+    expect(new Chess().squareColor('h1')).toBe('light');
+    // Queen vs rook: the m1 queen takes the interfering rook with mate.
+    const qvrM1 = find('queen-vs-rook', 'm1') as MoveStep;
+    const qvrAfter = chess(play(qvrM1.fen, qvrM1.line[0]!)!.fen);
+    expect(qvrAfter.isCheckmate()).toBe(true);
+    expect(qvrAfter.get('g7')?.type).toBe('q');
+    // The bishop-knight drive is taught in three phases; chained together they
+    // really drive the black king from one side of the board all the way to mate.
+    const phases = ['drive1', 'drive2', 'drive3'].map(
+      (id) => find('bishop-knight-mate', id) as { fen: string; demo: string[] },
+    );
+    let phaseFen = phases[0]!.fen;
+    for (const phase of phases) {
+      expect(chess(phaseFen).fen()).toBe(chess(phase.fen).fen());
+      for (const m of phase.demo) phaseFen = demoMove(phaseFen, m)!.fen;
+    }
+    expect(chess(phaseFen).isCheckmate()).toBe(true);
+  });
 });

@@ -717,5 +717,34 @@
     "intro": "Queen endgames are full of checks: a queen can give check from almost anywhere. Watch for forks – and for the moment when trading queens wins, because your pawns are faster. Here: **Qa1+ Kh2 Qe5+** – check, and the queens come off: **Qxe5 fxe5**. Now the black a-pawn is far away from the white king and runs to a1.",
     "intro_kid": "Queens are the fastest pieces! Sometimes the best trick is to swap them – then your pawn wins the race.",
     "task": "{{side}} to move. Find the best move!"
+  },
+  "bishop-knight-mate": {
+    "title": "Bishop and knight mate",
+    "desc": "The hardest basic mate: drive the king into the corners of your bishop's colour.",
+    "intro": "Bishop and knight beat a lone king – but only in the corners of **your bishop's colour**. The defending king fights for the centre and the “wrong” corners, so you must drive it to the right one: your king and knight take away the escape squares, the bishop covers from afar. Here the black king is caught in the **h8** corner – dark, like White's bishop. **Be5** is mate: the king on g6 covers g7 and h7, the knight on e7 covers g8.",
+    "intro_kid": "A bishop and a knight can catch the lonely king! But you must chase him to the corner that matches your bishop's colour. Your king and knight block the exits, the bishop covers from far away – and checkmate!",
+    "drive1": "Now the drive, part 1: **the king does not wait by the corner** — it flees to the opposite side of the board. Your king and bishop raise a wall it cannot cross and **herd it toward the corner of your bishop's colour**, move by move; the knight plugs the holes — and can even hand Black the move, so Black must always give ground.",
+    "drive2": "Part 2: the king **fights to the last square** — darts back and forth along the edge, but every flight square is already covered. Knight and king close in while the bishop herds from afar, and the net tightens a step further each time.",
+    "drive3": "Part 3: the last exits close and the king is herded into the corner of your bishop's colour — **mate**. And should it ever reach the wrong corner, there is no forced mate there: chase it out with the knight's **W manoeuvre** (the zig-zag f7–e5–d7–c5–b7), winning a tempo each hop, until it returns to the right corner.",
+    "m1": "Checkmate in one – this time the bishop gives it, in the corner of its own colour.",
+    "corner": "White has a light-squared bishop. Which corners must the black king be driven to?",
+    "corner_light": "a8 or h1 – the light corners",
+    "corner_dark": "a1 or h8 – the dark corners",
+    "corner_any": "Any corner – with a bishop and a knight it doesn't matter",
+    "corner_done": "Right! A bishop and knight can only force mate in the corners of the bishop's own colour – a8 and h1 are light, like this bishop, so that is where the black king must be driven.",
+    "play": "Your turn: checkmate the black king with bishop, knight and king – Patzer defends with his king alone. Take your time, and above all don't stalemate him!"
+  },
+  "queen-vs-rook": {
+    "title": "Queen against rook",
+    "desc": "A win, but a technical one: the queen hunts the rook and captures it – and keep her safe.",
+    "intro": "Queen against rook is a win for the queen – but a technical one: **the queen alone cannot force mate** — the rook keeps checking and running, so the win comes from **hunting the rook**. The recipe: confine the black king, hunt the rook with the queen and capture it – the king is only needed for the mate. In the demo Black checks with ...Re1+ and ...Rf1+, but the king simply dodges — and Ke5+ is a **discovered check** that opens the queen's diagonal and wins a tempo; the rook on f1 falls to **Qxf1**. Without the rook, the basic **queen-and-king mate** is simple: drive the king to the edge and mate with your king's help. Above all, **keep the queen safe**: if the rook takes it for free, Black wins with king and rook.",
+    "intro_kid": "The queen is stronger than the rook – so you win! But carefully: never give the queen away for free, hunt the rook and catch it if it slips – and your king will help deliver the mate!",
+    "m1": "Checkmate in one – the rook is in the way, and the queen takes it with mate.",
+    "plan": "Queen and king against rook and king. How does the side with the queen win?",
+    "plan_hunt": "Hunt the rook with the queen and capture it",
+    "plan_trade": "Trade the queen for the rook – you still win",
+    "plan_checks": "Check the black king forever",
+    "plan_done": "Right! The queen alone can't force mate – the white king must join, and the rook usually falls. But keep the queen safe: trading it for the rook leaves only the kings – a draw.",
+    "play": "Your turn: checkmate with queen and king – Patzer defends with rook and king. Keep the queen safe (a rook that takes it for free ends the try), hunt the passive rook with the queen and capture it. And don't stalemate!"
   }
 }

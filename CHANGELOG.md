@@ -25,6 +25,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   among Stockfish's top five the way a player of their rating and style would.
   Resumes like any bot game; saved as "<name> (clone)".
 
+## [7.35.0] — 2026-12-22
+
+*Merged contributions in this release — thank you, [@aminghuf](https://github.com/aminghuf).*
+
+### Changed: Game Review gives the board the height of the window (#154, #163, @aminghuf)
+
+- **The board is sized to the window** instead of to `100vh − 24rem`: the players, move list, step controls and everything else now sit beside it rather than above and below. At 1366 × 768 the board goes from 384 to 680 px; at 1920 × 1080 from 696 to 914 px.
+- **1800 px and wider: three columns.** Players, moves and step controls on the left, the board in the middle, and the coach, eval graph, report and engine tools on the right. Below that, two columns, with the players and step controls at the top of the rail. The cut-off is one constant, `REVIEW_THREE_COLUMN_MIN_PX` in `web/src/lib/useMediaQuery.ts`.
+- **The AI report** is its own card in the rail instead of a tab next to Moves.
+- **Unchanged:** phones (below 1024 px keep their own Game Review), the sidebar, and every other page.
+
+## [7.34.0] — 2026-12-21
+
+*Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99).*
+
+### Added: the MCP server runs as its own container (#161, #162)
+
+- `integrations/mcp/Dockerfile` builds the MCP server as a standalone stdio image, for people who want the tools in Claude Desktop without keeping a Node.js install on that machine. The `Publish MCP image` workflow pushes it to `ghcr.io/sikamikanikobg/patzer-mcp`.
+- `integrations/mcp/server.json` is the entry for the [official MCP Registry](https://modelcontextprotocol.io/registry), which accepts OCI packages and proves ownership from the `io.modelcontextprotocol.server.name` label in the image. `docs/MCP.md` and the package README cover the container route.
+- The README no longer suggests `npx @patzer/mcp`: the package has never been published to npm, so that command could not have worked.
+
+### Added: Bishop-knight mate and queen-vs-rook lessons (#160, @66Ton99)
+
+- The Learn section's advanced "Queen and minor-piece endgames" course gains two lessons: **Bishop and knight mate** (drive the king to the corner of the bishop's colour — demo mate, mate in one, corner quiz, play it out) and **Queen against rook** (the technical win — the queen hunts the passive rook while the king supports the mate; intro, mate in one, plan quiz, play it out).
+- Both lessons are checked by the lesson content tests and by Stockfish (`verify:lessons`), and are translated into every Learn language.
+
 ## [7.33.0] — 2026-12-19
 
 *Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf).*

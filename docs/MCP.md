@@ -30,3 +30,16 @@ Add this entry to `claude_desktop_config.json`, using the absolute paths to Node
 ```
 
 Put the Patzer variables in the env file as `NAME=value` lines and restrict that file to your user. For another MCP client, select stdio and use the same command and arguments. If the client injects the environment variables itself, omit the `--env-file` argument.
+
+## Running it in a container
+
+If you would rather not keep a Node.js install on the machine that runs the MCP client, the server builds as its own small stdio container. Build it from the repository root (the TypeScript config reaches one level up, so the context has to be the root):
+
+```sh
+docker build -f integrations/mcp/Dockerfile -t patzer-mcp .
+docker run -i --rm --env-file patzer-mcp.env --network host patzer-mcp
+```
+
+The container needs a route to your Patzer instance, so pass `--network host` or `--add-host=host.docker.internal:host-gateway` and keep `PATZER_URL` at `http://127.0.0.1:8800`. In an MCP client, set `command` to `docker` and pass the same `run` arguments.
+
+The `Publish MCP image` workflow builds the same file to `ghcr.io/sikamikanikobg/patzer-mcp`. `integrations/mcp/server.json` is the entry for the official MCP Registry, which proves ownership of the image from the `io.modelcontextprotocol.server.name` label baked into it — the label and the server name have to stay in step.

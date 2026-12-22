@@ -12,6 +12,9 @@ bin/
 *.log
 *.md
 !CHANGELOG.md
+# The MCP image ships its own README; without this the COPY in
+# integrations/mcp/Dockerfile would find nothing (the rule above is `*.md`).
+!integrations/mcp/README.md
 .vscode
 .idea
 .DS_Store
