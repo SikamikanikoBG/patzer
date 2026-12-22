@@ -429,7 +429,7 @@
   "coach": {
     "trace": {
       "capture": "Save my Play Coach traces",
-      "description": "Store prompts, replies, and engine checks on this instance for up to 30 days or 200 requests.",
+      "description": "Store prompts, replies, and engine checks on this instance for up to 30 days or 200 requests. Turning this off deletes them.",
       "download": "Download OTLP traces"
     },
     "followup": {

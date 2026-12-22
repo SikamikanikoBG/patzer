@@ -384,7 +384,7 @@
   "coach": {
     "trace": {
       "capture": "Guardar mis trazas del entrenador en Jugar",
-      "description": "Guarda las instrucciones, respuestas y comprobaciones del motor en esta instancia durante un máximo de 30 días o 200 solicitudes.",
+      "description": "Guarda las instrucciones, respuestas y comprobaciones del motor en esta instancia durante un máximo de 30 días o 200 solicitudes. Al desactivarlo, se eliminan.",
       "download": "Descargar trazas OTLP"
     },
     "followup": {

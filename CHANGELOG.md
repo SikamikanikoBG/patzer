@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: turning off Play Coach traces deletes them (#157, @JacobStephens2)
+
+- Turning off **Settings → Coach → Save my Play Coach traces** now deletes your stored traces as well as stopping new ones.
+
 ## [7.35.0] — 2026-12-22
 
 *Merged contributions in this release — thank you, [@aminghuf](https://github.com/aminghuf).*

@@ -395,6 +395,19 @@ ensureColumn('live_bot_games', 'live_hints_json', `TEXT NOT NULL DEFAULT '{}'`);
 // short enough that the table stays small.
 db.prepare(`DELETE FROM live_bot_games WHERE updated_at < datetime('now','-14 days')`).run();
 
+// Play Coach traces (coach/traces.ts), saved only for players who turn capture
+// on. The payload is private conversation text, so rows go after 30 days, and
+// all of a player's rows go when they turn capture off.
+db.exec(`CREATE TABLE IF NOT EXISTS coach_traces (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+  payload TEXT NOT NULL
+)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_coach_traces_user ON coach_traces(user_id, id)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_coach_traces_created ON coach_traces(created_at)`);
+db.prepare(`DELETE FROM coach_traces WHERE created_at < unixepoch() - 30 * 86400`).run();
+
 // SSO (OpenID Connect). One row per identity at the identity provider,
 // keyed by (issuer, subject) as the spec says: `sub` is the only claim that is
 // stable for a user, unlike usernames and emails. The unique index allows at

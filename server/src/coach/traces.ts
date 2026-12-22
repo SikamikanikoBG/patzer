@@ -26,17 +26,8 @@ const RETAINED_TURNS = 200;
 const RESOURCE = { attributes: encode({ 'service.name': 'patzer' }) };
 const INSTRUMENTATION = { name: 'patzer.coach' };
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS coach_traces (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    created_at INTEGER NOT NULL DEFAULT (unixepoch()),
-    payload TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS idx_coach_traces_user ON coach_traces(user_id, id);
-  CREATE INDEX IF NOT EXISTS idx_coach_traces_created ON coach_traces(created_at);
-`);
 const insert = db.prepare('INSERT INTO coach_traces (user_id, payload) VALUES (?, ?)');
+const deleteAll = db.prepare('DELETE FROM coach_traces WHERE user_id = ?');
 const pruneAge = db.prepare('DELETE FROM coach_traces WHERE created_at < unixepoch() - 30 * 86400');
 const pruneCount = db.prepare(`DELETE FROM coach_traces WHERE user_id = ? AND id < (
   SELECT id FROM coach_traces WHERE user_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?
@@ -54,8 +45,15 @@ const persist = db.transaction((userId: number, spans: Span[]) => {
 function pruneExpired() {
   try { pruneAge.run(); } catch { console.warn('[coach] Could not prune expired traces'); }
 }
-pruneExpired();
-setInterval(pruneExpired, 60 * 60 * 1000).unref();
+
+/** Hourly sweep, started by the server entrypoint. db.ts does the one at startup. */
+export function startCoachTracePruning() {
+  setInterval(pruneExpired, 60 * 60 * 1000).unref();
+}
+
+export function deleteCoachTraces(userId: number) {
+  deleteAll.run(userId);
+}
 
 function otlp(spans: Span[]) {
   return { resourceSpans: [{ resource: RESOURCE, scopeSpans: [{ scope: INSTRUMENTATION, spans }] }] };

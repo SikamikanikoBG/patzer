@@ -4,6 +4,7 @@ import { db } from '../db.js';
 import { requireAuth } from '../auth/middleware.js';
 import { HINT_LIMITS, LANGUAGES, type Profile } from '../types.js';
 import { hintBudget, searchHint } from '../chess/hintSearch.js';
+import { deleteCoachTraces } from '../coach/traces.js';
 import { StockfishEngine } from '../chess/stockfish.js';
 
 const router = new Hono();
@@ -66,7 +67,10 @@ router.patch('/profile', async (c) => {
   if (fields.length === 0) return c.json({ profile: user.profile });
 
   values.push(user.id);
-  db.prepare(`UPDATE profiles SET ${fields.join(', ')} WHERE user_id = ?`).run(...values);
+  db.transaction(() => {
+    db.prepare(`UPDATE profiles SET ${fields.join(', ')} WHERE user_id = ?`).run(...values);
+    if (updates.coach_trace_enabled === false) deleteCoachTraces(user.id);
+  })();
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(user.id) as Profile;
   return c.json({ profile });
 });
