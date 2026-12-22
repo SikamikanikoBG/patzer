@@ -124,6 +124,7 @@ ensureColumn('analyses', 'estimated_elo_black', 'INTEGER');
 ensureColumn('analyses', 'scoring_version', `INTEGER NOT NULL DEFAULT 1`);
 ensureColumn('profiles', 'site_theme', `TEXT NOT NULL DEFAULT 'dark'`);
 ensureColumn('profiles', 'blunder_warning', `INTEGER NOT NULL DEFAULT 0`);
+ensureColumn('profiles', 'coach_trace_enabled', 'INTEGER NOT NULL DEFAULT 0 CHECK(coach_trace_enabled IN (0, 1))');
 ensureColumn('profiles', 'hint_mode', "TEXT NOT NULL DEFAULT 'depth' CHECK(hint_mode IN ('depth', 'time'))");
 ensureColumn('profiles', 'hint_depth',
   `INTEGER NOT NULL DEFAULT ${HINT_LIMITS.defaultDepth} CHECK(hint_depth BETWEEN ${HINT_LIMITS.minDepth} AND ${HINT_LIMITS.maxDepth})`);

@@ -44,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drawn over the chart, so they stay round and show whole; line widths stay at fixed pixel sizes; and the graph
   is 128 px tall instead of 96.
 
+### Added: Coach conversations and local traces
+
+- Ask follow-up questions after Coach explanations in Play, Game Review, and Train. In Play, **Ask about this hint** drafts a question about the revealed line in the same chat.
+- Ask the Play Coach to explore further to check candidate lines or a named legal alternative with Stockfish.
+- Optionally save your Play Coach prompts, replies, and engine checks locally and download them as OTLP/HTTP JSON from Settings → Coach.
+
 ### Changed: the Chess.com sync runs Stockfish lean (#152, @66Ton99)
 
 - Games the background Chess.com sync analyzes now start Stockfish with 20% of the

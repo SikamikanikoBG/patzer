@@ -27,6 +27,7 @@ export interface Profile extends HintPreferences {
   chesscom_username: string | null;
   lichess_username: string | null;
   coach_behavior: CoachBehavior;
+  coach_trace_enabled?: number;
   tts_enabled: number;
   tts_voice: string | null;
   tts_rate: number;

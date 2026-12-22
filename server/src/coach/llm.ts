@@ -1,5 +1,6 @@
 import { getSetting } from '../db.js';
 import { recordUsage, usageFromOllama, usageFromOpenAi, type LlmPurpose, type LlmUsage } from './usage.js';
+import { coachTraceMessages, startCoachSpan, visibleCoachText } from './traces.js';
 
 export type LlmProvider = 'ollama' | 'vllm' | 'deepseek' | 'lmstudio' | 'gemini' | 'openrouter';
 
@@ -475,6 +476,7 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
   const url = llmUrl()!;
   const provider = llmProvider();
   const model = (opts.fallback === false) ? (opts.model ?? llmModel()) : await resolveModel(opts.model);
+  opts.signal?.throwIfAborted();
   lastModelUsed = model;
   const _started = Date.now();
   const hardMs = opts.hardTimeoutMs ?? 120_000;
@@ -482,6 +484,21 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
   // The last usage the provider reported. Recorded even if the stream fails
   // part-way: whatever was generated up to then was billed.
   let usage: LlmUsage | null = null;
+  const finishTrace = startCoachSpan(`chat ${model}`, 3, () => ({
+    'gen_ai.operation.name': 'chat',
+    'gen_ai.provider.name': provider,
+    'gen_ai.request.model': model,
+    'gen_ai.request.temperature': opts.temperature ?? 0.3,
+    'gen_ai.input.messages': coachTraceMessages(messages),
+  }));
+  let visibleOutput = '';
+  let responseModel: string | undefined;
+  let finishReason: string | undefined;
+  let failed = false;
+  async function emit(text: string) {
+    if (finishTrace && visibleOutput.length < 24_000) visibleOutput = (visibleOutput + text).slice(0, 24_000);
+    await onChunk(text);
+  }
 
   const ac = new AbortController();
   const onAbort = () => ac.abort();
@@ -539,7 +556,7 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
           // (the SSE write to the browser), and swallowing its rejection meant a
           // client that had gone away left the model generating — and billing —
           // until the hard timeout.
-          let obj: { choices?: { delta?: { content?: string } }[]; error?: unknown; usage?: unknown };
+          let obj: { choices?: { delta?: { content?: string }; finish_reason?: string }[]; error?: unknown; usage?: unknown; model?: string };
           try {
             obj = JSON.parse(payload) as typeof obj;
           } catch {
@@ -550,7 +567,9 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
           const err = parseApiError(obj);
           if (err) throw new Error(`llm_${err}`);
           const text = obj.choices?.[0]?.delta?.content;
-          if (text) await onChunk(text);
+          responseModel = obj.model ?? responseModel;
+          finishReason = obj.choices?.[0]?.finish_reason ?? finishReason;
+          if (text) await emit(text);
         }
       }
     } else {
@@ -589,7 +608,7 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
           buf = buf.slice(nl + 1);
           if (!line) continue;
           // As above: a bad line is skipped, an `onChunk` rejection is not.
-          let obj: { message?: { content?: string }; done?: boolean; error?: string };
+          let obj: { message?: { content?: string }; done?: boolean; error?: string; model?: string; done_reason?: string };
           try {
             obj = JSON.parse(line) as typeof obj;
           } catch {
@@ -598,11 +617,14 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
           if (obj.error) throw new Error(`llm_${obj.error}`);
           if (obj.done) usage = usageFromOllama(obj) ?? usage;
           const text = obj.message?.content;
-          if (text) await onChunk(text);
+          responseModel = obj.model ?? responseModel;
+          finishReason = obj.done_reason ?? finishReason;
+          if (text) await emit(text);
         }
       }
     }
   } catch (err) {
+    failed = true;
     lastError = err instanceof Error ? err.message : String(err);
     throw err;
   } finally {
@@ -610,6 +632,12 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
     if (idleTimer) clearTimeout(idleTimer);
     opts.signal?.removeEventListener('abort', onAbort);
     recordLatency(Date.now() - _started);
+    finishTrace?.({
+      'gen_ai.response.model': responseModel,
+      'gen_ai.usage.input_tokens': usage?.inputTokens,
+      'gen_ai.usage.output_tokens': usage?.outputTokens,
+      'gen_ai.output.messages': coachTraceMessages([{ role: 'assistant', content: visibleCoachText(visibleOutput) }], finishReason),
+    }, failed);
     record(provider, model, opts, usage);
   }
 }
