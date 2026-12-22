@@ -140,7 +140,9 @@ export async function coachFollowup(
   userId: number,
   lang: Language,
   aud: Audience,
+  signal: AbortSignal,
 ): Promise<string> {
+  signal.throwIfAborted();
   const question = messages.at(-1)!.text;
   const previous = messages.slice(0, -1);
   const earlierQuestions = previous.filter(({ role }) => role === "user").map(({ text }) => text);
@@ -160,7 +162,7 @@ ${JSON.stringify(facts, null, 2)}`;
   const answer = await checkedAnswer(
     [{ role: "system", content: system }, ...history], question,
     params.classification, lang, facts.verdict, fallback,
-    { purpose: "coach_followup", userId, check: (text) => followupContradiction(text, params.classification, lang, facts) },
+    { purpose: "coach_followup", userId, signal, check: (text) => followupContradiction(text, params.classification, lang, facts) },
   );
   return answer.text;
 }

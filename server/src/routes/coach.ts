@@ -87,7 +87,7 @@ const hintFollowupSchema = z.object({
 const adviceFollowupSchema = z.object({
   kind: z.literal('advice'),
   fen: z.string().max(128).refine((fen) => validateFen(fen).ok).transform((fen) => new Chess(fen).fen()),
-  history: z.array(z.string().min(1).max(12)).max(20_000).default([]),
+  history: z.array(z.string().min(1).max(12)).max(1000).default([]),
   opening_advice: z.string().max(2000).trim().min(1),
 });
 
@@ -150,7 +150,7 @@ router.post('/followup', async (c) => {
           ? context.kind === 'hint'
             ? await coachHintFollowup(context.line, messages, user.id, language, audience, controller.signal, context.opening_advice)
             : await coachAdviceFollowup(context, messages, user.id, language, audience, controller.signal)
-          : await coachFollowup(context, messages, user.id, context.language ?? language, context.audience ?? audience);
+          : await coachFollowup(context, messages, user.id, context.language ?? language, context.audience ?? audience, controller.signal);
         traceCoachReply(answer);
         return answer;
       });
