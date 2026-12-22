@@ -6,7 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed: Game Review gives the board the height of the window (#154, @aminghuf)
+## [7.35.0] — 2026-12-22
+
+*Merged contributions in this release — thank you, [@aminghuf](https://github.com/aminghuf).*
+
+### Changed: Game Review gives the board the height of the window (#154, #163, @aminghuf)
 
 - **The board is sized to the window** instead of to `100vh − 24rem`: the players, move list, step controls and everything else now sit beside it rather than above and below. At 1366 × 768 the board goes from 384 to 680 px; at 1920 × 1080 from 696 to 914 px.
 - **1800 px and wider: three columns.** Players, moves and step controls on the left, the board in the middle, and the coach, eval graph, report and engine tools on the right. Below that, two columns, with the players and step controls at the top of the rail. The cut-off is one constant, `REVIEW_THREE_COLUMN_MIN_PX` in `web/src/lib/useMediaQuery.ts`.
