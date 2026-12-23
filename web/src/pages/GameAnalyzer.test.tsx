@@ -285,7 +285,7 @@ describe('GameAnalyzer → the teacher', () => {
     renderAnalyzer();
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     // A story, not statistics: who won and where it turned.
-    expect(teacher()).toBe('You lost — the turning point was your 5.Nxf7 (Blunder). Let\'s look at it together.');
+    expect(teacher()).toBe('You lost. The game turned here: on move 5 you made a serious mistake. Let\'s see what happened.');
   });
 
   it('fast-forwards move by move to a key moment and explains it there', async () => {
@@ -333,7 +333,39 @@ describe('GameAnalyzer → the teacher', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
     fireEvent.click(screen.getByRole('button', { name: /next key moment/i }));
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    expect(teacher()).toBe('A blunder: a move like this usually loses a piece or lets the other side attack the king. Left unprotected after this move: knight on f7. Better: the knight takes on d4.');
+    expect(teacher()).toBe('Left unprotected after this move: knight on f7. Better: the knight takes on d4.');
+    post.mockReset();
+  });
+
+  it('plays both scenarios of a key moment on the board, and goes back', async () => {
+    mockGame();
+    const before = 'r1b1kbnr/pppp1ppp/8/4N1q1/2BnP3/8/PPPP1PPP/RNBQK2R w KQkq - 1 5';
+    const story = (text: string, result: string) => ({
+      fen: before, result,
+      moves: [{ san: 'Nxf7', from: 'e5', to: 'f7', fen: before, who: 'you', text }, { san: 'Qxg2', from: 'g5', to: 'g2', fen: before, who: 'the opponent', text: 'the queen takes the pawn on g2' }],
+    });
+    post.mockImplementation(async (path: string, body: { played_san: string }) => (
+      path === '/api/coach/plain' && body.played_san === 'Nxf7'
+        ? { text: 'Plain words.', story: { played: story('the knight takes the pawn on f7', 'the opponent wins a rook'), better: story('the knight goes back', 'nobody loses a piece') } }
+        : {}
+    ));
+    renderAnalyzer();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    fireEvent.click(screen.getByRole('button', { name: /next key moment/i }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    fireEvent.click(screen.getByRole('button', { name: 'What happens next' }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(750); });
+    expect(teacher()).toBe('You: the knight takes the pawn on f7.');
+    await act(async () => { await vi.advanceTimersByTimeAsync(1550); });
+    expect(teacher()).toBe('The opponent wins a rook.');
+    fireEvent.click(screen.getByRole('button', { name: 'The better move' }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(750); });
+    expect(teacher()).toBe('You: the knight goes back.');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the game' }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(teacher()).toBe('Plain words.');
     post.mockReset();
   });
 

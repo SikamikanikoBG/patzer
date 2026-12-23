@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.37.0] — 2026-12-23
+
+### Changed: the coach talks like a person, and shows both scenarios (#177)
+
+- **It says what actually happens.** At a key moment the coach used to look one move ahead, so it said things like "this move gives nothing away, it is simply weaker". The engine's line is now played out until the pieces settle, and the coach tells how it ends: which piece you lose or win, an even trade, or checkmate.
+- **See it on the board.** Two new buttons in the coach's bubble, **What happens next** and **The better move**, play each scenario move by move and end with the result in words. They work without an AI model too.
+- **No more invented losses.** A traded rook is no longer called "left unprotected", taking back a queen is no longer called winning one, and the opponent's missed move is no longer told as yours.
+- **Everyday words.** The AI report is asked to talk like a friend at the board: no report phrases, and no lists of squares. The opening line says "on move 21 your opponent let a big chance go" instead of "21…Nd8 (Miss)". Saved reports are rewritten the next time you open them.
+- All nine languages.
+
+### Fixed: the coach called finished games unfinished (#177)
+
+- Imported and played games are stored as won, lost or drawn from your side, but the coach only understood "1-0" and "0-1". It now knows who won, and looks happy when you did.
+- On phones the green review button shows its whole label.
+
 ## [7.36.1] — 2026-12-23
 
 *Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
