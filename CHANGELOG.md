@@ -6,15 +6,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added: Coach follow-up questions (#157, @JacobStephens2)
+### Fixed: closing the tab stops every Coach follow-up (#168, #171, #172, @JacobStephens2)
 
-- Ask follow-up questions after Coach explanations in Play, Game Review, and Train. In Play, **Ask about this hint** drafts a question about the revealed line in the same chat.
-- Ask the Play Coach to explore further to check candidate lines or a named legal alternative with Stockfish.
-- Closing the tab stops the model call for every kind of follow-up.
+- Closing the tab during a follow-up about a move now stops the model call, as it already did for hints and advice, so nothing keeps running (or being billed) for an answer nobody reads.
+- The game history sent with an advice follow-up is capped at 1,000 moves instead of 20,000.
 
-### Added: Play Coach traces (#157, @JacobStephens2)
+## [7.36.0] — 2026-12-22
 
-- Optionally save your Play Coach prompts, replies, and engine checks locally and download them as OTLP/HTTP JSON from Settings → Coach.
+*Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
+
+### Added: ask the Coach follow-up questions (#157, @JacobStephens2)
+
+- **Ask after any explanation.** In Play, Game Review and Train, the Coach's answer is now the start of a conversation: ask what else was playable, why a move you had in mind fails, or what to play instead, and it answers from the same engine facts rather than a new guess. In Play, **Ask about this hint** drafts the question about the line the hint just revealed, in the same chat.
+- **Explore further from the chat.** Ask the Play Coach to check a candidate line or a move you name, and it runs a bounded Stockfish search for that one and answers about it — the fresh check stays separate from the original hint, so an exploration never rewrites what the Coach already said about the position.
+- Server-side replay of the moves you name, and a rate limit on the follow-up route, so a chat can't turn into an unbounded engine or model spend.
+
+### Added: local coach traces, opt-in (#157, @JacobStephens2)
+
+- Play Coach prompts, replies and engine checks can be saved **on your own machine** and downloaded as OTLP/HTTP JSON from Settings → Coach, for anyone who wants to see what the Coach actually sent to their model. Off by default, nothing is sent anywhere, and the rows are kept for 30 days at most.
 
 ## [7.35.0] — 2026-12-22
 
