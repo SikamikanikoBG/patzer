@@ -429,7 +429,7 @@
   "coach": {
     "trace": {
       "capture": "Enregistrer les traces de mon coach dans Jouer",
-      "description": "Conserve les consignes, les réponses et les vérifications du moteur sur cette instance pendant 30 jours ou 200 requêtes au maximum.",
+      "description": "Conserve les consignes, les réponses et les vérifications du moteur sur cette instance pendant 30 jours ou 200 requêtes au maximum. La désactivation les supprime.",
       "download": "Télécharger les traces OTLP"
     },
     "followup": {

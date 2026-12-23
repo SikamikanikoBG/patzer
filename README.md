@@ -321,7 +321,7 @@ Per-profile settings (language, audience, coach behavior, TTS voice, sound sets,
 
 ## Play Coach traces
 
-Enable **Settings → Coach → Save my Play Coach traces** to record your own Play Coach conversations. Patzer stores up to 200 requests from the past 30 days in its SQLite database. Traces contain the prompts, visible replies, model timing and token counts when the provider reports them, and any engine checks the Coach ran. They stay on this instance until you download them.
+Enable **Settings → Coach → Save my Play Coach traces** to record your own Play Coach conversations. Patzer stores up to 200 requests from the past 30 days in its SQLite database. Traces contain the prompts, visible replies, model timing and token counts when the provider reports them, and any engine checks the Coach ran. They stay on this instance until you download them. Turning the setting off and saving deletes all your stored traces.
 
 **Download OTLP traces** exports an [OTLP/HTTP JSON trace request](https://opentelemetry.io/docs/specs/otlp/#otlphttp). Each Coach request has its own trace, with a shared `gen_ai.conversation.id` across messages about the same position. A download contains private conversation content.
 

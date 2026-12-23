@@ -26,24 +26,20 @@ const RETAINED_TURNS = 200;
 const RESOURCE = { attributes: encode({ 'service.name': 'patzer' }) };
 const INSTRUMENTATION = { name: 'patzer.coach' };
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS coach_traces (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    created_at INTEGER NOT NULL DEFAULT (unixepoch()),
-    payload TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS idx_coach_traces_user ON coach_traces(user_id, id);
-  CREATE INDEX IF NOT EXISTS idx_coach_traces_created ON coach_traces(created_at);
-`);
 const insert = db.prepare('INSERT INTO coach_traces (user_id, payload) VALUES (?, ?)');
+const deleteAll = db.prepare('DELETE FROM coach_traces WHERE user_id = ?');
 const pruneAge = db.prepare('DELETE FROM coach_traces WHERE created_at < unixepoch() - 30 * 86400');
 const pruneCount = db.prepare(`DELETE FROM coach_traces WHERE user_id = ? AND id < (
   SELECT id FROM coach_traces WHERE user_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?
 )`);
 const selectTraces = db.prepare('SELECT payload FROM coach_traces WHERE user_id = ? AND created_at >= unixepoch() - 30 * 86400 ORDER BY id');
 const captureEnabled = db.prepare('SELECT coach_trace_enabled AS enabled FROM profiles WHERE user_id = ?');
-const persist = db.transaction((userId: number, spans: Span[]) => {
+// How often each player's traces were deleted, so a turn that began before a
+// deletion isn't stored after it, even if capture is back on by then.
+const deletions = new Map<number, number>();
+const deletionCount = (userId: number) => deletions.get(userId) ?? 0;
+const persist = db.transaction((userId: number, spans: Span[], deletionsAtStart: number) => {
+  if (deletionCount(userId) !== deletionsAtStart) return;
   // A settings change while a model request is in flight takes effect before writing.
   if (!(captureEnabled.get(userId) as { enabled: number } | undefined)?.enabled) return;
   insert.run(userId, JSON.stringify(otlp(spans)));
@@ -54,8 +50,18 @@ const persist = db.transaction((userId: number, spans: Span[]) => {
 function pruneExpired() {
   try { pruneAge.run(); } catch { console.warn('[coach] Could not prune expired traces'); }
 }
-pruneExpired();
-setInterval(pruneExpired, 60 * 60 * 1000).unref();
+
+/** Delete expired traces now and every hour. Called once, by the server entrypoint. */
+export function startCoachTracePruning() {
+  pruneExpired();
+  setInterval(pruneExpired, 60 * 60 * 1000).unref();
+}
+
+/** Delete everything stored for a player, including turns still running: those are dropped when they finish. */
+export function deleteCoachTraces(userId: number) {
+  deletions.set(userId, deletionCount(userId) + 1);
+  deleteAll.run(userId);
+}
 
 function otlp(spans: Span[]) {
   return { resourceSpans: [{ resource: RESOURCE, scopeSpans: [{ scope: INSTRUMENTATION, spans }] }] };
@@ -135,6 +141,7 @@ export async function withCoachTrace<T>(
     ...attrs,
   });
   const spans = [root];
+  const deletionsAtStart = deletionCount(user.id);
   try {
     return await scope.run({ root, spans }, run);
   } catch (error) {
@@ -142,6 +149,6 @@ export async function withCoachTrace<T>(
     throw error;
   } finally {
     root.endTimeUnixNano = unixNano();
-    try { persist(user.id, spans); } catch { console.warn('[coach] Could not store trace'); }
+    try { persist(user.id, spans, deletionsAtStart); } catch { console.warn('[coach] Could not store trace'); }
   }
 }

@@ -429,7 +429,7 @@
   "coach": {
     "trace": {
       "capture": "Meine Coach-Traces beim Spielen speichern",
-      "description": "Speichert Prompts, Antworten und Engine-Prüfungen auf dieser Instanz für bis zu 30 Tage oder 200 Anfragen.",
+      "description": "Speichert Prompts, Antworten und Engine-Prüfungen auf dieser Instanz für bis zu 30 Tage oder 200 Anfragen. Beim Ausschalten werden sie gelöscht.",
       "download": "OTLP-Traces herunterladen"
     },
     "followup": {
