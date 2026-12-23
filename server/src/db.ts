@@ -124,6 +124,7 @@ ensureColumn('analyses', 'estimated_elo_black', 'INTEGER');
 ensureColumn('analyses', 'scoring_version', `INTEGER NOT NULL DEFAULT 1`);
 ensureColumn('profiles', 'site_theme', `TEXT NOT NULL DEFAULT 'dark'`);
 ensureColumn('profiles', 'blunder_warning', `INTEGER NOT NULL DEFAULT 0`);
+ensureColumn('profiles', 'coach_trace_enabled', 'INTEGER NOT NULL DEFAULT 0 CHECK(coach_trace_enabled IN (0, 1))');
 ensureColumn('profiles', 'hint_mode', "TEXT NOT NULL DEFAULT 'depth' CHECK(hint_mode IN ('depth', 'time'))");
 ensureColumn('profiles', 'hint_depth',
   `INTEGER NOT NULL DEFAULT ${HINT_LIMITS.defaultDepth} CHECK(hint_depth BETWEEN ${HINT_LIMITS.minDepth} AND ${HINT_LIMITS.maxDepth})`);
@@ -419,6 +420,17 @@ db.exec(`CREATE TABLE IF NOT EXISTS opponent_models (
 )`);
 // A prep job that was running when the server stopped starts over.
 db.prepare(`UPDATE opponent_models SET prep_status = 'pending' WHERE prep_status = 'running'`).run();
+
+// Play Coach traces (coach/traces.ts), saved only for players who turn capture
+// on. The payload is private conversation text; traces.ts owns when rows go.
+db.exec(`CREATE TABLE IF NOT EXISTS coach_traces (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+  payload TEXT NOT NULL
+)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_coach_traces_user ON coach_traces(user_id, id)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_coach_traces_created ON coach_traces(created_at)`);
 
 // SSO (OpenID Connect). One row per identity at the identity provider,
 // keyed by (issuer, subject) as the spec says: `sub` is the only claim that is

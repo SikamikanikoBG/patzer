@@ -435,6 +435,24 @@
     "miss": "Verpasst"
   },
   "coach": {
+    "trace": {
+      "capture": "Meine Coach-Traces beim Spielen speichern",
+      "description": "Speichert Prompts, Antworten und Engine-Prüfungen auf dieser Instanz für bis zu 30 Tage oder 200 Anfragen. Beim Ausschalten werden sie gelöscht.",
+      "download": "OTLP-Traces herunterladen"
+    },
+    "followup": {
+      "askAboutHint": "Zu diesem Hinweis fragen",
+      "whyHint": "Warum empfiehlt der Hinweis {{move}}?",
+      "whyReply": "Warum könnte der Gegner mit {{reply}} antworten?",
+      "placeholder": "Frag den Coach…",
+      "send": "Senden",
+      "whyBest": "Warum ist {{best}} der beste Zug?",
+      "afterBest": "Wie geht es nach {{best}} weiter?",
+      "whyPlayed": "Was war an {{played}} falsch?",
+      "limit": "Du hast sechs Rückfragen zu dieser Erklärung gestellt.",
+      "error": "Der Coach konnte nicht antworten. Versuch es erneut.",
+      "rateLimited": "Zu viele Fragen. Versuch es in ein paar Minuten erneut."
+    },
     "title": "Coach",
     "askExplain": "Warum war dieser Zug „{{cls}}“?",
     "askHint": "Gib mir einen Tipp",

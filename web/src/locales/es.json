@@ -382,6 +382,24 @@
     "miss": "Oportunidad perdida"
   },
   "coach": {
+    "trace": {
+      "capture": "Guardar mis trazas del entrenador en Jugar",
+      "description": "Guarda las instrucciones, respuestas y comprobaciones del motor en esta instancia durante un máximo de 30 días o 200 solicitudes. Al desactivarlo, se eliminan.",
+      "download": "Descargar trazas OTLP"
+    },
+    "followup": {
+      "askAboutHint": "Preguntar sobre esta pista",
+      "whyHint": "¿Por qué la pista sugiere {{move}}?",
+      "whyReply": "¿Por qué podría responder con {{reply}}?",
+      "placeholder": "Pregúntale al entrenador…",
+      "send": "Enviar",
+      "whyBest": "¿Por qué {{best}} es la mejor jugada?",
+      "afterBest": "¿Qué pasa después de {{best}}?",
+      "whyPlayed": "¿Qué estuvo mal en {{played}}?",
+      "limit": "Ya hiciste seis preguntas sobre esta explicación.",
+      "error": "El entrenador no pudo responder. Inténtalo de nuevo.",
+      "rateLimited": "Demasiadas preguntas. Inténtalo en unos minutos."
+    },
     "title": "Entrenador",
     "askExplain": "¿Por qué esta jugada fue {{cls}}?",
     "askHint": "Dame una pista",

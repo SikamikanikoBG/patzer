@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -36,25 +36,32 @@ let coaching: Coaching;
 let memory: Memory;
 let coach: Router;
 let cookie: string;
+let otherCookie: string;
 
 // ── A scripted engine: the lines Stockfish gives for the positions used here.
 const ENGINE: Record<string, { cp: number | null; mate: number | null; pv: string[] }[]> = {
   [SCHOLAR]: [
-    { cp: 20, mate: null, pv: ['g7g6', 'h5f3'] },
-    { cp: 35, mate: null, pv: ['d8e7'] },
-    { cp: 45, mate: null, pv: ['d8f6'] },
+    { cp: 20, mate: null, pv: ['g7g6', 'h5f3', 'g8f6', 'g1e2', 'f8g7', 'e1g1', 'e8g8', 'b1c3', 'd7d6'] },
+    { cp: 5, mate: null, pv: ['d8e7'] },
+    { cp: -5, mate: null, pv: ['d8f6'] },
   ],
   [AFTER_NF6]: [{ cp: null, mate: 1, pv: ['h5f7'] }],
+  [at([...HISTORY, 'Qe7'])]: [{ cp: 35, mate: null, pv: ['h5f3', 'g8f6', 'g1e2'] }],
+  [at([])]: [{ cp: 25, mate: null, pv: ['e2e4', 'e7e5'] }],
 };
 let engineCalls: string[] = [];
 
 // ── A fake OpenAI-compatible LLM (vLLM routes) with scripted answers.
 let llm: Server;
 let replies: string[] = [];
-let prompts: { system: string; user: string }[] = [];
+// When set, the LLM accepts the request and never answers; called once the client hangs up.
+let onHangup: (() => void) | null = null;
+let releaseHeld = () => {};
+let prompts: { system: string; user: string; messages: { role: string; content: string }[] }[] = [];
 
 function sse(text: string): string {
-  return text.split(/(?<= )/).map((t) => `data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\n`).join('') + 'data: [DONE]\n\n';
+  const chunks = text.split(/(?<= )/).map((t) => `data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\n`).join('');
+  return chunks + 'data: {"usage":{"prompt_tokens":80,"completion_tokens":10}}\n\ndata: [DONE]\n\n';
 }
 
 beforeAll(async () => {
@@ -62,13 +69,23 @@ beforeAll(async () => {
     let raw = '';
     req.on('data', (c) => { raw += c; });
     req.on('end', () => {
-      if (req.url === '/v1/models') {
+      if (req.method === 'GET' && req.url === '/v1/models') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ data: [{ id: 'coach-model' }] }));
       }
+      if (req.method !== 'POST' || req.url !== '/v1/chat/completions') {
+        res.writeHead(404).end();
+        return;
+      }
       const body = JSON.parse(raw) as { messages: { role: string; content: string }[] };
-      prompts.push({ system: body.messages[0]!.content, user: body.messages[1]!.content });
+      prompts.push({ system: body.messages[0]!.content, user: body.messages.at(-1)!.content, messages: body.messages });
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      if (onHangup) {
+        res.on('close', onHangup);
+        releaseHeld = () => { res.destroy(); };
+        res.flushHeaders();
+        return;
+      }
       res.end(sse(replies.shift() ?? GOOD_ANSWER));
     });
   });
@@ -92,6 +109,7 @@ beforeAll(async () => {
   dbm.db.prepare(`INSERT INTO users (id, username, password_hash, role) VALUES (1, 'kasparov', 'x', 'user'), (2, 'newbie', 'x', 'user')`).run();
   dbm.db.prepare(`INSERT INTO profiles (user_id, display_name, language, audience) VALUES (1, 'K', 'en', 'beginner'), (2, 'N', 'en', 'beginner')`).run();
   cookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(createSession(1))}`;
+  otherCookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(createSession(2))}`;
 
   // Player 1 has played Black into the same trap in four games, and plays
   // the endgame far worse than the opening.
@@ -131,6 +149,327 @@ beforeEach(() => {
 
 const blunderInput = { fen: SCHOLAR, played_san: 'Nf6', best_san: 'g6', classification: 'blunder' as const, userId: 1, ownMove: true };
 
+const followupContext = {
+  fen: SCHOLAR, player: 'Black', played_san: 'Nf6', best_san: 'g6',
+  classification: 'blunder', cp_loss: 9980, pv_san: ['g6', 'Qf3', 'Nf6', 'Ne2', 'Bg7', 'O-O', 'O-O', 'Nbc3', 'd6'],
+};
+const followup = (messages: { role: string; text: string }[], session = cookie, context: unknown = followupContext) => coach.request('/followup', {
+  method: 'POST',
+  headers: { Cookie: session, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ context, messages }),
+});
+const question = (text: string) => ({ role: 'user', text });
+const responseMessage = (text: string) => ({ role: 'coach', text });
+const followupFacts = () => JSON.parse(prompts[0]!.system.split('\nFACTS:\n')[1]!) as {
+  principal_variation: string[];
+  named_moves: unknown[];
+};
+
+describe('POST /api/coach/followup', () => {
+  it('continues the opening advice conversation with facts for the same board', async () => {
+    const fen = at([]);
+    const openingAdvice = 'Develop your minor pieces.';
+    const firstReply = 'Get your knights and bishops off their starting squares.';
+    const userQuestion = 'Why does that help?';
+    replies = ['Active pieces cover more squares.'];
+    const response = await followup([
+      question('What do you mean by development?'), responseMessage(firstReply), question(userQuestion),
+    ], cookie, { kind: 'advice', fen, opening_advice: openingAdvice });
+    expect(await response.text()).toContain('Active pieces cover more squares.');
+    expect(engineCalls).toEqual([fen]);
+    const { system, messages } = prompts[0]!;
+    expect(system).toContain("don't reveal a specific move");
+    expect(messages[1]?.content).toContain('"where_to_look"');
+    expect(messages.slice(2)).toEqual([
+      { role: 'assistant', content: openingAdvice },
+      { role: 'user', content: 'What do you mean by development?' },
+      { role: 'assistant', content: firstReply },
+      { role: 'user', content: userQuestion },
+    ]);
+  });
+
+  it('explains the revealed hint line using the exact suggestion, reply, and board effects', async () => {
+    const context = { kind: 'hint', fen: at([]), pv_san: ['d4', 'Nf6', 'c4'], opening_advice: 'Look at your undeveloped pieces.' };
+    replies = ['The pawn claims d4 and opens the diagonal for your bishop. The knight comes out and puts pressure on d5 and e4.'];
+    const response = await followup([{ role: 'user', text: 'Why did Hint suggest d4 and Nf6?' }], cookie, context);
+    expect(await response.text()).toContain('The pawn claims d4');
+    expect(engineCalls).toEqual([]);
+    expect(prompts[0]!.messages.slice(-2)).toEqual([
+      { role: 'assistant', content: context.opening_advice },
+      { role: 'user', content: 'Why did Hint suggest d4 and Nf6?' },
+    ]);
+    const facts = JSON.parse(prompts[0]!.system.split('\nFACTS:\n')[1]!);
+    expect(facts).toMatchObject({
+      suggestion: {
+        san: 'd4',
+        occupies_center: true,
+        central_squares_attacked_by_moved_piece: ['e5'],
+        opened_bishop_diagonals: [{ bishop: 'c1', new_squares: expect.arrayContaining(['d2', 'e3', 'f4']) }],
+      },
+      likely_reply: { san: 'Nf6', central_squares_attacked_by_moved_piece: ['d5', 'e4'], motifs: { develops: true } },
+      engine_pv: [{ san: 'd4' }, { san: 'Nf6' }, { san: 'c4' }],
+    });
+  });
+
+  it('rejects an illegal hint continuation before sending it to the coach', async () => {
+    const response = await followup([{ role: 'user', text: 'Why this move?' }], cookie, {
+      kind: 'hint', fen: at([]), pv_san: ['d4', 'Nf3'],
+    });
+    expect(response.status).toBe(400);
+    expect(prompts).toEqual([]);
+  });
+
+  it('checks more alternatives on request and exports an opt-in OTLP trace of the conversation', async () => {
+    const { db } = await import('../src/db.js');
+    const fen = at([]);
+    const conversation_id = '1234567890abcdef1234567890abcdef';
+    const headers = { Cookie: cookie, 'Content-Type': 'application/json' };
+    const hintContext = { kind: 'hint', fen, pv_san: ['d4', 'Nf6'], opening_advice: 'Develop your pieces.' };
+    const sendFollowup = (session: string) => coach.request('/followup', {
+      method: 'POST', headers: { ...headers, Cookie: session },
+      body: JSON.stringify({ conversation_id, context: hintContext, messages: [question('Explore more')] }),
+    });
+    const download = (session: string) => coach.request('/traces', { headers: { Cookie: session } });
+    const originalLines = ENGINE[fen]!;
+    ENGINE[fen] = [...originalLines, { cp: 21, mate: null, pv: ['d2d4', 'g8f6'] }];
+    db.prepare('UPDATE profiles SET coach_trace_enabled = 1 WHERE user_id = 1').run();
+    try {
+      replies = ['Develop your pieces.', '<think>private model reasoning</think> The king pawn is another way to claim the center.', 'Try the queen pawn.'];
+      const opening = await coach.request('/hint', { method: 'POST', headers, body: JSON.stringify({ fen, conversation_id }) });
+      expect(await opening.text()).toContain('event: done');
+      expect(await (await sendFollowup(cookie)).text()).toContain('another way to claim the center');
+      db.prepare('UPDATE profiles SET coach_trace_enabled = 0 WHERE user_id = 1').run();
+      expect(await (await sendFollowup(cookie)).text()).toContain('Try the queen pawn.');
+      expect(engineCalls).toEqual([fen, fen, fen]);
+      const facts = JSON.parse(prompts[1]!.system.split('\nFACTS:\n')[1]!);
+      expect(facts.suggestion.san).toBe('d4');
+      expect(facts.fresh_search.candidates).toHaveLength(2);
+      expect(facts.fresh_search.candidates[0].continuation[0]).toMatch(/e4/);
+
+      const exportResponse = await download(cookie);
+      expect(exportResponse.headers.get('cache-control')).toBe('no-store');
+      const json = await exportResponse.text();
+      expect(json).not.toContain('private model reasoning');
+      const spans = JSON.parse(json).resourceSpans[0].scopeSpans[0].spans;
+      const roots = spans.filter((span: { parentSpanId?: string }) => !span.parentSpanId);
+      expect(roots).toHaveLength(2);
+      expect(roots[0].traceId).toMatch(/^[a-f0-9]{32}$/);
+      expect(roots[0].traceId).not.toBe(roots[1].traceId);
+      expect(roots[1].attributes).toContainEqual({ key: 'gen_ai.conversation.id', value: { stringValue: conversation_id } });
+      const children = spans.filter((span: { parentSpanId?: string }) => span.parentSpanId === roots[1].spanId);
+      expect(children.map(({ name }: { name: string }) => name)).toEqual(['execute_tool stockfish', 'chat coach-model']);
+      expect(children.every((child: { traceId: string }) => child.traceId === roots[1].traceId)).toBe(true);
+      expect(json).toContain('Explore more');
+      expect(json).toContain('Develop your pieces.');
+      expect(json).toContain('another way to claim the center');
+      expect(JSON.stringify(await (await download(otherCookie)).json())).not.toContain(conversation_id);
+    } finally {
+      db.prepare('UPDATE profiles SET coach_trace_enabled = 0 WHERE user_id = 1').run();
+      db.prepare('DELETE FROM coach_traces WHERE user_id = 1').run();
+      ENGINE[fen] = originalLines;
+    }
+  });
+
+  it('rejects unsupported model API routes', async () => {
+    const { port } = llm.address() as AddressInfo;
+    const response = await fetch(`http://127.0.0.1:${port}/v1/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'Test' }] }),
+    });
+    expect(response.status).toBe(404);
+  });
+
+  it('rejects an oversized question before calling the coach', async () => {
+    const response = await followup([question('x'.repeat(601))]);
+    expect(response.status).toBe(400);
+    expect(engineCalls).toEqual([]);
+    expect(prompts).toEqual([]);
+  });
+
+  it('validates the context, conversation roles and six-question limit', async () => {
+    const full = Array.from({ length: 6 }, () => [question('Why?'), responseMessage('The engine prefers g6.')]).flat();
+    const cases = [
+      await followup([question('Why?')], cookie, { fen: SCHOLAR }),
+      await followup([question('   ')]),
+      await followup([question('Why?'), responseMessage('x'.repeat(601)), question('And then?')]),
+      await followup([question('Why?'), question('And then?')]),
+      await followup([...full, question('One more?')]),
+    ];
+    expect(cases.map((r) => r.status)).toEqual([400, 400, 400, 400, 400]);
+    expect(engineCalls).toEqual([]);
+    const sixth = await followup(full.slice(0, -1));
+    expect(sixth.status).toBe(200);
+    expect(await sixth.text()).toContain('event: done');
+  });
+
+  it('sends the latest question and prior turns with eight plies of engine facts', async () => {
+    replies = ['The queen retreats to f3 and Black brings out the knight.'];
+    const response = await followup([
+      question('Why put the pawn on g6?'), responseMessage('It attacks the queen.'), question('What happens next?'),
+    ]);
+    expect(response.headers.get('Content-Type')).toContain('text/event-stream');
+    expect(await response.text()).toContain('data: The queen retreats to f3');
+    expect(prompts[0]!.messages.slice(1)).toEqual([
+      { role: 'user', content: 'Why put the pawn on g6?' },
+      { role: 'assistant', content: 'It attacks the queen.' },
+      { role: 'user', content: 'What happens next?' },
+    ]);
+    expect(prompts[0]!.system).toContain('Use only FACTS');
+    expect(followupFacts().principal_variation).toMatchObject([
+      expect.stringMatching(/^Black.*pawn.*g6/), expect.stringMatching(/^White.*queen.*f3/),
+      expect.stringMatching(/^Black.*knight.*f6/), expect.stringMatching(/^White.*knight.*e2/),
+      expect.stringMatching(/^Black.*bishop.*g7/), expect.stringMatching(/^White.*castl/),
+      expect.stringMatching(/^Black.*castl/), expect.stringMatching(/^White.*knight.*c3/),
+    ]);
+  });
+
+  it('grounds a legal alternative in the mover’s eval change and Stockfish’s best reply', async () => {
+    replies = ['After Qe7, the queen retreats to f3. The engine prefers g6.'];
+    const response = await followup([question("What if I'd played Qe7?")]);
+    expect(await response.text()).toContain('After Qe7, the queen retreats to f3');
+    expect(engineCalls).toContain(at([...HISTORY, 'Qe7']));
+    expect(followupFacts().named_moves).toEqual([expect.objectContaining({
+      san: 'Qe7', legal: true, centipawn_change_vs_best: -55,
+      best_reply: expect.stringMatching(/^White.*queen.*f3/),
+      continuation: [expect.stringMatching(/^Black.*knight.*f6/), expect.stringMatching(/^White.*knight.*e2/)],
+    })]);
+  });
+
+  it('records a follow-up in the usage summary used by Admin → System', async () => {
+    const { usageSummary } = await import('../src/coach/usage.js');
+    const calls = () => usageSummary().by_purpose.find(({ purpose }) => purpose === 'coach_followup')?.calls ?? 0;
+    const before = calls();
+    const response = await followup([question('What happens next?')]);
+    expect(await response.text()).toContain('event: done');
+    expect(calls()).toBe(before + 1);
+  });
+
+  it('supplies Stockfish’s continuation when Play sends no principal variation', async () => {
+    const response = await followup([question('What happens next?')], cookie, { ...followupContext, pv_san: [] });
+    expect(await response.text()).toContain('event: done');
+    expect(followupFacts().principal_variation.slice(0, 2)).toEqual([
+      expect.stringMatching(/^Black.*pawn.*g6/), expect.stringMatching(/^White.*queen.*f3/),
+    ]);
+  });
+
+  it('uses the engine reply even when the request supplies a longer legal variation', async () => {
+    const response = await followup([question('What happens next?')], cookie, {
+      ...followupContext, fen: at([]), player: 'White', played_san: 'd4', best_san: 'e4', pv_san: ['e4', 'f6', 'd4'],
+    });
+    expect(await response.text()).toContain('event: done');
+    expect(followupFacts().principal_variation[1]).toMatch(/pawn.*e5/);
+  });
+
+  it('answers a question about a square without flagging it as an illegal pawn move', async () => {
+    const answer = 'The queen threatens to take on f7 with checkmate.';
+    replies = [answer];
+    const response = await followup([question('Why is the queen on h5 dangerous?')]);
+    expect(await response.text()).toContain(answer);
+    expect(followupFacts().named_moves).toEqual([]);
+  });
+
+  it('rebuilds the line from the prior alternative when the next question refers to its reply', async () => {
+    const response = await followup([
+      question('Is Qe7 playable?'), responseMessage('White has a reply.'), question('What is that reply?'),
+    ]);
+    expect(await response.text()).toContain('event: done');
+    expect(followupFacts().named_moves).toEqual([expect.objectContaining({
+      san: 'Qe7', best_reply: expect.stringMatching(/White.*queen.*f3/),
+    })]);
+  });
+
+  it('states when a named move is illegal without asking the model to guess', async () => {
+    const response = await followup([question("What if I'd played Qd2?")]);
+    expect(await response.text()).toContain("Qd2 — That move isn't legal here.");
+    expect(prompts).toEqual([]);
+  });
+
+  it('retries a reply that praises the blunder and falls back to the engine facts', async () => {
+    replies = [PRAISE_37, PRAISE_37];
+    const response = await followup([question('Why was the move a blunder?')]);
+    const answer = await response.text();
+    expect(answer).not.toContain('Great development');
+    expect(answer).toContain('checkmate at once');
+    expect(answer).toContain('Engine line');
+    expect(prompts).toHaveLength(2);
+    expect(prompts[1]!.user).toContain('previous answer contradicted FACTS.verdict');
+  });
+
+  it('rejects praise for the original move even after discussing an alternative', async () => {
+    const praise = 'White can take a pawn. Your Nf6 was a great move.';
+    replies = [praise, praise];
+    const response = await followup([question('What if Qe7?')]);
+    const answer = await response.text();
+    expect(answer).not.toContain('Nf6 was a great move');
+    expect(answer).toMatch(/Qe7.*White.*queen.*f3/s);
+    expect(prompts).toHaveLength(2);
+  });
+
+  it('allows a favorable verdict that explicitly applies to the named alternative', async () => {
+    const praise = 'Qe7 is a good move. White can retreat the queen to f3.';
+    replies = [praise];
+    const response = await followup([question('What if Qe7?')]);
+    expect(await response.text()).toContain(praise);
+    expect(prompts).toHaveLength(1);
+  });
+
+  it.each([
+    ['move', followupContext],
+    ['hint', { kind: 'hint', fen: at([]), pv_san: ['d4', 'Nf6'] }],
+    ['advice', { kind: 'advice', fen: at([]), opening_advice: 'Develop your pieces.' }],
+  ])('stops the model call when the player closes the tab during a %s follow-up', async (_kind, context) => {
+    const hungUp = new Promise<void>((resolve) => { onHangup = resolve; });
+    try {
+      const response = await followup([question('What happens next?')], cookie, context);
+      await vi.waitFor(() => expect(prompts).toHaveLength(1));
+      await response.body!.cancel();
+      const outcome = await Promise.race([
+        hungUp.then(() => 'stopped'),
+        new Promise((resolve) => setTimeout(resolve, 1500, 'still running')),
+      ]);
+      expect(outcome).toBe('stopped');
+      expect(prompts).toHaveLength(1);
+    } finally {
+      onHangup = null;
+      releaseHeld();
+    }
+  });
+
+  it('caps the game history sent with an advice follow-up at 1000 moves', async () => {
+    const context = (moves: number) => ({
+      kind: 'advice', fen: at([]), history: Array(moves).fill('Nf3'), opening_advice: 'Develop your pieces.',
+    });
+    const longest = await followup([question('Why?')], cookie, context(1000));
+    expect(longest.status).toBe(200);
+    await longest.text();
+    expect((await followup([question('Why?')], cookie, context(1001))).status).toBe(400);
+  });
+
+  it('rate-limits a user after 30 requests and opens a fresh window after ten minutes', async () => {
+    const messages = [question('What if Qd2?')];
+    for (let i = 0; i < 30; i++) {
+      const response = await followup(messages, otherCookie);
+      expect(response.status).toBe(200);
+      await response.text();
+    }
+    const limited = await followup(messages, otherCookie);
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThan(0);
+    const differentUser = await followup(messages);
+    expect(differentUser.status).toBe(200);
+    await differentUser.text();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 600_001);
+    try {
+      const resumed = await followup(messages, otherCookie);
+      expect(resumed.status).toBe(200);
+      await resumed.text();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+});
+
 describe('explainCoaching — the facts behind a blunder', () => {
   it('says why: the move allows Qxf7#, which is the opponent\'s best answer', async () => {
     const c = await coaching.explainCoaching(blunderInput, 'en', 'beginner');
@@ -164,7 +503,7 @@ describe('explainCoaching — the facts behind a blunder', () => {
 
   it('fills in the evaluation Play never sends', async () => {
     const c = await coaching.explainCoaching(blunderInput, 'en', 'beginner');
-    expect(c.eval_before_cp).toBe(20);
+    expect(c.eval_before_cp).toBe(-20);
     expect(c.eval_after_cp).toBe(10000);
   });
 
@@ -221,7 +560,7 @@ describe('explainCoaching — a quiet inaccuracy with nothing hanging', () => {
       { cp: -25, mate: null, pv: ['d4c5', 'f8c5'] },
       { cp: -36, mate: null, pv: ['b5d3', 'c5d4'] },
     ]
-    : [{ cp: -95, mate: null, pv: ['c5d4', 'e1g1', 'g8e7'] }]);
+    : [{ cp: 95, mate: null, pv: ['c5d4', 'e1g1', 'g8e7'] }]);
   const input = { fen: FRENCH, played_san: 'Be2', best_san: 'Bxc6+', classification: 'inaccuracy' as const, userId: 2, ownMove: true };
 
   it('says there is nothing concrete rather than leaving "why" empty', async () => {

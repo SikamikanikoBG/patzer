@@ -1,11 +1,13 @@
-import { chatStream } from "./llm.js";
+import { chatStream, type ChatMessage } from "./llm.js";
+import type { Move } from "chess.js";
 import type { LlmPurpose } from "./usage.js";
 import { systemPrompt } from "./locales.js";
 import { correctionNote, explainMovePrompt, hintPrompt } from "./facts.js";
-import { contradiction, explainCoaching, fallbackText, hintCoaching, type CoachAction } from "./coaching.js";
+import { contradiction, explainRequestCoaching, fallbackText, hintCoaching, type CoachAction } from "./coaching.js";
+import { exploreHintLine, followupCoaching, followupContradiction, followupFallback, hintFollowupFacts } from "./followup.js";
 import type { Audience, Classification, Language } from "../types.js";
 
-// The coach's two jobs end to end, shared by the /api/coach routes and the
+// The coach's answers end to end, shared by the /api/coach routes and the
 // in-game auto-coach on the play socket, so both give the same answer.
 //
 // The explanation is generated in full and checked against the engine's
@@ -41,10 +43,10 @@ interface RunOpts {
   purpose?: LlmPurpose; userId?: number;
 }
 
-async function generate(sys: string, usr: string, opts: RunOpts): Promise<string> {
+async function generate(messages: ChatMessage[], opts: RunOpts): Promise<string> {
   let acc = "";
   await chatStream(
-    [{ role: "system", content: sys }, { role: "user", content: usr }],
+    messages,
     (t) => { acc += t; },
     { temperature: opts.temperature ?? 0.15, numPredict: opts.numPredict ?? 360, signal: opts.signal, purpose: opts.purpose ?? "coach_explain", userId: opts.userId },
   );
@@ -54,6 +56,117 @@ async function generate(sys: string, usr: string, opts: RunOpts): Promise<string
 /** Strip a reasoning model's <think> block, which isn't part of the answer. */
 const clean = (t: string) => t.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
 
+async function checkedAnswer(
+  conversation: ChatMessage[],
+  question: string,
+  classification: Classification,
+  lang: Language,
+  verdict: string,
+  fallback: () => string,
+  opts: RunOpts & { check?: (answer: string) => string | null },
+): Promise<Pick<CoachAnswer, "text" | "source">> {
+  const check = opts.check ?? ((answer: string) => contradiction(answer, classification, lang));
+  const first = clean(await generate([...conversation, { role: "user", content: question }], opts));
+  if (first && !check(first)) {
+    return { text: first, source: "llm" };
+  }
+  console.warn(`[coach] answer contradicted the verdict (${classification}); retrying`);
+  const retry = { role: "user" as const, content: `${question}\n\n${correctionNote(lang, verdict)}` };
+  const second = clean(await generate([...conversation, retry], { ...opts, temperature: 0.05 }));
+  if (second && !check(second)) {
+    return { text: second, source: "llm_retry" };
+  }
+  console.warn("[coach] retry contradicted the verdict too; using the facts-only answer");
+  return { text: fallback(), source: "fallback" };
+}
+
+interface FollowupMessage {
+  role: "user" | "coach";
+  text: string;
+}
+
+export async function coachAdviceFollowup(
+  context: { fen: string; history: string[]; opening_advice: string },
+  messages: FollowupMessage[], userId: number, lang: Language, aud: Audience, signal: AbortSignal,
+): Promise<string> {
+  signal.throwIfAborted();
+  const { facts } = await hintCoaching(context.fen, userId, lang, aud);
+  const system = `${systemPrompt(aud, lang)}
+
+Continue the conversation about the initial coaching advice. Answer the latest question directly in the player's language and at their level. You can define chess concepts and explain how to think about the position. Ground claims about this board in the FACTS from the initial request. Treat the previous answers as conversation, not as facts. Keep the advice exploratory and don't reveal a specific move or engine line.`;
+  return generateFollowup([
+    { role: "system", content: system },
+    { role: "user", content: hintPrompt(context.fen, aud, lang, context.history, facts) },
+    { role: "assistant", content: context.opening_advice },
+  ], messages, userId, signal);
+}
+
+export async function coachHintFollowup(
+  line: Move[], messages: FollowupMessage[], userId: number, lang: Language, aud: Audience, signal: AbortSignal,
+  openingAdvice?: string,
+): Promise<string> {
+  const facts = hintFollowupFacts(line, lang, aud);
+  signal.throwIfAborted();
+  const freshSearch = await exploreHintLine(line[0]!, messages.at(-1)!.text, lang, aud);
+  const system = `${systemPrompt(aud, lang)}
+
+Answer the player's newest question about the already revealed Stockfish hint. FACTS.suggestion is the move the original search recommended. It has not been played. FACTS.likely_reply is one reply in that search's line, not a prediction or a forced move. Use the board changes in FACTS to explain those moves. FACTS.engine_pv is the original line. If FACTS.fresh_search has candidates or a checked alternative, use their separate lines and assessments to answer questions about other options. Describe the available checks as a limited later search, and don't conflate its findings with the original hint. If no applicable line is available, say what remains unknown. Treat earlier messages as conversation, not as chess facts.
+
+FACTS:
+${JSON.stringify({ ...facts, fresh_search: freshSearch }, null, 2)}`;
+  const opening: ChatMessage[] = [{ role: "system", content: system }];
+  if (openingAdvice) {
+    opening.push(
+      { role: "user", content: "Give me some coaching advice for my game." },
+      { role: "assistant", content: openingAdvice },
+    );
+  }
+  return generateFollowup(opening, messages, userId, signal);
+}
+
+async function generateFollowup(
+  opening: ChatMessage[], messages: FollowupMessage[], userId: number, signal: AbortSignal,
+): Promise<string> {
+  const history: ChatMessage[] = messages.map(({ role, text }) => ({
+    role: role === "coach" ? "assistant" : "user", content: text,
+  }));
+  signal.throwIfAborted();
+  return clean(await generate([...opening, ...history], { purpose: "coach_followup", userId, signal }));
+}
+
+export async function coachFollowup(
+  params: ExplainParams,
+  messages: FollowupMessage[],
+  userId: number,
+  lang: Language,
+  aud: Audience,
+  signal: AbortSignal,
+): Promise<string> {
+  signal.throwIfAborted();
+  const question = messages.at(-1)!.text;
+  const previous = messages.slice(0, -1);
+  const earlierQuestions = previous.filter(({ role }) => role === "user").map(({ text }) => text);
+  const facts = await followupCoaching(params, question, userId, lang, aud, earlierQuestions);
+  const fallback = () => followupFallback(facts, lang);
+  if (facts.named_moves.length && facts.named_moves.every((move) => !move.legal)) return fallback();
+
+  const system = `${systemPrompt(aud, lang)}
+
+Answer the player's newest question briefly, in the language and at the level specified above. Use only FACTS for all chess claims. Earlier messages are conversation context and may contain errors. If FACTS do not answer the question, say what you cannot see and do not guess. Keep the verdict for the originally played move. Named moves are checked in the position before the originally played move. If a named move is illegal, say so. When discussing a legal alternative, give the engine's assessment and its best reply when available.
+
+FACTS:
+${JSON.stringify(facts, null, 2)}`;
+  const history: ChatMessage[] = previous.map(({ role, text }) => ({
+    role: role === "coach" ? "assistant" : "user", content: text,
+  }));
+  const answer = await checkedAnswer(
+    [{ role: "system", content: system }, ...history], question,
+    params.classification, lang, facts.verdict, fallback,
+    { purpose: "coach_followup", userId, signal, check: (text) => followupContradiction(text, params.classification, lang, facts) },
+  );
+  return answer.text;
+}
+
 export async function coachExplain(
   params: ExplainParams,
   userId: number,
@@ -61,16 +174,7 @@ export async function coachExplain(
   aud: Audience,
   opts: RunOpts = {},
 ): Promise<CoachAnswer> {
-  // The move is the user's own when they're the one asking about their game
-  // (Play), or in Game Review when the move belongs to their colour.
-  const coaching = await explainCoaching({
-    fen: params.fen,
-    played_san: params.played_san,
-    best_san: params.best_san,
-    classification: params.classification,
-    userId,
-    ownMove: params.user_perspective ?? false,
-  }, lang, aud);
+  const coaching = await explainRequestCoaching(params, userId, lang, aud);
 
   const input = {
     ...params,
@@ -78,23 +182,13 @@ export async function coachExplain(
     eval_before_cp: params.eval_before_cp ?? coaching.eval_before_cp,
     eval_after_cp: params.eval_after_cp ?? coaching.eval_after_cp,
   };
-  const sys = systemPrompt(aud, lang);
-  const usr = explainMovePrompt(input, lang, aud, coaching.facts);
-
-  opts = { ...opts, userId };
-  const first = clean(await generate(sys, usr, opts));
-  if (first && !contradiction(first, params.classification, lang)) {
-    return { text: first, actions: coaching.actions, source: "llm" };
-  }
-  const verdict = String(coaching.facts.verdict ?? "");
-  console.warn(`[coach] answer contradicted the verdict (${params.classification}); retrying`);
-  const retryPrompt = explainMovePrompt(input, lang, aud, coaching.facts, correctionNote(lang, verdict));
-  const second = clean(await generate(sys, retryPrompt, { ...opts, temperature: 0.05 }));
-  if (second && !contradiction(second, params.classification, lang)) {
-    return { text: second, actions: coaching.actions, source: "llm_retry" };
-  }
-  console.warn(`[coach] retry contradicted the verdict too; using the facts-only answer`);
-  return { text: fallbackText(coaching.facts, lang), actions: coaching.actions, source: "fallback" };
+  const answer = await checkedAnswer(
+    [{ role: "system", content: systemPrompt(aud, lang) }],
+    explainMovePrompt(input, lang, aud, coaching.facts),
+    params.classification, lang, String(coaching.facts.verdict ?? ""),
+    () => fallbackText(coaching.facts, lang), { ...opts, userId },
+  );
+  return { ...answer, actions: coaching.actions };
 }
 
 /** A hint streams straight through: it names no move and passes no verdict,

@@ -4,6 +4,7 @@ import { db } from '../db.js';
 import { requireAuth } from '../auth/middleware.js';
 import { HINT_LIMITS, LANGUAGES, type Profile } from '../types.js';
 import { hintBudget, searchHint } from '../chess/hintSearch.js';
+import { deleteCoachTraces } from '../coach/traces.js';
 import { StockfishEngine } from '../chess/stockfish.js';
 
 const router = new Hono();
@@ -29,6 +30,7 @@ const profileSchema = z.object({
   chesscom_username: z.string().trim().regex(/^[A-Za-z0-9_-]{2,40}$/).nullable().or(z.literal('')).optional(),
   lichess_username: z.string().trim().regex(/^[A-Za-z0-9_-]{2,30}$/).nullable().or(z.literal('')).optional(),
   coach_behavior: z.enum(['silent', 'on_demand', 'always_on_pedagogical']).optional(),
+  coach_trace_enabled: z.boolean().optional(),
   tts_enabled: z.boolean().optional(),
   tts_voice: z.string().nullable().optional(),
   tts_rate: z.number().min(0.5).max(2).optional(),
@@ -65,7 +67,10 @@ router.patch('/profile', async (c) => {
   if (fields.length === 0) return c.json({ profile: user.profile });
 
   values.push(user.id);
-  db.prepare(`UPDATE profiles SET ${fields.join(', ')} WHERE user_id = ?`).run(...values);
+  db.transaction(() => {
+    db.prepare(`UPDATE profiles SET ${fields.join(', ')} WHERE user_id = ?`).run(...values);
+    if (updates.coach_trace_enabled === false) deleteCoachTraces(user.id);
+  })();
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(user.id) as Profile;
   return c.json({ profile });
 });

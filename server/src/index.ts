@@ -27,6 +27,7 @@ import openingsRoutes from './routes/openings.js';
 import planRoutes from './routes/plan.js';
 import achievementsRoutes from './routes/achievements.js';
 import { startChessComSync } from './autoImport.js';
+import { startCoachTracePruning } from './coach/traces.js';
 import { terminateAllActiveEngines } from './chess/stockfish.js';
 import learnRoutes from './routes/learn.js';
 import scoutRoutes from './routes/scout.js';
@@ -176,6 +177,7 @@ attachLobbyWebSocket(server as unknown as Server);
 // Background Chess.com auto-import (and the analysis/review of the imported
 // games). Idempotent — safe to run alongside the manual Import button.
 startChessComSync();
+startCoachTracePruning();
 
 // Shutdown. Stockfish children are not part of this process's own exit, so a
 // plain SIGTERM (`docker stop`, a `tsx watch` reload) used to leave them behind
