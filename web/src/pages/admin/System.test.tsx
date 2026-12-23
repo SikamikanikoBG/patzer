@@ -31,18 +31,25 @@ function renderPage() {
   );
 }
 
+// Until the saved settings arrive, "Test ALL models" is disabled and a provider tab
+// clicked early is reset by them, so a test that clicks has to wait for them first.
+async function renderLoaded() {
+  renderPage();
+  await screen.findByDisplayValue(/^mistral:7b/);
+}
+
 describe('Admin → System → model', () => {
   it('shows a saved model the server does not have, and lets you pick the one it has', async () => {
     // The bug: the select showed gpt-oss:20b while mistral:7b stayed saved, and
     // with one option there was no change event — Save kept the missing model.
-    renderPage();
+    await renderLoaded();
     const select = await screen.findByDisplayValue('mistral:7b (auf diesem Server nicht vorhanden)') as HTMLSelectElement;
     fireEvent.change(select, { target: { value: 'gpt-oss:20b' } });
     expect(select.value).toBe('gpt-oss:20b');
   });
 
   it('switches to LM Studio provider tab with correct placeholders', async () => {
-    renderPage();
+    await renderLoaded();
     const tab = await screen.findByRole('button', { name: 'LM Studio' });
     fireEvent.click(tab);
     expect(await screen.findByPlaceholderText('http://localhost:1234')).toBeDefined();
@@ -51,7 +58,7 @@ describe('Admin → System → model', () => {
   });
 
   it('switches to Google Gemini provider tab with correct placeholders and AI Studio link', async () => {
-    renderPage();
+    await renderLoaded();
     const tab = await screen.findByRole('button', { name: 'Google Gemini' });
     fireEvent.click(tab);
     expect(await screen.findByPlaceholderText('https://generativelanguage.googleapis.com/v1beta/openai')).toBeDefined();
@@ -63,7 +70,7 @@ describe('Admin → System → model', () => {
   });
 
   it('passes typed Gemini API key to test connection endpoint', async () => {
-    renderPage();
+    await renderLoaded();
     const tab = await screen.findByRole('button', { name: 'Google Gemini' });
     fireEvent.click(tab);
 
@@ -88,7 +95,7 @@ describe('Admin → System → model', () => {
       ? { ok: false, error: 'gemini_api_key_missing' }
       : { ok: true });
 
-    renderPage();
+    await renderLoaded();
     const tab = await screen.findByRole('button', { name: 'Google Gemini' });
     fireEvent.click(tab);
 
@@ -105,7 +112,7 @@ describe('Admin → System → model', () => {
     post.mockImplementation(async (path: string) => path === '/api/admin/test/ollama'
       ? { ok: true, models: [{ name: 'gemini-2.0-flash' }, { name: 'gemini-3.8-flash' }] }
       : { ok: true });
-    renderPage();
+    await renderLoaded();
     fireEvent.click(await screen.findByRole('button', { name: 'Google Gemini' }));
     expect(await screen.findByDisplayValue('gemini-3.8-flash')).toBeDefined();
     expect(post).toHaveBeenCalledWith(
@@ -118,7 +125,7 @@ describe('Admin → System → model', () => {
     post.mockImplementation(async (path: string) => path === '/api/admin/test/ollama'
       ? { ok: true, models: [{ name: 'gemini-1.5-flash' }, { name: 'gemini-2.0-flash' }] }
       : { ok: true });
-    renderPage();
+    await renderLoaded();
     fireEvent.click(await screen.findByRole('button', { name: 'Google Gemini' }));
     expect(await screen.findByDisplayValue('gemini-1.5-flash')).toBeDefined();
   });
@@ -127,7 +134,7 @@ describe('Admin → System → model', () => {
     post.mockImplementation(async (path: string) => path === '/api/admin/test/ollama'
       ? { ok: true, models: [{ name: 'deepseek-coder' }, { name: 'deepseek-chat' }, { name: 'deepseek-reasoner' }] }
       : { ok: true });
-    renderPage();
+    await renderLoaded();
     fireEvent.click(await screen.findByRole('button', { name: 'DeepSeek' }));
     expect(await screen.findByDisplayValue('deepseek-chat')).toBeDefined();
     expect(post).toHaveBeenCalledWith(
@@ -141,7 +148,7 @@ describe('Admin → System → model', () => {
       ? { ok: true, models: [{ name: 'gemini-3.8-flash' }, { name: 'gemini-3.6-flash' }] }
       : { ok: true, results: [] });
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    renderPage();
+    await renderLoaded();
     fireEvent.click(await screen.findByRole('button', { name: 'Google Gemini' }));
     await screen.findByDisplayValue('gemini-3.8-flash');
 
@@ -160,7 +167,7 @@ describe('Admin → System → model', () => {
 
   it('does not warn for a local provider, where the calls are free', async () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
-    renderPage();
+    await renderLoaded();
     fireEvent.click(await screen.findByRole('button', { name: 'ALLE Modelle testen' }));
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(post).toHaveBeenCalledWith('/api/admin/test/ollama-models', expect.objectContaining({ provider: 'ollama' }));
@@ -171,7 +178,7 @@ describe('Admin → System → model', () => {
     post.mockImplementation(async (path: string) => path === '/api/admin/test/ollama'
       ? { ok: true, models: [{ name: 'anthropic/claude-haiku' }, { name: 'deepseek/deepseek-v4-flash' }] }
       : { ok: true });
-    renderPage();
+    await renderLoaded();
     fireEvent.click(await screen.findByRole('button', { name: 'OpenRouter' }));
     expect(await screen.findByDisplayValue('deepseek/deepseek-v4-flash')).toBeDefined();
     expect(post).toHaveBeenCalledWith(
@@ -193,7 +200,7 @@ describe('Admin → System → model', () => {
     post.mockImplementation(async (path: string) => path === '/api/admin/test/ollama'
       ? { ok: false, error: 'openrouter_api_key_missing' }
       : { ok: true });
-    renderPage();
+    await renderLoaded();
     fireEvent.click(await screen.findByRole('button', { name: 'OpenRouter' }));
     expect(await screen.findByText('Ein OpenRouter-API-Schlüssel ist erforderlich. Gib deinen Schlüssel ein oder speichere ihn zuerst.')).toBeDefined();
   });
@@ -203,7 +210,7 @@ describe('Admin → System → model', () => {
       ? { ok: true, models: [{ name: 'deepseek/deepseek-v4-flash' }] }
       : { ok: true, results: [] });
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    renderPage();
+    await renderLoaded();
     fireEvent.click(await screen.findByRole('button', { name: 'OpenRouter' }));
     await screen.findByDisplayValue('deepseek/deepseek-v4-flash');
     fireEvent.click(screen.getByRole('button', { name: 'ALLE Modelle testen' }));
@@ -213,7 +220,7 @@ describe('Admin → System → model', () => {
   });
 
   it('renders reasoning effort selector with none by default and detailed explanation', async () => {
-    renderPage();
+    await renderLoaded();
     const tab = await screen.findByRole('button', { name: 'Google Gemini' });
     fireEvent.click(tab);
 
