@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: closing the tab stops every Coach follow-up (#168, #171, #172, @JacobStephens2)
+
+- Closing the tab during a follow-up about a move now stops the model call, as it already did for hints and advice, so nothing keeps running (or being billed) for an answer nobody reads.
+- The game history sent with an advice follow-up is capped at 1,000 moves instead of 20,000.
+
 ## [7.36.0] — 2026-12-22
 
 *Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*

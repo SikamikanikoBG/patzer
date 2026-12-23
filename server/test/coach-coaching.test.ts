@@ -54,6 +54,9 @@ let engineCalls: string[] = [];
 // ── A fake OpenAI-compatible LLM (vLLM routes) with scripted answers.
 let llm: Server;
 let replies: string[] = [];
+// When set, the LLM accepts the request and never answers; called once the client hangs up.
+let onHangup: (() => void) | null = null;
+let releaseHeld = () => {};
 let prompts: { system: string; user: string; messages: { role: string; content: string }[] }[] = [];
 
 function sse(text: string): string {
@@ -77,6 +80,12 @@ beforeAll(async () => {
       const body = JSON.parse(raw) as { messages: { role: string; content: string }[] };
       prompts.push({ system: body.messages[0]!.content, user: body.messages.at(-1)!.content, messages: body.messages });
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      if (onHangup) {
+        res.on('close', onHangup);
+        releaseHeld = () => { res.destroy(); };
+        res.flushHeaders();
+        return;
+      }
       res.end(sse(replies.shift() ?? GOOD_ANSWER));
     });
   });
@@ -403,6 +412,38 @@ describe('POST /api/coach/followup', () => {
     const response = await followup([question('What if Qe7?')]);
     expect(await response.text()).toContain(praise);
     expect(prompts).toHaveLength(1);
+  });
+
+  it.each([
+    ['move', followupContext],
+    ['hint', { kind: 'hint', fen: at([]), pv_san: ['d4', 'Nf6'] }],
+    ['advice', { kind: 'advice', fen: at([]), opening_advice: 'Develop your pieces.' }],
+  ])('stops the model call when the player closes the tab during a %s follow-up', async (_kind, context) => {
+    const hungUp = new Promise<void>((resolve) => { onHangup = resolve; });
+    try {
+      const response = await followup([question('What happens next?')], cookie, context);
+      await vi.waitFor(() => expect(prompts).toHaveLength(1));
+      await response.body!.cancel();
+      const outcome = await Promise.race([
+        hungUp.then(() => 'stopped'),
+        new Promise((resolve) => setTimeout(resolve, 1500, 'still running')),
+      ]);
+      expect(outcome).toBe('stopped');
+      expect(prompts).toHaveLength(1);
+    } finally {
+      onHangup = null;
+      releaseHeld();
+    }
+  });
+
+  it('caps the game history sent with an advice follow-up at 1000 moves', async () => {
+    const context = (moves: number) => ({
+      kind: 'advice', fen: at([]), history: Array(moves).fill('Nf3'), opening_advice: 'Develop your pieces.',
+    });
+    const longest = await followup([question('Why?')], cookie, context(1000));
+    expect(longest.status).toBe(200);
+    await longest.text();
+    expect((await followup([question('Why?')], cookie, context(1001))).status).toBe(400);
   });
 
   it('rate-limits a user after 30 requests and opens a fresh window after ten minutes', async () => {
