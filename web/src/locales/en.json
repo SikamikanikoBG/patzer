@@ -349,20 +349,31 @@
         "unfinishedNeutral": "An unfinished game between {{white}} and {{black}}"
       },
       "turn": {
-        "byYou": "the turning point was your {{move}} ({{cls}})",
-        "byOpponent": "the turning point was your opponent's {{move}} ({{cls}})",
-        "byWhite": "the turning point was White's {{move}} ({{cls}})",
-        "byBlack": "the turning point was Black's {{move}} ({{cls}})"
+        "byYou": "on move {{n}} you made a serious mistake",
+        "byOpponent": "on move {{n}} your opponent made a serious mistake",
+        "byWhite": "on move {{n}} White made a serious mistake",
+        "byBlack": "on move {{n}} Black made a serious mistake"
+      },
+      "missed": {
+        "byYou": "on move {{n}} you let a big chance go",
+        "byOpponent": "on move {{n}} your opponent let a big chance go",
+        "byWhite": "on move {{n}} White let a big chance go",
+        "byBlack": "on move {{n}} Black let a big chance go"
       },
       "alone": "{{outcome}}, with no big mistakes — well played.",
-      "join": "{{outcome}} — {{turn}}. Let's look at it together.",
+      "join": "{{outcome}}. The game turned here: {{turn}}. Let's see what happened.",
       "better": "Better was {{best}}.",
       "forwardTo": "Fast-forwarding to {{move}}…",
       "backTo": "Rewinding to {{move}}…",
       "backToStart": "Back to the start…",
       "start": "Start review",
       "prevMoment": "Previous key moment",
-      "nextMoment": "Next key moment"
+      "nextMoment": "Next key moment",
+      "demo": {
+        "played": "What happens next",
+        "better": "The better move",
+        "back": "Back to the game"
+      }
     },
     "importLimit": "Chess.com import history",
     "importLimit20": "Last 20",

@@ -9,6 +9,7 @@ import { evaluationStateNatural } from "./facts-utils.js";
 import { mistakeKind, missedInTrainer, playerMemory, weakestPhase, type MistakeKind, type PlayerMemory } from "./memory.js";
 import { moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
 import { startCoachSpan } from "./traces.js";
+import { pieceInList, storyFacts, storyText, tellStory, type Story } from "./story.js";
 
 // What turns the coach from a narrator into a coach. For the move being
 // explained it works out, before the LLM sees anything:
@@ -125,6 +126,30 @@ function uciToSan(fen: string, uci: string): string | null {
   try {
     const c = new Chess(fen);
     return c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined }).san;
+  } catch {
+    return null;
+  }
+}
+
+function uciLineToSan(fen: string, pv: string[]): string[] {
+  const out: string[] = [];
+  const c = new Chess(fen);
+  for (const uci of pv) {
+    try {
+      out.push(c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined }).san);
+    } catch {
+      break;
+    }
+  }
+  return out;
+}
+
+/** What a move captured and where, or null when it captured nothing. */
+function capture(move: { fen: string; san: string } | null | undefined): PieceRef | null {
+  if (!move) return null;
+  try {
+    const m = new Chess(move.fen).move(move.san, { strict: false });
+    return m.captured ? { type: m.captured, square: m.to } : null;
   } catch {
     return null;
   }
@@ -665,6 +690,15 @@ export interface ExplainCoachingInput {
   userId: number;
   /** Whether the move is the user's own (memory only applies to them). */
   ownMove: boolean;
+  /** The player's colour, when the game is theirs: names the sides "you" and
+   *  "the opponent" on the opponent's moves too. */
+  playerColor?: "white" | "black" | null;
+  /** Engine lines (SAN) the caller already has: from the position before the
+   *  move, and after it. Without them the coach's own quick search is used. */
+  best_pv?: string[];
+  reply_pv?: string[];
+  /** The move before this one, so that taking back is not told as a gain. */
+  previous?: { fen: string; san: string } | null;
 }
 
 export function explainRequestCoaching(
@@ -685,6 +719,8 @@ export interface ExplainCoaching {
   mistakeKind: MistakeKind | null;
   bestSan: string | null;
   bestLine: EngineLine | undefined;
+  /** What follows the move, and what would have followed the better one. */
+  story: { played: Story | null; better: Story | null };
 }
 
 /** How to name the two sides in an engine line. "You" only for the player's
@@ -692,6 +728,7 @@ export interface ExplainCoaching {
  *  named by colour. */
 function sideLabels(input: ExplainCoachingInput, P: Phrases): { us: string; them: string } {
   if (input.ownMove) return { us: P.side.you, them: P.side.opponent };
+  if (input.playerColor) return { us: P.side.opponent, them: P.side.you };
   const whiteMoved = (input.fen.split(" ")[1] ?? "w") === "w";
   return whiteMoved
     ? { us: P.side.white, them: P.side.black }
@@ -703,6 +740,10 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   const nat = (san: string, fen: string) => sanToNatural(san, fen, lang, aud);
   const tone = toneFor(input.classification);
   const played = moveMotifs(input.fen, input.played_san);
+  // Taking back is the second half of a trade, not a piece won.
+  const lost = capture(input.previous);
+  const takesBack = !!played?.captured && lost?.square === played.captured.square;
+  if (takesBack) played!.captured = null;
 
   let fenAfter: string | null = null;
   try {
@@ -721,19 +762,46 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   const before = lines[0] ?? null;
   const after = wantAfter ? lines[1] ?? null : null;
 
+  const bestSan = input.best_san ?? (before?.[0]?.pv[0] ? uciToSan(input.fen, before[0].pv[0]) : null);
+  const isBest = !bestSan || bestSan === input.played_san;
+  const bestLine = before?.find((line) => line.pv[0] && uciToSan(input.fen, line.pv[0]) === bestSan);
+
+  // How it goes on, played out: after this move, and after the better one.
+  const mover = (input.fen.split(" ")[1] ?? "w") as "w" | "b";
+  const player = input.ownMove ? mover : input.playerColor ? (input.playerColor === "white" ? "w" as const : "b" as const) : null;
+  const forPlayer = (cpMover: number | null) => (cpMover === null || player === null ? null : player === mover ? cpMover : -cpMover);
+  const replyLine = input.reply_pv?.length ? input.reply_pv : fenAfter && after?.[0] ? uciLineToSan(fenAfter, after[0].pv) : null;
+  const betterLine = input.best_pv?.length && input.best_pv[0] === bestSan ? input.best_pv : bestLine ? uciLineToSan(input.fen, bestLine.pv) : null;
+  const mates = !!fenAfter && new Chess(fenAfter).isCheckmate();
+  const story = {
+    played: replyLine || mates ? tellStory({
+      fen: input.fen, line: [input.played_san, ...(replyLine ?? [])], previous: input.previous, player,
+      playerCp: forPlayer(after?.[0] ? -cpForMover(after[0]) : null),
+    }, lang, aud) : null,
+    better: betterLine && !isBest ? tellStory({
+      fen: input.fen, line: betterLine, previous: input.previous, player, playerCp: forPlayer(bestLine ? cpForMover(bestLine) : null),
+    }, lang, aud) : null,
+  };
+
+  // A piece can look unprotected and still cost nothing: a rook that has just
+  // taken a rook and is taken back was traded. The played-out line knows.
+  const costsNothing = !!story.played && story.played.gain[mover] >= 0;
+
   // WHY — concrete consequences of the move on the board.
   const why: string[] = [];
   if (played) {
     if (tone === "correct") {
       if (played.allowsMate) why.push(P.allowsMate(nat(played.allowsMate, fenAfter!)));
-      else if (played.hangs.length) why.push(P.hangs(pieceList(played.hangs.slice(0, 2), lang, aud)));
+      else if (played.hangs.length && !costsNothing) why.push(P.hangs(pieceList(played.hangs.slice(0, 2), lang, aud)));
       // A quiet inaccuracy hangs nothing and allows no mate, and `why` came out
       // empty — but the TASK still asks the model to explain WHY, and a small
       // model fills that gap by inventing an undefended piece from the board
       // inventory. Saying there is nothing concrete is the honest answer.
+      // With the line played out there is something concrete to say: how it ends.
+      else if (story.played) why.push(storyText(lang).after(story.played.result));
       else why.push(input.classification === "miss" ? P.missedChance : P.nothingConcrete);
     } else {
-      const reasons = moveReasons(played, lang, aud);
+      const reasons = takesBack ? [storyText(lang).takesBack(pieceInList(lost!.type, lang, aud))] : moveReasons(played, lang, aud);
       if (reasons.length) why.push(`${nat(input.played_san, input.fen)}: ${reasons.join("; ")}.`);
     }
   }
@@ -751,13 +819,15 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   }
 
   // Better and alternative moves with what they achieve.
-  const bestSan = input.best_san ?? (before?.[0]?.pv[0] ? uciToSan(input.fen, before[0].pv[0]) : null);
   const describe = (san: string) => {
     const m = moveMotifs(input.fen, san);
+    if (m?.captured && lost?.square === m.captured.square) m.captured = null;
     const reasons = m ? moveReasons(m, lang, aud) : [];
+    // "A quiet move that improves the position" says nothing; how the line
+    // ends says it all.
+    if (!reasons.length && san === bestSan && story.better) return nat(san, input.fen);
     return `${nat(san, input.fen)}: ${reasons.length ? reasons.join("; ") : P.quiet}`;
   };
-  const isBest = !bestSan || bestSan === input.played_san;
   const betterMove = isBest ? null : describe(bestSan);
 
   const others: string[] = [];
@@ -774,7 +844,8 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
 
   // The player's history: the same kind of mistake before, the weak phase,
   // strengths, and the opening trainer.
-  const kind = input.ownMove && played ? mistakeKind({ fen_before: input.fen, san: input.played_san, best_move_san: bestSan, classification: input.classification }) : null;
+  const guess = input.ownMove && played ? mistakeKind({ fen_before: input.fen, san: input.played_san, best_move_san: bestSan, classification: input.classification }) : null;
+  const kind = guess === "hung_piece" && costsNothing ? null : guess;
   const history: string[] = [];
   let memory: PlayerMemory | null = null;
   if (input.ownMove) {
@@ -806,9 +877,13 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
       verdict: verdictPhrase(input.classification, lang),
       why,
       opponent_reply: tone === "correct" ? opponentReply : null,
+      if_played: storyFacts(story.played),
       better_move: betterMove,
+      if_better: storyFacts(story.better),
       other_good_moves: others,
-      takeaway: tone === "correct" ? P.takeaway[kind ?? "positional"] : null,
+      // "Compare your move with the better one" is only for when there is
+      // nothing to show; the two played-out lines are that comparison.
+      takeaway: tone !== "correct" ? null : kind ? P.takeaway[kind] : story.played ? null : P.takeaway.positional,
       player_history: history,
     },
     actions: tone === "correct" ? actionsFor(kind, fenAfter) : [],
@@ -816,7 +891,8 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
     eval_after_cp: evalAfter,
     mistakeKind: kind,
     bestSan,
-    bestLine: before?.find((line) => line.pv[0] && uciToSan(input.fen, line.pv[0]) === bestSan),
+    bestLine,
+    story,
   };
 }
 
@@ -937,8 +1013,15 @@ export function fallbackText(c: ExplainCoaching["facts"], lang: Language, opts: 
   const verdict = String(c.verdict ?? "");
   const parts = opts.verdict === false ? [] : [verdict.charAt(0).toUpperCase() + verdict.slice(1) + "."];
   for (const w of (c.why as string[]) ?? []) parts.push(w);
-  if (c.opponent_reply) parts.push(String(c.opponent_reply));
+  const T = storyText(lang);
+  const ends = (f: unknown) => (f as { result: string } | null | undefined)?.result;
+  if (ends(c.if_played)) {
+    const after = T.after(ends(c.if_played)!);
+    if (!parts.includes(after)) parts.push(after);
+  }
+  else if (c.opponent_reply) parts.push(String(c.opponent_reply));
   if (c.better_move) parts.push(`${betterWord(lang)} ${String(c.better_move)}.`);
+  if (c.better_move && ends(c.if_better)) parts.push(T.then(ends(c.if_better)!));
   if (c.takeaway) parts.push(String(c.takeaway));
   return parts.join(" ");
 }

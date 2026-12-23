@@ -349,20 +349,31 @@
         "unfinishedNeutral": "Eine unbeendete Partie zwischen {{white}} und {{black}}"
       },
       "turn": {
-        "byYou": "der Wendepunkt war dein Zug {{move}} ({{cls}})",
-        "byOpponent": "der Wendepunkt war der Zug {{move}} deines Gegners ({{cls}})",
-        "byWhite": "der Wendepunkt war Weiß' Zug {{move}} ({{cls}})",
-        "byBlack": "der Wendepunkt war Schwarz' Zug {{move}} ({{cls}})"
+        "byYou": "in Zug {{n}} hast du einen schweren Fehler gemacht",
+        "byOpponent": "in Zug {{n}} hat dein Gegner einen schweren Fehler gemacht",
+        "byWhite": "in Zug {{n}} hat Weiß einen schweren Fehler gemacht",
+        "byBlack": "in Zug {{n}} hat Schwarz einen schweren Fehler gemacht"
+      },
+      "missed": {
+        "byYou": "in Zug {{n}} hast du eine große Chance ausgelassen",
+        "byOpponent": "in Zug {{n}} hat dein Gegner eine große Chance ausgelassen",
+        "byWhite": "in Zug {{n}} hat Weiß eine große Chance ausgelassen",
+        "byBlack": "in Zug {{n}} hat Schwarz eine große Chance ausgelassen"
       },
       "alone": "{{outcome}}, ohne große Fehler — gut gespielt.",
-      "join": "{{outcome}} — {{turn}}. Schauen wir es uns gemeinsam an.",
+      "join": "{{outcome}}. Hier ist die Partie gekippt: {{turn}}. Schauen wir, was passiert ist.",
       "better": "Besser war {{best}}.",
       "forwardTo": "Spule vor zu {{move}}…",
       "backTo": "Spule zurück zu {{move}}…",
       "backToStart": "Zurück zum Anfang…",
       "start": "Analyse starten",
       "prevMoment": "Vorheriger Schlüsselmoment",
-      "nextMoment": "Nächster Schlüsselmoment"
+      "nextMoment": "Nächster Schlüsselmoment",
+      "demo": {
+        "played": "Was dann passiert",
+        "better": "Der bessere Zug",
+        "back": "Zurück"
+      }
     },
     "importLimit": "Chess.com-Importumfang",
     "importLimit20": "Letzte 20",

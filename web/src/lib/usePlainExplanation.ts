@@ -10,23 +10,44 @@ import { api } from '../api';
 import { normalizeLanguage } from './languages';
 import type { AnalyzedMove } from '../types';
 
-export function usePlainExplanation(move: AnalyzedMove | null | undefined, ownMove: boolean, enabled = true) {
+/** One way the game can go on, played out by the server (coach/story.ts). */
+export interface Story {
+  /** Position the line starts from. */
+  fen: string;
+  moves: { san: string; from: string; to: string; fen: string; who: string; text: string }[];
+  /** How it ends, in words. */
+  result: string;
+}
+
+/** What surrounds the move, so the coach can follow the line and tell a trade
+ *  from a gain. */
+export interface MoveContext {
+  previous?: AnalyzedMove | null;
+  next?: AnalyzedMove | null;
+  playerColor?: 'white' | 'black' | null;
+}
+
+export function usePlainExplanation(move: AnalyzedMove | null | undefined, ownMove: boolean, enabled = true, context: MoveContext = {}) {
   const { i18n } = useTranslation();
   const language = normalizeLanguage(i18n.language);
   const q = useQuery({
-    queryKey: ['coach-plain', move?.fen_before, move?.san, ownMove, language],
+    queryKey: ['coach-plain', move?.fen_before, move?.san, ownMove, language, context.playerColor ?? null],
     enabled: enabled && !!move?.fen_before,
     staleTime: Infinity,
     retry: false,
-    queryFn: () => api.post<{ text?: string }>('/api/coach/plain', {
+    queryFn: () => api.post<{ text?: string; story?: { played: Story | null; better: Story | null } }>('/api/coach/plain', {
       fen: move!.fen_before,
       played_san: move!.san,
       best_san: move!.best_move_san ?? null,
       classification: move!.classification,
       own_move: ownMove,
+      player_color: context.playerColor ?? null,
+      best_pv: move!.best_pv ?? [],
+      reply_pv: context.next?.best_pv ?? [],
+      previous: context.previous ? { fen: context.previous.fen_before, san: context.previous.san } : null,
       language,
     }),
   });
   const text = typeof q.data?.text === 'string' && q.data.text.trim() ? q.data.text.trim() : null;
-  return { text, loading: q.isLoading && q.fetchStatus !== 'idle' };
+  return { text, story: q.data?.story ?? null, loading: q.isLoading && q.fetchStatus !== 'idle' };
 }

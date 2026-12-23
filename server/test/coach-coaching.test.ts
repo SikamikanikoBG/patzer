@@ -563,8 +563,19 @@ describe('explainCoaching — a quiet inaccuracy with nothing hanging', () => {
     : [{ cp: 95, mate: null, pv: ['c5d4', 'e1g1', 'g8e7'] }]);
   const input = { fen: FRENCH, played_san: 'Be2', best_san: 'Bxc6+', classification: 'inaccuracy' as const, userId: 2, ownMove: true };
 
-  it('says there is nothing concrete rather than leaving "why" empty', async () => {
+  it('says how the line ends instead of "simply weaker than the best move"', async () => {
     const prev = coaching.setCoachEngine(scripted);
+    try {
+      const c = await coaching.explainCoaching(input, 'en', 'beginner');
+      expect(c.facts.why).toEqual(['What happens next: the opponent wins a pawn; your position is then: slightly worse.']);
+      expect(coaching.fallbackText(c.facts, 'en').match(/What happens next/g)).toHaveLength(1);
+    } finally {
+      coaching.setCoachEngine(prev);
+    }
+  });
+
+  it('says there is nothing concrete rather than leaving "why" empty when there is no line to play out', async () => {
+    const prev = coaching.setCoachEngine(async (fen: string) => (fen === FRENCH ? scripted(fen) : null));
     try {
       const c = await coaching.explainCoaching(input, 'en', 'beginner');
       expect(c.facts.why).toEqual(['This move gives nothing away and allows no checkmate — it is simply weaker than the best move.']);
