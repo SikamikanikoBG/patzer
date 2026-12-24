@@ -301,7 +301,7 @@ All user-facing configuration is done **through the UI** and persisted in SQLite
 | `OPENROUTER_API_KEY` | (none) | OpenRouter key for the coach; wins over the key saved in *Admin → System* (handy with Docker secrets) |
 | `GEMINI_API_KEY` | (none) | Google AI Studio (Gemini) key for the coach; wins over the key saved in *Admin → System* (handy with Docker secrets) |
 | `GEMINI_REASONING_EFFORT` | `none` | Gemini reasoning effort (`none`, `low`, `medium`, `high`); `none` keeps the coach's token budget for the answer. Gemini 2.5 Pro and the 3.x/4.x models can't turn thinking off, so there Patzer asks for the lowest level and widens the budget instead |
-| `PUBLIC_BASE_URL` | (request origin) | Public address of the app, e.g. `https://chess.example.com`. Used for links in emails and the SSO callback; set it behind a reverse proxy. *Admin → System → Public base URL* wins when set |
+| `PUBLIC_BASE_URL` | (request origin) | Public address of the app, e.g. `https://chess.example.com`. Used for links in emails and the SSO callback; set it behind a reverse proxy, and whenever SMTP is on and people reach Patzer by a LAN name or address (without it, reset/verification emails are only sent for `ALLOWED_HOSTS` or loopback hosts — request headers are never trusted for token links). *Admin → System → Public base URL* wins when set |
 
 **Single sign-on** ([full guide](docs/OIDC.md)) is off until `OIDC_ISSUER` and `OIDC_CLIENT_ID` are set:
 
