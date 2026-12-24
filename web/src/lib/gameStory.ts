@@ -44,6 +44,17 @@ export function firstSentence(markdown: string): string | null {
   return (m ? m[0] : plain).trim();
 }
 
+/** Who won. Games are stored from the player's side ("win"), a PGN says "1-0";
+ *  null means the game has no result yet. */
+export function winnerOf(result: string, userColor: 'white' | 'black' | null): 'white' | 'black' | 'draw' | null {
+  if (result === '1-0') return 'white';
+  if (result === '0-1') return 'black';
+  if (result === '1/2-1/2' || result === 'draw') return 'draw';
+  if (userColor && result === 'win') return userColor;
+  if (userColor && result === 'loss') return userColor === 'white' ? 'black' : 'white';
+  return null;
+}
+
 type T = (key: string, opts?: Record<string, unknown>) => string;
 
 export interface HeadlineInput {
@@ -66,7 +77,7 @@ export function gameHeadline(input: HeadlineInput, t: T): string {
     if (s) return s;
   }
   const { result, userColor } = input;
-  const winner = result === '1-0' ? 'white' : result === '0-1' ? 'black' : result === '1/2-1/2' ? 'draw' : null;
+  const winner = winnerOf(result, userColor);
   const pct = (n: number) => Math.round(n);
   let outcome: string;
   if (userColor) {
@@ -85,10 +96,9 @@ export function gameHeadline(input: HeadlineInput, t: T): string {
   const tp = turningPoint(input.moments);
   if (!tp) return t('review.teacher.alone', { outcome });
   const by = userColor ? (tp.side === userColor ? 'byYou' : 'byOpponent') : (tp.side === 'white' ? 'byWhite' : 'byBlack');
-  const turn = t(`review.teacher.turn.${by}`, {
-    move: moveLabel(tp),
-    cls: t(`classification.${tp.classification}`),
-  });
+  // Everyday words: the move number is enough to find it, and "21…Nd8 (Miss)"
+  // says nothing to someone who doesn't read notation.
+  const turn = t(`review.teacher.${tp.classification === 'miss' ? 'missed' : 'turn'}.${by}`, { n: Math.ceil(tp.ply / 2) });
   return t('review.teacher.join', { outcome, turn });
 }
 

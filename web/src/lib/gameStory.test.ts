@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import i18n from '../i18n';
-import { adjacentMoment, fastForwardDelay, firstSentence, gameHeadline, moveLabel, turningPoint, type StoryMoment } from './gameStory';
+import { adjacentMoment, fastForwardDelay, firstSentence, gameHeadline, moveLabel, turningPoint, winnerOf, type StoryMoment } from './gameStory';
 
 beforeAll(async () => { await i18n.changeLanguage('en'); });
 const t = (k: string, o?: Record<string, unknown>) => String(i18n.t(k, o as never));
@@ -44,9 +44,22 @@ describe('gameHeadline', () => {
 
   it('says who won and where it turned — no accuracy numbers', () => {
     expect(gameHeadline({ ...base, result: '1-0', userColor: 'white', moments: [m(30, 'blunder', 40, 'Bxf7')] }, t))
-      .toBe("You won — the turning point was your opponent's 15…Bxf7 (Blunder). Let's look at it together.");
+      .toBe("You won. The game turned here: on move 15 your opponent made a serious mistake. Let's see what happened.");
     expect(gameHeadline({ ...base, result: '0-1', userColor: 'white', moments: [m(29, 'mistake', 25, 'Nd5')] }, t))
-      .toBe("You lost — the turning point was your 15.Nd5 (Mistake). Let's look at it together.");
+      .toBe("You lost. The game turned here: on move 15 you made a serious mistake. Let's see what happened.");
+  });
+
+  it('knows who won a stored game, whose result is "win" or "loss" and not "1-0"', () => {
+    // Every imported or played game is stored this way, and the coach called
+    // all of them unfinished.
+    expect(gameHeadline({ ...base, result: 'win', userColor: 'white', moments: [m(42, 'miss', 33, 'Nd8')] }, t))
+      .toBe("You won. The game turned here: on move 21 your opponent let a big chance go. Let's see what happened.");
+    expect(gameHeadline({ ...base, result: 'loss', userColor: 'black' }, t)).toMatch(/^You lost/);
+    expect(winnerOf('win', 'black')).toBe('black');
+    expect(winnerOf('loss', 'black')).toBe('white');
+    expect(winnerOf('draw', 'white')).toBe('draw');
+    expect(winnerOf('*', 'white')).toBeNull();
+    expect(winnerOf('win', null)).toBeNull();
   });
 
   it('praises a game without a big mistake', () => {
@@ -56,7 +69,7 @@ describe('gameHeadline', () => {
 
   it('speaks neutrally when the game is not the player’s', () => {
     expect(gameHeadline({ ...base, result: '0-1', userColor: null, accuracyBlack: 92, moments: [m(21, 'miss', 30, 'Rc1')] }, t))
-      .toBe("Kid won — the turning point was White's 11.Rc1 (Miss). Let's look at it together.");
+      .toBe("Kid won. The game turned here: on move 11 White let a big chance go. Let's see what happened.");
   });
 
   it('prefers the AI report’s own first sentence', () => {

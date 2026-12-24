@@ -14,7 +14,7 @@ import { CLASS_STYLE, GLYPH_SVG } from '../lib/classification';
 import { moveLabel } from '../lib/gameStory';
 import { speak } from '../lib/tts';
 import { normalizeLanguage } from '../lib/languages';
-import { usePlainExplanation } from '../lib/usePlainExplanation';
+import { usePlainExplanation, type MoveContext, type Story } from '../lib/usePlainExplanation';
 import { useAuth } from '../state/auth';
 import type { AnalyzedMove } from '../types';
 
@@ -24,7 +24,11 @@ export interface TeacherMoment {
   prose?: string;
   title?: string;
   mine?: boolean;
+  context?: MoveContext;
 }
+
+/** A scenario being played on the board: `step` moves of it are shown. */
+export interface Demo { kind: 'played' | 'better'; story: Story; step: number }
 
 interface Props {
   headline: string;
@@ -33,6 +37,10 @@ interface Props {
   /** 0-based index of `moment` among the key moments. */
   momentIndex: number;
   momentCount: number;
+  /** The scenario on the board, if one is being shown. */
+  demo?: Demo | null;
+  /** Show a scenario on the board, or go back to the game (null). */
+  onDemo?: (demo: { kind: Demo['kind']; story: Story } | null) => void;
   /** Where the board is heading while it fast-forwards or rewinds. */
   travelling: { to: AnalyzedMove | null; dir: 1 | -1 } | null;
   hasPrev: boolean;
@@ -64,7 +72,8 @@ export default function ReviewTeacher(p: Props) {
 
   // Without the AI report the coach still explains the moment in plain words,
   // from the server's facts (what the move allowed, the better move, the habit).
-  const plain = usePlainExplanation(p.moment?.move, !!p.moment?.mine, !!p.moment && !p.moment.prose);
+  const plain = usePlainExplanation(p.moment?.move, !!p.moment?.mine, !!p.moment, p.moment?.context);
+  const demo = p.moment && !p.travelling ? p.demo ?? null : null;
 
   let header: React.ReactNode = null;
   let body: string;
@@ -75,6 +84,16 @@ export default function ReviewTeacher(p: Props) {
     body = to
       ? t(p.travelling.dir === 1 ? 'review.teacher.forwardTo' : 'review.teacher.backTo', { move: moveLabel(to) })
       : t('review.teacher.backToStart');
+  } else if (demo) {
+    // The scenario in progress: the move on the board, then how it ends.
+    const shown = demo.story.moves[demo.step - 1];
+    const done = demo.step >= demo.story.moves.length;
+    header = (
+      <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[#8b8987]">
+        {t(demo.kind === 'played' ? 'review.teacher.demo.played' : 'review.teacher.demo.better')}
+      </div>
+    );
+    body = done ? sentence(demo.story.result) : shown ? sentence(`${shown.who}: ${shown.text}`) : '…';
   } else if (p.moment) {
     const m = p.moment.move;
     const s = CLASS_STYLE[m.classification];
@@ -97,9 +116,11 @@ export default function ReviewTeacher(p: Props) {
       </div>
     );
     const why = t(`review.why.${m.classification}`);
-    const better = plain.text ? ' ' + plain.text
+    // The played-out line is concrete; the stock verdict line isn't, so it only
+    // stands in when the coach has nothing better.
+    const better = plain.text ? plain.text
       : m.best_move_san && m.best_move_san !== m.san ? ' ' + t('review.teacher.better', { best: m.best_move_san }) : '';
-    body = p.moment.prose ? `${p.moment.title ? p.moment.title + ' — ' : ''}${p.moment.prose}` : why + better;
+    body = p.moment.prose ? `${p.moment.title ? p.moment.title + ' — ' : ''}${p.moment.prose}` : plain.text ? better : why + better;
     // No AI report yet: the coach can still explain this position on request.
     if (!p.moment.prose && p.coachConfigured && p.coachRequest) {
       extra = (
@@ -134,10 +155,20 @@ export default function ReviewTeacher(p: Props) {
   };
   const mood: CoachMood = p.travelling ? 'neutral' : p.moment ? moodFor(p.moment.move.classification) : (p.summaryMood ?? 'neutral');
   const strip = p.variant === 'strip';
+  const stories = p.moment && !p.travelling && p.onDemo ? plain.story : null;
+  const demoButton = (kind: Demo['kind'], story: Story | null | undefined) => story && story.moves.length > 0 && (
+    <button
+      type="button"
+      onClick={() => p.onDemo!({ kind, story })}
+      className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-bold ${kind === 'better' ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-[#e8e6e3] text-[#312e2b] hover:bg-[#dcdad6]'}`}
+    >
+      <Play className="h-3 w-3 fill-current" /> {t(kind === 'played' ? 'review.teacher.demo.played' : 'review.teacher.demo.better')}
+    </button>
+  );
 
   // At a key moment chess.com shows the evaluation in a small pill on the
   // bubble: white on a white advantage, dark on a black one.
-  const evalPill = !p.travelling && p.moment ? fmtEval(p.moment.move.eval_after_cp, p.moment.move.mate_after) : null;
+  const evalPill = !p.travelling && p.moment && !demo ? fmtEval(p.moment.move.eval_after_cp, p.moment.move.mate_after) : null;
 
   return (
     <div className={strip ? 'flex min-h-0 flex-col' : 'card overflow-hidden p-0'} data-testid="review-teacher">
@@ -158,7 +189,7 @@ export default function ReviewTeacher(p: Props) {
         />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={p.travelling ? 'travel' : p.moment ? `m${p.moment.move.ply}` : 'summary'}
+            key={p.travelling ? 'travel' : demo ? `demo-${demo.kind}` : p.moment ? `m${p.moment.move.ply}` : 'summary'}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
@@ -179,7 +210,7 @@ export default function ReviewTeacher(p: Props) {
             )}
             <div className="flex items-start gap-2">
               <p
-                className={`min-w-0 flex-1 ${strip
+                className={`min-w-0 flex-1 ${demo ? 'min-h-[3.75rem]' : ''} ${strip
                   // On a phone the bubble gets the height the board leaves
                   // spare; longer text scrolls inside it.
                   ? 'max-h-[clamp(3.5rem,calc(100dvh-100vw-17rem),10rem)] overflow-y-auto overscroll-contain text-sm leading-snug [scrollbar-width:thin]'
@@ -202,6 +233,19 @@ export default function ReviewTeacher(p: Props) {
                 </button>
               )}
             </div>
+            {/* The two scenarios, on the board: what this move leads to, and
+                what the better one would have led to. */}
+            {stories && (stories.played || stories.better) && (
+              <div className="mt-2 flex flex-wrap gap-1.5" data-testid="teacher-demos">
+                {demoButton('played', stories.played)}
+                {demoButton('better', stories.better)}
+                {demo && (
+                  <button type="button" onClick={() => p.onDemo!(null)} className="inline-flex min-h-[36px] items-center rounded-lg px-2.5 text-xs font-bold text-[#312e2b] ring-1 ring-black/15 hover:bg-black/5">
+                    {t('review.teacher.demo.back')}
+                  </button>
+                )}
+              </div>
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -229,6 +273,11 @@ export default function ReviewTeacher(p: Props) {
       )}
     </div>
   );
+}
+
+/** A clause from the coach's facts as a sentence. */
+function sentence(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1) + (/[.!?…]$/.test(text) ? '' : '.');
 }
 
 /** "+1.25", "−0.80", "M3" — and whether White is the side doing better. */

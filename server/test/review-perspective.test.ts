@@ -130,7 +130,7 @@ describe('Game Review without the model', () => {
     const pgn = '[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0';
     const r = await review.buildGameReview({ pgn, analysis, language: 'bg', audience: 'beginner', userColor: 'white' });
     expect(r.degraded).toBe(true);
-    expect(r.version).toBe(5);
+    expect(r.version).toBe(review.REVIEW_PROSE_VERSION);
     const all = [r.summary, r.skill_assessment, ...r.key_moments.map((k) => k.prose)].join(' ');
     expect(all).not.toMatch(/пешки|%|Elo|точност/);
     expect(r.summary).toMatch(/Партията се обърна на ход 3 \(противникът\)/);

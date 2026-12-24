@@ -304,20 +304,31 @@
         "unfinishedNeutral": "Partida sin terminar entre {{white}} y {{black}}"
       },
       "turn": {
-        "byYou": "el punto de inflexión fue tu jugada {{move}} ({{cls}})",
-        "byOpponent": "el punto de inflexión fue la jugada {{move}} de tu rival ({{cls}})",
-        "byWhite": "el punto de inflexión fue la jugada {{move}} de las blancas ({{cls}})",
-        "byBlack": "el punto de inflexión fue la jugada {{move}} de las negras ({{cls}})"
+        "byYou": "en la jugada {{n}} cometiste un error grave",
+        "byOpponent": "en la jugada {{n}} tu rival cometió un error grave",
+        "byWhite": "en la jugada {{n}} las blancas cometieron un error grave",
+        "byBlack": "en la jugada {{n}} las negras cometieron un error grave"
+      },
+      "missed": {
+        "byYou": "en la jugada {{n}} dejaste pasar una gran oportunidad",
+        "byOpponent": "en la jugada {{n}} tu rival dejó pasar una gran oportunidad",
+        "byWhite": "en la jugada {{n}} las blancas dejaron pasar una gran oportunidad",
+        "byBlack": "en la jugada {{n}} las negras dejaron pasar una gran oportunidad"
       },
       "alone": "{{outcome}}, sin errores grandes: bien jugado.",
-      "join": "{{outcome}} — {{turn}}. Veámoslo juntos.",
+      "join": "{{outcome}}. La partida cambió aquí: {{turn}}. Veamos qué pasó.",
       "better": "Era mejor {{best}}.",
       "forwardTo": "Avanzando hasta {{move}}…",
       "backTo": "Retrocediendo hasta {{move}}…",
       "backToStart": "Volviendo al inicio…",
       "start": "Empezar revisión",
       "prevMoment": "Momento clave anterior",
-      "nextMoment": "Siguiente momento clave"
+      "nextMoment": "Siguiente momento clave",
+      "demo": {
+        "played": "Qué pasa después",
+        "better": "La jugada mejor",
+        "back": "Volver"
+      }
     },
     "importLimit": "Historial de importación de Chess.com",
     "importLimit20": "Últimas 20",

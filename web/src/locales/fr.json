@@ -357,20 +357,31 @@
         "unfinishedNeutral": "Partie inachevée entre {{white}} et {{black}}"
       },
       "turn": {
-        "byYou": "le tournant a été ton coup {{move}} ({{cls}})",
-        "byOpponent": "le tournant a été le coup {{move}} de ton adversaire ({{cls}})",
-        "byWhite": "le tournant a été le coup {{move}} des Blancs ({{cls}})",
-        "byBlack": "le tournant a été le coup {{move}} des Noirs ({{cls}})"
+        "byYou": "au coup {{n}}, vous avez fait une grosse erreur",
+        "byOpponent": "au coup {{n}}, votre adversaire a fait une grosse erreur",
+        "byWhite": "au coup {{n}}, les Blancs ont fait une grosse erreur",
+        "byBlack": "au coup {{n}}, les Noirs ont fait une grosse erreur"
+      },
+      "missed": {
+        "byYou": "au coup {{n}}, vous avez laissé passer une belle occasion",
+        "byOpponent": "au coup {{n}}, votre adversaire a laissé passer une belle occasion",
+        "byWhite": "au coup {{n}}, les Blancs ont laissé passer une belle occasion",
+        "byBlack": "au coup {{n}}, les Noirs ont laissé passer une belle occasion"
       },
       "alone": "{{outcome}}, sans grosse erreur — bien joué.",
-      "join": "{{outcome}} — {{turn}}. Regardons-le ensemble.",
+      "join": "{{outcome}}. La partie a basculé ici : {{turn}}. Voyons ce qui s'est passé.",
       "better": "Mieux valait {{best}}.",
       "forwardTo": "Avance rapide jusqu'à {{move}}…",
       "backTo": "Retour à {{move}}…",
       "backToStart": "Retour au début…",
       "start": "Commencer la revue",
       "prevMoment": "Moment clé précédent",
-      "nextMoment": "Moment clé suivant"
+      "nextMoment": "Moment clé suivant",
+      "demo": {
+        "played": "La suite",
+        "better": "Le meilleur coup",
+        "back": "Retour"
+      }
     },
     "importLimit": "Historique d’importation Chess.com",
     "importLimit20": "20 dernières",

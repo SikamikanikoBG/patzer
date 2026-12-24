@@ -38,8 +38,9 @@
 // prose_version, language, audience). Re-runs only when one of those changes.
 
 import { chatJsonRetry } from './llm.js';
-import { systemPrompt, sanToNatural, pvToNaturalSan, verdictPhrase, boardPiecesNatural } from './prompts.js';
+import { systemPrompt, sanToNatural, verdictPhrase, boardPiecesNatural } from './prompts.js';
 import { explainCoaching, fallbackText } from './coaching.js';
+import { storyText } from './story.js';
 import { cpToWinPct } from '../chess/classifier.js';
 import type { AnalysisResult, AnalyzedMove, Audience, Classification, GamePhase, KeyMomentSummary, Language } from '../types.js';
 
@@ -49,7 +50,9 @@ import type { AnalysisResult, AnalyzedMove, Audience, Classification, GamePhase,
 // v3 = anti-hallucination FACTS pass: piece inventory + win-prob in key moments.
 // v4 = whose move it was; coaching facts in key moments; a summary with content.
 // v5 = no numbers anywhere (R12); fallbacks explain from the coach's facts.
-export const REVIEW_PROSE_VERSION = 5;
+// v6 = key moments tell what follows the move and the better one, played out
+//      to the end; everyday words instead of chess-report phrases.
+export const REVIEW_PROSE_VERSION = 6;
 
 // JSON-mode rule append-on. R10 in the consolidated 10-rule scheme. We use
 // "R10:" numbering to extend prompts.ts's existing rule block cleanly.
@@ -83,6 +86,35 @@ interface ReviewText {
 
 const MOMENT_SCHEMA = `Schema: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`;
 
+// How the coach talks, added after every review TASK. Written because the
+// reviews said true but empty things ("a small inaccuracy that improves
+// nothing") and read like a list of squares.
+const VOICE: Record<Language, string> = {
+  en: `HOW TO TALK: like a friend sitting next to the player at the board. Short, everyday sentences. Say what happens to the pieces: who takes what, which piece is left alone, where the king has to run. Name a square only when the sentence is unclear without it, and never as "from … to …": say "the queen comes close to the king", not "the queen from c2 to h7". Forbidden filler: "inaccuracy", "weaker move", "improves the position", "activity", "initiative", "loses significantly".`,
+  bg: `КАК ДА ГОВОРИШ: като приятел, който седи до играча на дъската. Кратки, всекидневни изречения на правилен български, с членуване ("дамата", "коня ти"). Кажи какво се случва с фигурите: кой какво взема, коя фигура остава сама, накъде трябва да бяга царят. Споменавай поле само ако без него не се разбира, и никога като "от … на …": кажи "дамата влиза до царя", а не "дама от c2 на h7". Забранени празни приказки: "неточност", "по-слаб ход", "подобрява позицията", "активност", "инициатива", "губи значително".`,
+  es: `CÓMO HABLAR: como un amigo sentado junto al jugador ante el tablero. Frases cortas y cotidianas. Di qué les pasa a las piezas: quién captura qué, qué pieza se queda sola, adónde tiene que huir el rey. Nombra una casilla solo si sin ella no se entiende, y nunca como "de … a …": di "la dama se acerca al rey", no "la dama de c2 a h7". Relleno prohibido: "imprecisión", "jugada más débil", "mejora la posición", "actividad", "iniciativa".`,
+  de: `SO SPRICHST DU: wie ein Freund, der neben dem Spieler am Brett sitzt. Kurze, alltägliche Sätze. Sag, was mit den Figuren passiert: wer was schlägt, welche Figur allein bleibt, wohin der König laufen muss. Nenne ein Feld nur, wenn der Satz sonst unklar ist, und nie als "von … nach …": sag "die Dame kommt an den König heran", nicht "die Dame von c2 nach h7". Verbotene Floskeln: "Ungenauigkeit", "schwächerer Zug", "verbessert die Stellung", "Aktivität", "Initiative".`,
+  ru: `КАК ГОВОРИТЬ: как друг, который сидит рядом с игроком за доской. Короткие, повседневные предложения. Скажи, что происходит с фигурами: кто что забирает, какая фигура остаётся одна, куда приходится бежать королю. Называй поле, только если без него непонятно, и никогда в виде "с … на …": скажи "ферзь подходит к королю", а не "ферзь с c2 на h7". Запрещённые пустые слова: "неточность", "более слабый ход", "улучшает позицию", "активность", "инициатива".`,
+  fr: `COMMENT PARLER : comme un ami assis à côté du joueur devant l'échiquier, toujours en le vouvoyant. Des phrases courtes, de tous les jours. Dites ce qui arrive aux pièces : qui prend quoi, quelle pièce reste seule, où le roi doit fuir. Ne nommez une case que si la phrase n'est pas claire sans elle, et jamais sous la forme « de … à … » : dites « la dame s'approche du roi », pas « la dame de c2 à h7 ». Remplissage interdit : « imprécision », « coup plus faible », « améliore la position », « activité », « initiative ».`,
+  uk: `ЯК ГОВОРИТИ: як друг, що сидить поруч із гравцем за дошкою. Короткі, буденні речення. Скажи, що відбувається з фігурами: хто що забирає, яка фігура лишається сама, куди доводиться тікати королю. Називай поле, лише якщо без нього незрозуміло, і ніколи у вигляді "з … на …": скажи "ферзь підходить до короля", а не "ферзь з c2 на h7". Заборонені порожні слова: "неточність", "слабший хід", "покращує позицію", "активність", "ініціатива".`,
+  ar: `كيف تتحدث: كصديق يجلس بجانب اللاعب أمام الرقعة. جمل قصيرة ويومية. قل ما يحدث للقطع: من يأخذ ماذا، وأي قطعة تبقى وحدها، وإلى أين يهرب الملك. لا تذكر مربعًا إلا إذا كانت الجملة غير واضحة بدونه، ولا تكتب أبدًا "من … إلى …": قل "تقترب الملكة من الملك". عبارات فارغة ممنوعة: "عدم دقة"، "نقلة أضعف"، "تحسن الوضعية"، "النشاط"، "المبادرة".`,
+  fa: `چطور حرف بزنی: مثل دوستی که کنار بازیکن پای صفحه نشسته است. جمله‌های کوتاه و روزمره. بگو چه بر سر مهره‌ها می‌آید: چه کسی چه چیزی را می‌گیرد، کدام مهره تنها می‌ماند، شاه باید به کجا فرار کند. خانه را فقط وقتی نام ببر که جمله بدون آن روشن نیست، و هرگز به شکل «از … به …»: بگو «وزیر به شاه نزدیک می‌شود». حرف‌های توخالی ممنوع: «بی‌دقتی»، «حرکت ضعیف‌تر»، «موقعیت را بهتر می‌کند»، «فعالیت»، «ابتکار عمل».`,
+};
+
+// The two scenarios of a key moment. "result" is worked out from the played-out
+// line; without this the model turned a rook trade into "won material".
+const SCENARIOS: Record<Language, string> = {
+  en: `THE TWO SCENARIOS: FACTS.moment.if_played is how the game goes on after this move, move by move, and "result" is how it ends. FACTS.moment.if_better is the same for the better move. In what_happened tell the first scenario as a little story, in why_it_matters the second. About pieces won or lost say ONLY what "result" says: if it says the pieces are traded or nobody loses a piece, never claim that a piece was lost, won or left unprotected. Never swap who wins and who loses: if "result" says "you win a pawn", the player WINS a pawn, even when it is the opponent's better move — then the player simply wins less.`,
+  bg: `ДВАТА СЦЕНАРИЯ: FACTS.moment.if_played е как продължава играта след този ход, ход по ход, а "result" е как свършва. FACTS.moment.if_better е същото за по-добрия ход. В what_happened разкажи първия сценарий като малка история, а в why_it_matters — втория. За спечелени и загубени фигури казвай САМО това, което пише в "result": ако там пише, че фигурите се разменят или че никой не губи фигура, никога не твърди, че е загубена, спечелена или оставена без защита фигура. Никога не разменяй кой печели и кой губи: ако в "result" пише „ти печелиш пешка“, играчът ПЕЧЕЛИ пешка, дори това да е по-добрият ход на противника — тогава играчът просто печели по-малко.`,
+  es: `LOS DOS ESCENARIOS: FACTS.moment.if_played es cómo sigue la partida tras esta jugada, paso a paso, y "result" es cómo acaba. FACTS.moment.if_better es lo mismo para la jugada mejor. En what_happened cuenta el primer escenario como una pequeña historia, en why_it_matters el segundo. Sobre piezas ganadas o perdidas di SOLO lo que dice "result": si dice que se cambian o que nadie pierde una pieza, nunca afirmes que una pieza se perdió, se ganó o quedó sin protección. Nunca cambies quién gana y quién pierde: si "result" dice que tú ganas un peón, el jugador GANA un peón, aunque sea la jugada mejor del rival; entonces simplemente gana menos.`,
+  de: `DIE ZWEI SZENARIEN: FACTS.moment.if_played zeigt Zug für Zug, wie es nach diesem Zug weitergeht, und "result", wie es endet. FACTS.moment.if_better ist dasselbe für den besseren Zug. Erzähl in what_happened das erste Szenario als kleine Geschichte, in why_it_matters das zweite. Über gewonnene oder verlorene Figuren sag NUR, was in "result" steht: Steht dort, dass getauscht wird oder niemand eine Figur verliert, behaupte nie, eine Figur sei verloren, gewonnen oder ungedeckt. Vertausche nie, wer gewinnt und wer verliert: Steht in "result", dass du einen Bauern gewinnst, dann GEWINNT der Spieler einen Bauern, auch beim besseren Zug des Gegners — er gewinnt dann nur weniger.`,
+  ru: `ДВА СЦЕНАРИЯ: FACTS.moment.if_played — как игра идёт дальше после этого хода, ход за ходом, а "result" — чем всё кончается. FACTS.moment.if_better — то же для лучшего хода. В what_happened расскажи первый сценарий как маленькую историю, в why_it_matters — второй. О выигранных и потерянных фигурах говори ТОЛЬКО то, что написано в "result": если там размен или никто не теряет фигуру, никогда не утверждай, что фигура потеряна, выиграна или осталась без защиты. Никогда не меняй местами, кто выигрывает и кто теряет: если в "result" сказано, что ты выигрываешь пешку, игрок ВЫИГРЫВАЕТ пешку, даже если это лучший ход соперника, — просто выигрывает меньше.`,
+  fr: `LES DEUX SCÉNARIOS : FACTS.moment.if_played montre comment la partie continue après ce coup, coup par coup, et "result" comment cela finit. FACTS.moment.if_better est la même chose pour le meilleur coup. Dans what_happened, racontez le premier scénario comme une petite histoire, dans why_it_matters le second. Sur les pièces gagnées ou perdues, dites SEULEMENT ce que dit "result" : s'il parle d'échange ou dit que personne ne perd de pièce, n'affirmez jamais qu'une pièce est perdue, gagnée ou sans protection. N'inversez jamais qui gagne et qui perd : si "result" dit que vous gagnez un pion, le joueur GAGNE un pion, même avec le meilleur coup de l'adversaire ; il gagne simplement moins.`,
+  uk: `ДВА СЦЕНАРІЇ: FACTS.moment.if_played — як гра йде далі після цього ходу, хід за ходом, а "result" — чим усе закінчується. FACTS.moment.if_better — те саме для кращого ходу. У what_happened розкажи перший сценарій як маленьку історію, у why_it_matters — другий. Про виграні й втрачені фігури кажи ЛИШЕ те, що написано в "result": якщо там розмін або ніхто не втрачає фігуру, ніколи не стверджуй, що фігуру втрачено, виграно чи лишено без захисту. Ніколи не міняй місцями, хто виграє і хто втрачає: якщо в "result" сказано, що ти виграєш пішака, гравець ВИГРАЄ пішака, навіть якщо це кращий хід суперника, — просто виграє менше.`,
+  ar: `السيناريوهان: يبيّن FACTS.moment.if_played كيف تستمر المباراة بعد هذه النقلة خطوة بخطوة، و"result" كيف تنتهي. وFACTS.moment.if_better هو الشيء نفسه للنقلة الأفضل. احكِ السيناريو الأول كقصة قصيرة في what_happened، والثاني في why_it_matters. عن القطع المكتسبة أو المفقودة قل فقط ما ورد في "result": إذا ذكر تبادلًا أو أن أحدًا لا يخسر قطعة، فلا تدّعِ أبدًا أن قطعة ضاعت أو كُسبت أو بقيت دون حماية. لا تعكس أبدًا من يكسب ومن يخسر: إذا ذكر "result" أنك تكسب بيدقًا فاللاعب يكسب بيدقًا، حتى لو كانت هذه نقلة الخصم الأفضل؛ عندها يكسب أقل فقط.`,
+  fa: `دو سناریو: FACTS.moment.if_played نشان می‌دهد بازی بعد از این حرکت، حرکت به حرکت، چطور ادامه پیدا می‌کند و "result" پایان آن است. FACTS.moment.if_better همان چیز برای حرکت بهتر است. در what_happened سناریوی اول را مثل یک داستان کوتاه تعریف کن و در why_it_matters دومی را. دربارهٔ مهره‌های برده یا باخته فقط همان را بگو که در "result" آمده: اگر آنجا تعویض است یا هیچ‌کس مهره‌ای از دست نمی‌دهد، هرگز ادعا نکن که مهره‌ای از دست رفته، برده شده یا بی‌دفاع مانده است. هرگز جای برنده و بازنده را عوض نکن: اگر در "result" آمده که تو یک سرباز می‌بری، بازیکن یک سرباز می‌برد، حتی اگر حرکت بهترِ حریف باشد؛ در آن صورت فقط کمتر می‌برد.`,
+};
+
 const REVIEW_TEXT: Record<Language, ReviewText> = {
   en: {
     jsonHard: `\n\nR10. Reply with EXACTLY ONE JSON object matching the schema in TASK. No prose outside the JSON. No markdown fences. No extra keys.`,
@@ -107,8 +139,8 @@ Schema: { "prose": string }`,
 ${MOMENT_SCHEMA}`,
     taskMomentOpponent: `TASK: This key moment was the OPPONENT's move, not the player's. Never write "you played" about it. Slots:
 - title: ≤6 words, no period at the end, about the opponent's move.
-- what_happened: 1-2 sentences — what the opponent played and the verdict.
-- why_it_matters: 1-2 sentences — what it meant for you: the chance it gave you (FACTS.moment.best_reply is how to punish it), and whether your answer (FACTS.moment.your_answer) took that chance.
+- what_happened: 1-2 sentences — what the opponent did and what it lets you do (FACTS.moment.if_played), and whether your real answer (FACTS.moment.your_answer) used it.
+- why_it_matters: 1-2 sentences — what the OPPONENT should have played instead (FACTS.moment.better_move is their move, never yours) and what would have happened to you then (FACTS.moment.if_better).
 - what_to_learn: 1 sentence — what to look for when the opponent does this.
 ${MOMENT_SCHEMA}`,
     taskSummary: `TASK: Write the coach's summary of this game for the player ("you"). Tell the story with the concrete facts:
@@ -137,7 +169,7 @@ Schema: { "summary": string (3-5 sentences), "skill_assessment": string (1 sente
 Schema: { "prose": string }`,
     taskMomentOwn: `TASK: هذه اللحظة الحاسمة كانت نقلة اللاعب نفسه. title: ست كلمات على الأكثر دون نقطة. what_happened: جملة أو جملتان عما لعبته وما حققته أو سمحت به باستخدام FACTS.moment.why وFACTS.moment.best_reply. why_it_matters: جملة أو جملتان عن FACTS.moment.better_move وما تحققه أو سبب نجاح النقلة الجيدة. what_to_learn: جملة عن FACTS.moment.takeaway إن وُجد.
 ${MOMENT_SCHEMA}`,
-    taskMomentOpponent: `TASK: هذه نقلة الخصم وليست نقلة اللاعب. لا تنسبها للاعب. title: ست كلمات على الأكثر دون نقطة. what_happened: جملة أو جملتان عن نقلة الخصم والحكم عليها. why_it_matters: جملة أو جملتان عن الفرصة التي منحتك إياها (FACTS.moment.best_reply) وهل استغلها FACTS.moment.your_answer. what_to_learn: جملة عما يجب البحث عنه لاحقًا.
+    taskMomentOpponent: `TASK: هذه نقلة الخصم وليست نقلة اللاعب. لا تنسبها للاعب. title: ست كلمات على الأكثر دون نقطة. what_happened: جملة أو جملتان عما فعله الخصم وما يتيحه لك (FACTS.moment.if_played) وهل استفاد ردك الفعلي (FACTS.moment.your_answer) من ذلك. why_it_matters: جملة أو جملتان عما كان على الخصم أن يلعبه (FACTS.moment.better_move نقلته هو وليست نقلتك أبدًا) وما كان سيحدث لك عندها (FACTS.moment.if_better). what_to_learn: جملة عما يجب البحث عنه لاحقًا.
 ${MOMENT_SCHEMA}`,
     taskSummary: `TASK: اكتب ملخص المدرب مخاطبًا اللاعب. اشرح كيف حُسمت المباراة حسب FACTS.turning_point مع وصف النقلة ومن لعبها، وأمرًا أجدته حسب FACTS.your_best_moves وأهم ما ينبغي إصلاحه حسب FACTS.your_costliest_moves مع النقلة الأفضل. إن وُجدت FACTS.opponent_gifts فوضح هل استغللتها. لا تكرر نسب الدقة أو التصنيف أو أعداد التصنيفات. لا تستخدم عبارات عامة ما لم تدعمها FACTS. لا تذكر نقص البيانات أو FACTS أو المحرك.
 Schema: { "summary": string (3-5 sentences), "skill_assessment": string (1 sentence), "opening_prose": string (≤2 sentences) }`,
@@ -174,8 +206,8 @@ Schema: { "summary": string (3-5 sentences), "skill_assessment": string (1 sente
 طرح: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskMomentOpponent: `TASK: این لحظهٔ کلیدی حرکت حریف بود، نه بازیکن. هرگز درباره‌اش ننویس «تو بازی کردی». فیلدها:
 - title: حداکثر ۶ کلمه، بدون نقطه در پایان، دربارهٔ حرکت حریف.
-- what_happened: ۱ تا ۲ جمله — حریف چه بازی کرد و حکم آن چه بود.
-- why_it_matters: ۱ تا ۲ جمله — برای تو چه معنایی داشت: فرصتی که به تو داد (FACTS.moment.best_reply راه تنبیه آن است)، و اینکه جواب تو (FACTS.moment.your_answer) از آن فرصت استفاده کرد یا نه.
+- what_happened: ۱ تا ۲ جمله — حریف چه کرد و این چه امکانی به تو می‌دهد (FACTS.moment.if_played)، و اینکه جواب واقعی تو (FACTS.moment.your_answer) از آن استفاده کرد یا نه.
+- why_it_matters: ۱ تا ۲ جمله — حریف باید چه بازی می‌کرد (FACTS.moment.better_move حرکت اوست، هرگز حرکت تو نیست) و آن وقت چه بر سر تو می‌آمد (FACTS.moment.if_better).
 - what_to_learn: ۱ جمله — وقتی حریف چنین کاری می‌کند دنبال چه بگردی.
 طرح: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskSummary: `TASK: جمع‌بندی مربی از این بازی را برای بازیکن («تو») بنویس. داستان بازی را با واقعیت‌های مشخص تعریف کن:
@@ -217,8 +249,8 @@ Schema: { "summary": string (3-5 sentences), "skill_assessment": string (1 sente
 Схема: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskMomentOpponent: `TASK: Този ключов момент е ход на ПРОТИВНИКА, не на играча. Никога не пиши "ти изигра" за него. Слотове:
 - title: ≤6 думи, без точка в края, за хода на противника.
-- what_happened: 1-2 изречения — какво изигра противникът и оценката на хода.
-- why_it_matters: 1-2 изречения — какво означаваше това за теб: шансът, който ти даде (FACTS.moment.best_reply е как се наказва), и дали твоят отговор (FACTS.moment.your_answer) го използва.
+- what_happened: 1-2 изречения — какво направи противникът и какво ти позволява това (FACTS.moment.if_played), и дали истинският ти отговор (FACTS.moment.your_answer) го използва.
+- why_it_matters: 1-2 изречения — какво е трябвало да играе ПРОТИВНИКЪТ (FACTS.moment.better_move е негов ход, никога твой) и какво щеше да ти се случи тогава (FACTS.moment.if_better).
 - what_to_learn: 1 изречение — какво да търсиш, когато противникът направи такова нещо.
 Схема: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskSummary: `TASK: Напиши обобщението на треньора за тази партия към играча ("ти"). Разкажи историята с конкретните факти:
@@ -260,8 +292,8 @@ Esquema: { "prose": string }`,
 Esquema: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskMomentOpponent: `TASK: Este momento clave fue una jugada del RIVAL, no del jugador. Nunca escribas "jugaste" sobre ella. Campos:
 - title: ≤6 palabras, sin punto final, sobre la jugada del rival.
-- what_happened: 1-2 frases — qué jugó el rival y el veredicto.
-- why_it_matters: 1-2 frases — qué significó para ti: la oportunidad que te dio (FACTS.moment.best_reply es cómo castigarla) y si tu respuesta (FACTS.moment.your_answer) la aprovechó.
+- what_happened: 1-2 frases — qué hizo el rival y qué te permite (FACTS.moment.if_played), y si tu respuesta real (FACTS.moment.your_answer) lo aprovechó.
+- why_it_matters: 1-2 frases — qué debería haber jugado EL RIVAL (FACTS.moment.better_move es su jugada, nunca la tuya) y qué te habría pasado entonces (FACTS.moment.if_better).
 - what_to_learn: 1 frase — qué buscar cuando el rival hace algo así.
 Esquema: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskSummary: `TASK: Escribe el resumen del entrenador de esta partida para el jugador ("tú"). Cuenta la historia con los hechos concretos:
@@ -303,8 +335,8 @@ Schema: { "prose": string }`,
 Schema: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskMomentOpponent: `TASK: Dieser Schlüsselmoment war ein Zug des GEGNERS, nicht des Spielers. Schreib nie "du hast gespielt" darüber. Felder:
 - title: ≤6 Wörter, kein Punkt am Ende, über den Zug des Gegners.
-- what_happened: 1-2 Sätze — was der Gegner gespielt hat und das Urteil.
-- why_it_matters: 1-2 Sätze — was es für dich bedeutete: die Chance, die es dir gab (FACTS.moment.best_reply zeigt, wie man es bestraft), und ob deine Antwort (FACTS.moment.your_answer) sie genutzt hat.
+- what_happened: 1-2 Sätze — was der Gegner getan hat und was dir das erlaubt (FACTS.moment.if_played), und ob deine echte Antwort (FACTS.moment.your_answer) es genutzt hat.
+- why_it_matters: 1-2 Sätze — was der GEGNER hätte spielen sollen (FACTS.moment.better_move ist sein Zug, nie deiner) und was dir dann passiert wäre (FACTS.moment.if_better).
 - what_to_learn: 1 Satz — worauf du achten solltest, wenn der Gegner so etwas spielt.
 Schema: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskSummary: `TASK: Schreib die Zusammenfassung des Trainers zu dieser Partie für den Spieler. Duze ihn, aber ohne Begrüßung und ohne "du" als Anrede. Erzähl die Geschichte mit den konkreten Fakten:
@@ -346,8 +378,8 @@ Schema: { "summary": string (3-5 Sätze), "skill_assessment": string (1 Satz: wa
 Схема: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskMomentOpponent: `TASK: Этот ключевой момент — ход СОПЕРНИКА, а не игрока. Никогда не пиши о нём "ты сыграл". Поля:
 - title: ≤6 слов, без точки в конце, о ходе соперника.
-- what_happened: 1-2 предложения — что сыграл соперник и вердикт.
-- why_it_matters: 1-2 предложения — что это значило для тебя: шанс, который он дал (FACTS.moment.best_reply — как его наказать), и использовал ли его твой ответ (FACTS.moment.your_answer).
+- what_happened: 1-2 предложения — что сделал соперник и что это тебе позволяет (FACTS.moment.if_played), и использует ли это твой настоящий ответ (FACTS.moment.your_answer).
+- why_it_matters: 1-2 предложения — как надо было сыграть СОПЕРНИКУ (FACTS.moment.better_move — его ход, никогда не твой) и что тогда было бы с тобой (FACTS.moment.if_better).
 - what_to_learn: 1 предложение — на что смотреть, когда соперник так делает.
 Схема: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskSummary: `TASK: Напиши итог тренера по этой партии для игрока ("ты"), без глаголов прошедшего времени с родом. Расскажи историю на конкретных фактах:
@@ -389,8 +421,8 @@ Schéma : { "prose": string }`,
 Schéma : { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskMomentOpponent: `TASK: Ce moment clé était un coup de l'ADVERSAIRE, pas du joueur. N'écrivez jamais "vous avez joué" à son sujet. Vouvoyez le joueur. Champs :
 - title : ≤6 mots, sans point final, sur le coup de l'adversaire.
-- what_happened : 1-2 phrases — ce que l'adversaire a joué et le verdict.
-- why_it_matters : 1-2 phrases — ce que cela signifiait pour vous : l'occasion que cela vous a donnée (FACTS.moment.best_reply montre comment le punir), et si votre réponse (FACTS.moment.your_answer) l'a saisie.
+- what_happened : 1-2 phrases — ce que l'adversaire a fait et ce que cela vous permet (FACTS.moment.if_played), et si votre vraie réponse (FACTS.moment.your_answer) en a profité.
+- why_it_matters : 1-2 phrases — ce que L'ADVERSAIRE aurait dû jouer (FACTS.moment.better_move est son coup, jamais le vôtre) et ce qui vous serait arrivé alors (FACTS.moment.if_better).
 - what_to_learn : 1 phrase — ce qu'il faut chercher quand l'adversaire fait cela.
 Schéma : { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskSummary: `TASK: Écrivez le bilan du coach sur cette partie pour le joueur, en le vouvoyant. Racontez l'histoire avec les faits concrets :
@@ -432,8 +464,8 @@ Schéma : { "summary": string (3-5 phrases), "skill_assessment": string (1 phras
 Схема: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskMomentOpponent: `TASK: Цей ключовий момент — хід СУПЕРНИКА, а не гравця. Ніколи не пиши про нього, що це хід гравця. Поля:
 - title: ≤6 слів, без крапки в кінці, про хід суперника.
-- what_happened: 1-2 речення — що зіграв суперник і вердикт.
-- why_it_matters: 1-2 речення — що це означало для тебе: шанс, який він дав (FACTS.moment.best_reply — як його покарати), і чи використала його твоя відповідь (FACTS.moment.your_answer).
+- what_happened: 1-2 речення — що зробив суперник і що це тобі дозволяє (FACTS.moment.if_played), і чи використовує це твоя справжня відповідь (FACTS.moment.your_answer).
+- why_it_matters: 1-2 речення — як мав зіграти СУПЕРНИК (FACTS.moment.better_move — його хід, ніколи не твій) і що тоді було б із тобою (FACTS.moment.if_better).
 - what_to_learn: 1 речення — на що звертати увагу, коли суперник так робить.
 Схема: { "title": string, "what_happened": string, "why_it_matters": string, "what_to_learn": string }`,
     taskSummary: `TASK: Напиши підсумок тренера щодо цієї партії для гравця ("ти"), без дієслів минулого часу з родом. Розкажи історію на конкретних фактах:
@@ -500,6 +532,9 @@ export interface BuildReviewArgs {
   userId?: number;
   onProgress?: (ev: ProgressEvent) => void;
   signal?: AbortSignal;
+  /** How each key moment went on (move number and side → how it ends), filled
+   *  in while the moments are written, so the summary tells the same story. */
+  endings?: Map<string, string>;
   /** Called whenever a part had to be written without the model. */
   onFallback?: () => void;
 }
@@ -535,12 +570,15 @@ const COSTLY: Classification[] = ['mistake', 'blunder', 'miss'];
 function describeMove(m: AnalyzedMove, userColor: 'white' | 'black', language: Language, audience: Audience) {
   const text = reviewText(language);
   const better = m.best_move_san && m.best_move_san !== m.san ? sanToNatural(m.best_move_san, m.fen_before, language, audience) : null;
+  const by = sideOf(m.ply) === userColor ? text.you : text.opponent;
   return {
     move_number: moveNumber(m.ply),
-    by: sideOf(m.ply) === userColor ? text.you : text.opponent,
+    by,
     played: sanToNatural(m.san, m.fen_before, language, audience),
     verdict: verdictPhrase(m.classification, language),
-    ...(better && BAD.includes(m.classification) ? { better_move: better } : {}),
+    // Only for the player's own moves: next to an opponent's move the model read
+    // it as something the player had missed.
+    ...(better && by === text.you && BAD.includes(m.classification) ? { better_move: better } : {}),
   };
 }
 
@@ -587,7 +625,7 @@ async function callPhase(
   };
 
   const sys = systemPrompt(audience, language) + text.jsonHard;
-  const task = `FACTS:\n${JSON.stringify(facts, null, 2)}\n\n${text.taskPhase(phaseLabelLocal)}`;
+  const task = `FACTS:\n${JSON.stringify(facts, null, 2)}\n\n${text.taskPhase(phaseLabelLocal)}\n\n${VOICE[language] ?? VOICE.en}`;
 
   try {
     const result = await chatJsonRetry<{ prose?: string }>([
@@ -615,6 +653,8 @@ function fallbackPhase(phase: GamePhase, slice: AnalyzedMove[], userColor: 'whit
   return text.fallbackPhaseCostly(text.phase[phase], d.move_number, d.played, d.better_move ?? null);
 }
 
+type StoryFacts = { moves: string[]; result: string } | null;
+
 /** The FACTS for one key moment. Exported for tests. */
 export async function keyMomentFacts(
   moment: KeyMomentSummary,
@@ -628,12 +668,11 @@ export async function keyMomentFacts(
   const byUser = moment.side === userColor;
   const played = sanToNatural(moment.san, moment.fen_before, language, audience);
   const best = moment.best_san && moment.best_san !== moment.san ? sanToNatural(moment.best_san, moment.fen_before, language, audience) : null;
-  const pv = pvToNaturalSan(moment.best_pv, moment.fen_before, language, audience, 3);
   // Piece inventory from the PLAYER's side, whoever moved — "your pieces"
   // must always be the player's.
   const board = boardPiecesNatural(moment.fen_before, userColor, language, audience);
-  const move = moves.find((m) => m.ply === moment.ply);
-  const wp = move ? moverWinPct(move) : null;
+  const prev = moves.find((m) => m.ply === moment.ply - 1);
+  const reply = moves.find((m) => m.ply === moment.ply + 1);
 
   // The coach's deterministic facts: what the move did or allowed, the best
   // answer to it, the better move and what that does. Engine-backed; if the
@@ -645,11 +684,15 @@ export async function keyMomentFacts(
     classification: moment.classification,
     userId: userId ?? 0,
     ownMove: byUser,
+    playerColor: userColor,
+    best_pv: moment.best_pv,
+    reply_pv: reply?.best_pv,
+    previous: prev ? { fen: prev.fen_before, san: prev.san } : null,
   }, language, audience).catch(() => null);
   const c = coaching?.facts ?? {};
 
   // For the opponent's move: how the player answered it.
-  const next = byUser ? null : moves.find((m) => m.ply === moment.ply + 1);
+  const next = byUser ? null : reply;
   const yourAnswer = next ? {
     played: sanToNatural(next.san, next.fen_before, language, audience),
     verdict: verdictPhrase(next.classification, language),
@@ -670,7 +713,8 @@ export async function keyMomentFacts(
       // The strongest answer to the move that was played.
       best_reply: (c.opponent_reply as string | null | undefined) ?? null,
       better_move: (c.better_move as string | null | undefined) ?? best,
-      engine_pv: pv,
+      if_played: (c.if_played as StoryFacts | undefined) ?? null,
+      if_better: (c.if_better as StoryFacts | undefined) ?? null,
       takeaway: byUser ? ((c.takeaway as string | null | undefined) ?? null) : null,
       ...(yourAnswer ? { your_answer: yourAnswer } : {}),
       your_pieces: board.player,
@@ -690,10 +734,11 @@ async function callKeyMoment(
   // The facts first: they are also what the player gets if the model fails.
   const facts = await keyMomentFacts(moment, moves, userColor, language, audience, args.userId).catch(() => null);
   const plain = () => { args.onFallback?.(); return fallbackMoment(moment, facts?.moment ?? null, byUser, language); };
+  if (facts?.moment.if_played) args.endings?.set(`${facts.moment.move_number} ${facts.moment.who_moved}`, facts.moment.if_played.result);
   if (!facts) return { ...moment, title: text.keyMoment, prose: plain(), by_user: byUser };
   try {
     const sys = systemPrompt(audience, language) + text.jsonHard;
-    const task = `FACTS:\n${JSON.stringify(facts, null, 2)}\n\n${byUser ? text.taskMomentOwn : text.taskMomentOpponent}`;
+    const task = `FACTS:\n${JSON.stringify(facts, null, 2)}\n\n${byUser ? text.taskMomentOwn : text.taskMomentOpponent}\n\n${SCENARIOS[language] ?? SCENARIOS.en}\n\n${VOICE[language] ?? VOICE.en}`;
     const result = await chatJsonRetry<{ title?: string; what_happened?: string; why_it_matters?: string; what_to_learn?: string; prose?: string }>([
       { role: 'system', content: sys },
       { role: 'user', content: task },
@@ -718,9 +763,10 @@ export function fallbackMoment(m: KeyMomentSummary, f: MomentFacts | null, byUse
   if (!f) return byUser ? fallbackText({ verdict }, language) : text.fallbackMomentOpponent(moveNumber(m.ply), verdict);
   if (!byUser) {
     // The opponent's move: what it was, and how to punish it.
-    return [text.fallbackMomentOpponent(moveNumber(m.ply), verdict), ...f.why, f.best_reply ?? ''].filter(Boolean).join(' ');
+    const after = f.if_played ? storyText(language).after(f.if_played.result) : f.best_reply ?? '';
+    return [...new Set([text.fallbackMomentOpponent(moveNumber(m.ply), verdict), ...f.why, after])].filter(Boolean).join(' ');
   }
-  return fallbackText({ verdict, why: f.why, opponent_reply: f.best_reply, better_move: f.better_move, takeaway: f.takeaway }, language);
+  return fallbackText({ verdict, why: f.why, if_played: f.if_played, opponent_reply: f.best_reply, better_move: f.better_move, if_better: f.if_better, takeaway: f.takeaway }, language);
 }
 
 /** The FACTS for the summary. Exported for tests. */
@@ -791,8 +837,15 @@ async function callSummary(args: BuildReviewArgs): Promise<{ summary: string; sk
   const { analysis, userColor, language, audience, signal } = args;
   const { facts, counts, userAcc, userElo } = summaryFacts(analysis, args.pgn, userColor, language, audience);
   const text = reviewText(language);
+  const withEnding = <M extends { move_number: number; by: string }>(m: M) => {
+    const ending = args.endings?.get(`${m.move_number} ${m.by}`);
+    return ending ? { ...m, what_followed: ending } : m;
+  };
+  if (facts.turning_point) facts.turning_point = withEnding(facts.turning_point);
+  facts.your_costliest_moves = facts.your_costliest_moves.map(withEnding);
+  facts.opponent_gifts = facts.opponent_gifts.map(withEnding);
   const sys = systemPrompt(audience, language) + text.jsonHard;
-  const task = `FACTS:\n${JSON.stringify(facts, null, 2)}\n\n${text.taskSummary}`;
+  const task = `FACTS:\n${JSON.stringify(facts, null, 2)}\n\n${text.taskSummary}\n\n${VOICE[language] ?? VOICE.en}`;
 
   try {
     const result = await chatJsonRetry<{ summary?: string; skill_assessment?: string; opening_prose?: string }>([
@@ -834,7 +887,7 @@ export async function buildGameReview(argsIn: BuildReviewArgs): Promise<GameRevi
   // A review the model couldn't (fully) write is still shown, but marked, so
   // it isn't cached for good: the next visit asks the model again.
   let degraded = false;
-  const args: BuildReviewArgs = { ...argsIn, onFallback: () => { degraded = true; argsIn.onFallback?.(); } };
+  const args: BuildReviewArgs = { ...argsIn, endings: new Map(), onFallback: () => { degraded = true; argsIn.onFallback?.(); } };
   const total = totalSteps(args);
   let done = 0;
   const fire = (step: ProgressEvent['step'], extra?: Partial<ProgressEvent>) => {

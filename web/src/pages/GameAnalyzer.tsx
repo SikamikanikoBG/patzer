@@ -14,12 +14,12 @@ import GameReportCard, { type MovePick } from '../components/GameReportCard';
 import MoveExplanation from '../components/MoveExplanation';
 import GameReportPanel, { type GameReviewProse } from '../components/GameReportPanel';
 import KeyMomentsList from '../components/KeyMomentsList';
-import ReviewTeacher from '../components/ReviewTeacher';
+import ReviewTeacher, { type Demo } from '../components/ReviewTeacher';
 import type { CoachMood } from '../components/CoachCharacter';
 import { PHONE_QUERY, REVIEW_THREE_COLUMN_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { cn } from '../lib/utils';
 import { useImmersive } from '../state/immersive';
-import { adjacentMoment, fastForwardDelay, gameHeadline } from '../lib/gameStory';
+import { adjacentMoment, fastForwardDelay, gameHeadline, winnerOf } from '../lib/gameStory';
 import OpeningBanner from '../components/OpeningBanner';
 import ClassificationBadge from '../components/ClassificationBadge';
 import CapturedPieces from '../components/CapturedPieces';
@@ -230,7 +230,21 @@ export default function GameAnalyzer() {
     step();
   }, [stopTravel, reduceMotion]);
   /** Manual navigation: stops a fast-forward in progress. */
-  const nav = useCallback((v: number | ((p: number) => number)) => { stopTravel(); setPly(v); }, [stopTravel]);
+  const nav = useCallback((v: number | ((p: number) => number)) => { stopTravel(); setDemo(null); setPly(v); }, [stopTravel]);
+
+  // A scenario from the coach: the board plays it move by move from the
+  // position before the key moment. Going to any other move ends it.
+  const [demo, setDemo] = useState<Demo | null>(null);
+  useEffect(() => { setDemo(null); }, [ply, gameId]);
+  useEffect(() => {
+    if (!demo || demo.step >= demo.story.moves.length) return;
+    const id = window.setTimeout(() => {
+      const next = demo.story.moves[demo.step]!;
+      soundForMove(inferMoveFlagsFromSan(next.san));
+      setDemo({ ...demo, step: demo.step + 1 });
+    }, demo.step === 0 ? 700 : 1500);
+    return () => window.clearTimeout(id);
+  }, [demo]);
 
   // Keep ?ply= in the URL so refresh + share work. Replace, don't push.
   useEffect(() => {
@@ -461,6 +475,9 @@ export default function GameAnalyzer() {
     progress: analyzeProgress ? String(analyzeProgress.percent) : '…',
   });
 
+  const demoMove = demo ? demo.story.moves[demo.step - 1] : undefined;
+  const demoFen = demo ? demoMove?.fen ?? demo.story.fen : undefined;
+
   const teacherProps = analysis ? {
     headline: headline,
     moment: keyMoment && move ? {
@@ -468,7 +485,10 @@ export default function GameAnalyzer() {
                   prose: momentProse?.prose,
                   title: momentProse?.title,
                   mine: data.game.user_color ? keyMoment.side === data.game.user_color : undefined,
+                  context: { previous: analysis.moves[ply - 2], next: analysis.moves[ply], playerColor: data.game.user_color },
                 } : null,
+    demo,
+    onDemo: (d: { kind: Demo['kind']; story: Demo['story'] } | null) => setDemo(d && { ...d, step: 0 }),
     momentIndex: momentPlies.indexOf(ply),
     momentCount: momentPlies.length,
     travelling: travel ? { to: analysis.moves[travel.target - 1] ?? null, dir: travel.dir } : null,
@@ -672,7 +692,7 @@ export default function GameAnalyzer() {
 
   const userColor0 = data.game.user_color;
   const r0 = data.game.result;
-  const summaryMood: CoachMood = userColor0 && ((r0 === '1-0' && userColor0 === 'white') || (r0 === '0-1' && userColor0 === 'black')) ? 'happy' : 'neutral';
+  const summaryMood: CoachMood = userColor0 && winnerOf(r0, userColor0) === userColor0 ? 'happy' : 'neutral';
 
   if (isPhone) {
     const step = 'btn-secondary h-12 w-11 shrink-0 p-0';
@@ -710,12 +730,12 @@ export default function GameAnalyzer() {
               <EvalBar cp={currentEvalCp} orientation={orientation} />
               <div className={`relative aspect-square min-w-0 flex-1 board-theme-${user?.profile.board_theme ?? 'green'}`}>
                 <ChessBoard
-                  fen={pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
+                  fen={demoFen ?? pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
                   orientation={orientation}
-                  lastMove={pos?.from && pos?.to ? [pos.from as never, pos.to as never] : undefined}
-                  arrows={arrow as never[]}
+                  lastMove={demo ? (demoMove ? [demoMove.from as never, demoMove.to as never] : undefined) : pos?.from && pos?.to ? [pos.from as never, pos.to as never] : undefined}
+                  arrows={(demo ? [] : arrow) as never[]}
                 />
-                {move && pos?.to && (
+                {move && pos?.to && !demo && (
                   <ClassificationBadge classification={move.classification} square={pos.to} orientation={orientation} />
                 )}
               </div>
@@ -746,12 +766,12 @@ export default function GameAnalyzer() {
             <button onClick={() => nav((p) => Math.max(0, p - 1))} className={step} title={t('review.prev')}><ChevronLeft className="h-6 w-6" /></button>
             {reviewing ? (
               teacherProps!.atStart ? (
-                <button onClick={teacherProps!.onNext} disabled={!!travel} className="btn-primary h-12 min-w-0 flex-1 px-2 text-base">
-                  <Play className="h-5 w-5 shrink-0 fill-white" /> <span className="truncate">{t('review.teacher.start')}</span>
+                <button onClick={teacherProps!.onNext} disabled={!!travel} className="btn-primary h-12 min-w-0 flex-1 px-2 text-sm leading-tight">
+                  <Play className="h-5 w-5 shrink-0 fill-white" /> <span className="line-clamp-2">{t('review.teacher.start')}</span>
                 </button>
               ) : (
-                <button onClick={teacherProps!.onNext} disabled={!teacherProps!.hasNext || !!travel} className="btn-primary h-12 min-w-0 flex-1 px-2 text-base" title={t('review.teacher.nextMoment')}>
-                  <span className="truncate">{t('review.teacher.nextMoment')}</span>
+                <button onClick={teacherProps!.onNext} disabled={!teacherProps!.hasNext || !!travel} className="btn-primary h-12 min-w-0 flex-1 px-2 text-sm leading-tight" title={t('review.teacher.nextMoment')}>
+                  <span className="line-clamp-2">{t('review.teacher.nextMoment')}</span>
                   <span className="shrink-0 font-mono text-xs opacity-80">{teacherProps!.momentIndex >= 0 ? teacherProps!.momentIndex + 1 : '–'}/{teacherProps!.momentCount}</span>
                 </button>
               )
@@ -934,12 +954,12 @@ export default function GameAnalyzer() {
             className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} max-w-[calc(100vh-5.5rem)]`}
           >
             <ChessBoard
-              fen={pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
+              fen={demoFen ?? pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
               orientation={orientation}
-              lastMove={pos?.from && pos?.to ? [pos.from as never, pos.to as never] : undefined}
-              arrows={arrow as never[]}
+              lastMove={demo ? (demoMove ? [demoMove.from as never, demoMove.to as never] : undefined) : pos?.from && pos?.to ? [pos.from as never, pos.to as never] : undefined}
+              arrows={(demo ? [] : arrow) as never[]}
             />
-            {move && pos?.to && (
+            {move && pos?.to && !demo && (
               <ClassificationBadge classification={move.classification} square={pos.to} orientation={orientation} />
             )}
           </div>
