@@ -92,10 +92,11 @@ router.post('/users', async (c) => {
   // Courtesy welcome email so the new user knows their account exists and where
   // to log in. Best-effort — an admin create never fails on a mail problem.
   if (email && isMailerConfigured()) {
-    const origin = new URL(c.req.url).origin;
-    const base = getSetting('public_base_url')?.replace(/\/+$/, '') || process.env.PUBLIC_BASE_URL?.replace(/\/+$/, '') || origin;
-    const tpl = welcomeTemplate(d.display_name, `${base}/login`);
-    void sendMail({ to: email, ...tpl });
+    const base = publicBaseUrl(c);
+    if (base) {
+      const tpl = welcomeTemplate(d.display_name, `${base}/login`);
+      void sendMail({ to: email, ...tpl });
+    }
   }
   return c.json({ id });
 });
