@@ -4,27 +4,18 @@
 // pieces (a game turns animation off because it reads as lag; in a lesson,
 // seeing the piece travel is the point).
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Chessground } from "chessground";
-import type { Api as CgApi } from "chessground/api";
-import type { DrawShape } from "chessground/draw";
-import type { Key } from "chessground/types";
-import { Star } from "lucide-react";
-import { PromotionPicker, type PieceLetter } from "../ChessBoard";
-import {
-  board as loadBoard,
-  castleByRook,
-  inCheck,
-  sideToMove,
-} from "../../learn/engine";
-import type { Side, Sq } from "../../learn/types";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Chessground } from 'chessground';
+import type { Api as CgApi } from 'chessground/api';
+import type { DrawShape } from 'chessground/draw';
+import type { Key } from 'chessground/types';
+import { Star } from 'lucide-react';
+import { PromotionPicker, type PieceLetter } from '../ChessBoard';
+import { board as loadBoard, castleByRook, inCheck, sideToMove } from '../../learn/engine';
+import type { Side, Sq } from '../../learn/types';
 
-export interface Flash {
-  sq: Sq;
-  kind: "good" | "bad";
-  id: number;
-}
+export interface Flash { sq: Sq; kind: 'good' | 'bad'; id: number }
 
 interface Props {
   fen: string;
@@ -45,25 +36,12 @@ interface Props {
 }
 
 export default function LessonBoard({
-  fen,
-  orientation,
-  dests,
-  onMove,
-  onSquare,
-  lastMove,
-  shapes,
-  stars,
-  found,
-  flashes,
-  resetKey,
+  fen, orientation, dests, onMove, onSquare, lastMove, shapes, stars, found, flashes, resetKey,
 }: Props) {
   const ref = useRef<HTMLDivElement | null>(null);
   const apiRef = useRef<CgApi | null>(null);
-  const [promotion, setPromotion] = useState<{
-    from: Sq;
-    to: Sq;
-    color: Side;
-  } | null>(null);
+  const shapesRef = useRef<DrawShape[]>([]);
+  const [promotion, setPromotion] = useState<{ from: Sq; to: Sq; color: Side } | null>(null);
 
   // chessground keeps the callbacks it was mounted with; read the latest props.
   const latest = useRef({ fen, onMove, onSquare });
@@ -71,12 +49,8 @@ export default function LessonBoard({
 
   function after(orig: Key, dest: Key) {
     const piece = loadBoard(latest.current.fen).get(orig as never);
-    if (piece?.type === "p" && (dest[1] === "8" || dest[1] === "1")) {
-      setPromotion({
-        from: orig,
-        to: dest,
-        color: piece.color === "w" ? "white" : "black",
-      });
+    if (piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1')) {
+      setPromotion({ from: orig, to: dest, color: piece.color === 'w' ? 'white' : 'black' });
       return;
     }
     latest.current.onMove?.(castleByRook(latest.current.fen, orig + dest));
@@ -91,7 +65,31 @@ export default function LessonBoard({
       animation: { enabled: true, duration: 220 },
       highlight: { lastMove: true, check: true },
       premovable: { enabled: false },
-      drawable: { enabled: true, visible: true },
+      drawable: {
+        enabled: true,
+        visible: true,
+        eraseOnClick: false,
+        onChange: (s) => {
+          shapesRef.current = s;
+        },
+      },
+      movable: { free: false, showDests: true, events: { after } },
+      events: { select: (key) => latest.current.onSquare?.(key) },
+    });apiRef.current = Chessground(ref.current, {
+      fen,
+      orientation,
+      coordinates: true,
+      animation: { enabled: true, duration: 220 },
+      highlight: { lastMove: true, check: true },
+      premovable: { enabled: false },
+      drawable: {
+        enabled: true,
+        visible: true,
+        eraseOnClick: false,
+        onChange: (s) => {
+          shapesRef.current = s;
+        }
+      },
       movable: { free: false, showDests: true, events: { after } },
       events: { select: (key) => latest.current.onSquare?.(key) },
     });
@@ -102,14 +100,14 @@ export default function LessonBoard({
     // lands on the square under the finger.
     const el = ref.current;
     const fresh = () => apiRef.current?.state.dom.bounds.clear();
-    el.addEventListener("mousedown", fresh, true);
-    el.addEventListener("touchstart", fresh, { capture: true, passive: true });
+    el.addEventListener('mousedown', fresh, true);
+    el.addEventListener('touchstart', fresh, { capture: true, passive: true });
     const ro = new ResizeObserver(() => apiRef.current?.redrawAll());
     ro.observe(el);
     return () => {
       ro.disconnect();
-      el.removeEventListener("mousedown", fresh, true);
-      el.removeEventListener("touchstart", fresh, true);
+      el.removeEventListener('mousedown', fresh, true);
+      el.removeEventListener('touchstart', fresh, true);
       apiRef.current?.destroy();
       apiRef.current = null;
     };
@@ -133,6 +131,7 @@ export default function LessonBoard({
     });
     api.selectSquare(null);
     api.setAutoShapes(shapes ?? []);
+    api.setShapes(shapesRef.current)
   }, [fen, orientation, dests, lastMove, shapes, resetKey]);
 
   function pick(piece: PieceLetter) {
@@ -143,31 +142,21 @@ export default function LessonBoard({
 
   const occupied = useMemo(() => {
     const out = new Set<Sq>();
-    for (const row of loadBoard(fen).board())
-      for (const p of row) if (p) out.add(p.square);
+    for (const row of loadBoard(fen).board()) for (const p of row) if (p) out.add(p.square);
     return out;
   }, [fen]);
 
   return (
     <div className="relative select-none" dir="ltr">
-      <div ref={ref} style={{ width: "100%", aspectRatio: "1 / 1" }} />
-      <Overlay
-        orientation={orientation}
-        stars={stars ?? []}
-        occupied={occupied}
-        found={found ?? []}
-        flashes={flashes ?? []}
-      />
+      <div ref={ref} style={{ width: '100%', aspectRatio: '1 / 1' }} />
+      <Overlay orientation={orientation} stars={stars ?? []} occupied={occupied} found={found ?? []} flashes={flashes ?? []} />
       {promotion && (
         <PromotionPicker
           color={promotion.color}
           square={promotion.to}
           orientation={orientation}
           onPick={pick}
-          onCancel={() => {
-            setPromotion(null);
-            apiRef.current?.set({ fen });
-          }}
+          onCancel={() => { setPromotion(null); apiRef.current?.set({ fen }); }}
         />
       )}
     </div>
@@ -176,38 +165,24 @@ export default function LessonBoard({
 
 // Stars, found squares and the green/red blink of a tap sit on a layer above
 // the pieces that ignores the pointer, like PieceEmotionsOverlay.
-function Overlay({
-  orientation,
-  stars,
-  occupied,
-  found,
-  flashes,
-}: {
-  orientation: Side;
-  stars: Sq[];
-  occupied: Set<Sq>;
-  found: Sq[];
-  flashes: Flash[];
+function Overlay({ orientation, stars, occupied, found, flashes }: {
+  orientation: Side; stars: Sq[]; occupied: Set<Sq>; found: Sq[]; flashes: Flash[];
 }) {
   const pos = (sq: Sq): React.CSSProperties => {
     const file = sq.charCodeAt(0) - 97;
     const rank = Number(sq[1]) - 1;
-    const flip = orientation === "black";
+    const flip = orientation === 'black';
     return {
       left: `${(flip ? 7 - file : file) * 12.5}%`,
       top: `${(flip ? rank : 7 - rank) * 12.5}%`,
-      width: "12.5%",
-      height: "12.5%",
+      width: '12.5%',
+      height: '12.5%',
     };
   };
   return (
     <div className="pointer-events-none absolute inset-0 z-[3]">
       {found.map((sq) => (
-        <div
-          key={`found-${sq}`}
-          className="absolute flex items-center justify-center"
-          style={pos(sq)}
-        >
+        <div key={`found-${sq}`} className="absolute flex items-center justify-center" style={pos(sq)}>
           <motion.div
             initial={{ scale: 0.4, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -222,26 +197,12 @@ function Overlay({
             className="absolute flex items-center justify-center"
             style={pos(sq)}
             initial={{ scale: 0, opacity: 0 }}
-            animate={{
-              scale: 1,
-              opacity: 1,
-              transition: { type: "spring", stiffness: 400, damping: 18 },
-            }}
-            exit={{
-              scale: 1.8,
-              opacity: 0,
-              rotate: 45,
-              transition: { duration: 0.35 },
-            }}
+            animate={{ scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 400, damping: 18 } }}
+            exit={{ scale: 1.8, opacity: 0, rotate: 45, transition: { duration: 0.35 } }}
           >
             {/* On a piece to capture, the star sits in the corner so the piece stays visible. */}
-            <Star
-              className={`fill-gold-500 text-gold-600 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)] ${
-                occupied.has(sq)
-                  ? "absolute right-[3%] top-[3%] h-[40%] w-[40%]"
-                  : "h-[55%] w-[55%]"
-              }`}
-            />
+            <Star className={`fill-gold-500 text-gold-600 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)] ${
+              occupied.has(sq) ? 'absolute right-[3%] top-[3%] h-[40%] w-[40%]' : 'h-[55%] w-[55%]'}`} />
           </motion.div>
         ))}
       </AnimatePresence>
@@ -249,7 +210,7 @@ function Overlay({
         {flashes.map((f) => (
           <motion.div
             key={f.id}
-            className={`absolute ${f.kind === "good" ? "bg-green-400/70" : "bg-bad/60"}`}
+            className={`absolute ${f.kind === 'good' ? 'bg-green-400/70' : 'bg-bad/60'}`}
             style={pos(f.sq)}
             initial={{ opacity: 0.9 }}
             animate={{ opacity: 0, transition: { duration: 0.9 } }}
