@@ -72,6 +72,7 @@ export default function LessonBoard({
         onChange: (s) => {
           shapesRef.current = s;
         },
+        defaultSnapToValidMove: true
       },
       movable: { free: false, showDests: true, events: { after } },
       events: { select: (key) => latest.current.onSquare?.(key) },
@@ -88,7 +89,8 @@ export default function LessonBoard({
         eraseOnClick: false,
         onChange: (s) => {
           shapesRef.current = s;
-        }
+        },
+        defaultSnapToValidMove: true
       },
       movable: { free: false, showDests: true, events: { after } },
       events: { select: (key) => latest.current.onSquare?.(key) },

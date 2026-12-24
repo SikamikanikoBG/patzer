@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security: password-reset links can no longer be poisoned by a spoofed Host header
 
 - **Reported privately by Ugur Celik (ucsurf) — thank you.** When no public base URL was set, the links in password-reset and email-verification emails were built from the request's `X-Forwarded-Host` / `Host` headers, which any caller can spoof: a reset email could point at an attacker's domain and leak the live token.
-- Those headers are no longer trusted. Email links now come from *Admin → System → Public base URL*, `PUBLIC_BASE_URL`, a host listed in `ALLOWED_HOSTS`, or loopback — and if none of those applies, the token email is not sent (a warning is logged) instead of guessing. **If you self-host with SMTP and reach Patzer by a LAN name or address, set `PUBLIC_BASE_URL` (or list the host in `ALLOWED_HOSTS`) or password-reset emails will stop.**
+- Those headers are no longer trusted. Email links now come from _Admin → System → Public base URL_, `PUBLIC_BASE_URL`, a host listed in `ALLOWED_HOSTS`, or loopback — and if none of those applies, the token email is not sent (a warning is logged) instead of guessing. **If you self-host with SMTP and reach Patzer by a LAN name or address, set `PUBLIC_BASE_URL` (or list the host in `ALLOWED_HOSTS`) or password-reset emails will stop.**
 
 ## [7.37.0] — 2026-12-23
 
@@ -26,9 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Imported and played games are stored as won, lost or drawn from your side, but the coach only understood "1-0" and "0-1". It now knows who won, and looks happy when you did.
 - On phones the green review button shows its whole label.
 
+### Fixed: Preserve user-drawn arrows and annotations when updating lesson boards(#165)
+
+- Enable user-drawn annotations on Learn lesson boards.
+- Preserve user-drawn arrows and annotations when lesson positions update, allowing them to coexist with lesson arrows.
+
 ## [7.36.1] — 2026-12-23
 
-*Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
+_Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2)._
 
 ### Fixed: closing the tab stops every Coach follow-up (#168, #171, #172, @JacobStephens2)
 
@@ -41,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.36.0] — 2026-12-22
 
-*Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
+_Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2)._
 
 ### Added: ask the Coach follow-up questions (#157, @JacobStephens2)
 
@@ -55,7 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.35.0] — 2026-12-22
 
-*Merged contributions in this release — thank you, [@aminghuf](https://github.com/aminghuf).*
+_Merged contributions in this release — thank you, [@aminghuf](https://github.com/aminghuf)._
 
 ### Changed: Game Review gives the board the height of the window (#154, #163, @aminghuf)
 
@@ -66,7 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.34.0] — 2026-12-21
 
-*Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99).*
+_Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99)._
 
 ### Added: the MCP server runs as its own container (#161, #162)
 
@@ -81,7 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.33.0] — 2026-12-19
 
-*Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf).*
+_Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf)._
 
 ### Fixed: the eval graph's dots are round and no longer clipped (#154, #156, @aminghuf)
 
@@ -131,7 +136,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.32.0] — 2026-12-15
 
-*Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan).*
+_Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan)._
 
 ### Added: Filter the Game Review list (#147, @Aaqibhafeezkhan)
 
@@ -141,7 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.31.0] — 2026-12-12
 
-*Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan).*
+_Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan)._
 
 ### Added: Import pasted and uploaded PGN games (#144, @Aaqibhafeezkhan)
 
@@ -155,18 +160,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.30.0] — 2026-12-09
 
-*Merged contributions in this release — thank you, [@MousaXD](https://github.com/MousaXD).*
+_Merged contributions in this release — thank you, [@MousaXD](https://github.com/MousaXD)._
 
 ### Added: Arabic (العربية) (#140, @MousaXD)
 
 - **Patzer speaks Arabic**: the whole interface, all lesson texts and the coach (prompts, piece names, verdicts and
-  fallback text), with all six Arabic plural forms. Pick *العربية* in *Settings* or on the login screen.
+  fallback text), with all six Arabic plural forms. Pick _العربية_ in _Settings_ or on the login screen.
 - **Right-to-left layout**: in Arabic the page and the desktop sidebar are mirrored, while the board, the promotion picker
   and the move list stay left-to-right so files, ranks and notation read as usual. Switching back restores the normal layout.
 
 ## [7.29.0] — 2026-12-09
 
-*Merged contributions in this release — thank you, [@yztutu](https://github.com/yztutu).*
+_Merged contributions in this release — thank you, [@yztutu](https://github.com/yztutu)._
 
 ### Added: first admin from the environment (#139, @yztutu)
 
@@ -178,13 +183,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.28.0] — 2026-12-07
 
-*Merged contributions in this release — thank you, [@defunes43](https://github.com/defunes43) and [@JacobStephens2](https://github.com/JacobStephens2).*
+_Merged contributions in this release — thank you, [@defunes43](https://github.com/defunes43) and [@JacobStephens2](https://github.com/JacobStephens2)._
 
 ### Added: `AUTH_MODE=none` for a single-person install (#116, @defunes43)
 
 - **Sign-in can be turned off** with `AUTH_MODE=none`, for one person running Patzer on a home network or
   behind a VPN. The setup wizard still creates the admin; after that every request and WebSocket is that
-  admin, with no login screen, and "Log out" is hidden. *Admin → System* shows a standing warning, and the
+  admin, with no login screen, and "Log out" is hidden. _Admin → System_ shows a standing warning, and the
   server logs one at boot.
 - **No cross-site WebSocket hijacking.** In this mode the lobby and play WebSockets refuse a handshake whose
   `Origin` is not this server (its Host or the public base URL), since no cookie protects them any more.
@@ -224,20 +229,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and phones keep a slim top bar whose menu opens the same list.
 - **chess.com's dark colours.** The page is warm charcoal (#302e2b) with darker panels (#262522) and no
   borders; secondary text is a readable light grey. Dark is the default for new accounts and on the sign-in
-  pages; *Light* and *Auto* are still in Settings.
+  pages; _Light_ and _Auto_ are still in Settings.
 - **Chunky buttons.** The green primary button and the grey secondary buttons sit on a darker ledge and sink
   when pressed, like chess.com's.
 - **Green board by default** for new accounts (existing boards keep their theme).
-- **Game Review** gets chess.com's panel: a *Game Review* header, the coach with a white speech bubble, an
-  evaluation pill at key moments and a big green *Start review* / *Next key moment* button. The player bars
+- **Game Review** gets chess.com's panel: a _Game Review_ header, the coach with a white speech bubble, an
+  evaluation pill at key moments and a big green _Start review_ / _Next key moment_ button. The player bars
   beside the board are flat with a square avatar.
 
 ### Added: phones work like an app, and the coach has a body
 
 - **Game Review on a phone fits the screen, with no scrolling.** The coach and its speech bubble at the top, the
-  board with both players in the middle (as big as the screen allows), and a bottom bar with *More*, previous
-  key moment, step back, *Start review* / *Next key moment* and step forward. The move list, AI report,
-  accuracy, graph, engine lines, explorer, notes and export are in a sheet pulled up with *More*; picking a
+  board with both players in the middle (as big as the screen allows), and a bottom bar with _More_, previous
+  key moment, step back, _Start review_ / _Next key moment_ and step forward. The move list, AI report,
+  accuracy, graph, engine lines, explorer, notes and export are in a sheet pulled up with _More_; picking a
   move or a moment there closes it and shows the board. Long coach text scrolls inside the bubble.
 - **A tab bar at the bottom on phones:** Home, Play, Game Review, Learn and More (the full menu). During a game
   or a review it steps aside for the screen's own bar, and the top bar shows a back arrow.
@@ -248,7 +253,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.25.1] — 2026-12-06
 
-*Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99).*
+_Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99)._
 
 ### Fixed: games imported in the background show up at once, with their analysis in progress (#127, @66Ton99)
 
@@ -276,19 +281,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   what accuracy, and which move turned the game (the key moment with the biggest swing that was a blunder,
   mistake or miss). Once the AI report is written, the teacher uses its first sentence instead. It can read it
   aloud.
-- **Step through the key moments, not only move by move.** *Start review*, *Next key moment* and *Previous key
-  moment* jump between the key moments, forwards and back.
+- **Step through the key moments, not only move by move.** _Start review_, _Next key moment_ and _Previous key
+  moment_ jump between the key moments, forwards and back.
 - **The pieces fast-forward to the moment.** Instead of jumping, the board plays (or takes back) every move in
   between, quickly enough that a long jump takes about a second and a half. Only the last move makes a sound.
   Any arrow key, button or click on the move list stops it where it is; with reduced motion turned on it jumps.
   Clicking a moment in the Key moments tab or in the AI report fast-forwards too.
 - **At a key moment the teacher explains the situation:** what kind of move it was, how the win chance moved and
   what was better (with the engine's line), or the AI report's words for that moment when the report exists.
-  Without a report, *Ask the coach* has the AI coach explain the position.
+  Without a report, _Ask the coach_ has the AI coach explain the position.
 
 ## [7.24.0] — 2026-12-05
 
-*Merged contributions in this release — thank you, [@MousaXD](https://github.com/MousaXD), [@defunes43](https://github.com/defunes43) and [@JacobStephens2](https://github.com/JacobStephens2).*
+_Merged contributions in this release — thank you, [@MousaXD](https://github.com/MousaXD), [@defunes43](https://github.com/defunes43) and [@JacobStephens2](https://github.com/JacobStephens2)._
 
 ### Added: read-only MCP server for your games (#124, @MousaXD)
 
@@ -315,7 +320,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.23.0] — 2026-12-01
 
-*Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
+_Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2)._
 
 ### Added: bird avatars in Settings (#112, @JacobStephens2)
 
@@ -331,7 +336,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Game Review and model tests — records the tokens the provider reported and, for a hosted model, what they
   cost at that model's price on the day. The cost is stored with the call, so a later price change (or an
   introductory price ending) doesn't rewrite last month.
-- **A new *AI usage & cost* panel** in Admin → System: today, 7 days, this month, 30 days and all time, then
+- **A new _AI usage & cost_ panel** in Admin → System: today, 7 days, this month, 30 days and all time, then
   the last 30 days by feature, by model, by player, and as a daily bar chart (hover a day for its figures; the
   table is one click away).
 - **Thinking is billed as output.** Gemini reports hidden reasoning only as the gap between `total_tokens` and
@@ -339,7 +344,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   usage when asked, so Gemini and DeepSeek streams now send `stream_options: {include_usage: true}` (vLLM and
   LM Studio don't, since they cost nothing and an older build may reject the field).
 - **Prices you can correct.** Built-in prices cover the current Gemini models, including the dated price changes
-  Google has announced. Any model — DeepSeek, or a new Gemini — can be priced or re-priced under *Prices*.
+  Google has announced. Any model — DeepSeek, or a new Gemini — can be priced or re-priced under _Prices_.
   A call to a model with no price keeps its tokens and is marked, rather than shown as $0. Ollama, vLLM and
   LM Studio are always $0.
 - The figures are estimates at paid-tier rates: a Gemini key on Google's free tier pays nothing for the same
@@ -347,7 +352,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.22.0] — 2026-11-30
 
-*Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
+_Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2)._
 
 ### Fixed: Gemini thinking models no longer truncate JSON game reviews (#118, @JacobStephens2)
 
@@ -368,7 +373,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.21.1] — 2026-11-29
 
-*Merged contributions in this release — thank you, [@dloyd09](https://github.com/dloyd09) (bug report).*
+_Merged contributions in this release — thank you, [@dloyd09](https://github.com/dloyd09) (bug report)._
 
 ### Fixed: the vs Friend tab no longer refetches the lobby in a loop (#109)
 
@@ -379,16 +384,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.21.0] — 2026-11-27
 
-*Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99).*
+_Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99)._
 
 ### Google AI Studio (Gemini) as a coach provider (#107, @66Ton99)
 
-- **Gemini joins Ollama, LM Studio, vLLM and DeepSeek** in *Admin → System*. Its URL defaults to Google's
+- **Gemini joins Ollama, LM Studio, vLLM and DeepSeek** in _Admin → System_. Its URL defaults to Google's
   OpenAI-compatible endpoint, so an API key from [Google AI Studio](https://aistudio.google.com/) is all it
   takes; `GEMINI_API_KEY` wins over the saved key, the way DeepSeek's already does. The model list is
   filtered to the chat-capable models, since Google's `/models` answers with the whole catalogue —
   embeddings, Imagen, Veo, TTS and live models included.
-- **Thinking is off by default** (`GEMINI_REASONING_EFFORT`, or the picker in *Admin → System*). Hidden
+- **Thinking is off by default** (`GEMINI_REASONING_EFFORT`, or the picker in _Admin → System_). Hidden
   reasoning is charged against the same token budget as the answer, and the coach's is deliberately small,
   so a thinking model would spend it before saying anything. Gemini 2.5 Pro and the 3.x / 4.x models can't
   turn thinking off at all: there Patzer asks for the lowest level Google accepts and widens the budget to
@@ -404,14 +409,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.20.0] — 2026-11-22
 
-*Merged contributions in this release — thank you, [@SaberGuirat](https://github.com/SaberGuirat), [@OnyxOracle](https://github.com/OnyxOracle), [@66Ton99](https://github.com/66Ton99), [@gregoriopompei](https://github.com/gregoriopompei) and [@jay23606](https://github.com/jay23606).*
+_Merged contributions in this release — thank you, [@SaberGuirat](https://github.com/SaberGuirat), [@OnyxOracle](https://github.com/OnyxOracle), [@66Ton99](https://github.com/66Ton99), [@gregoriopompei](https://github.com/gregoriopompei) and [@jay23606](https://github.com/jay23606)._
 
 ### French (#99, @SaberGuirat)
 
 - **Patzer speaks French.** The interface, the Learn lessons and the coach:
   move explanations, hints and Game Review are written in French, with French
   piece names ("le cavalier prend le pion en e5", "petit roque") and the same
-  guard that stops the coach praising a blunder. Pick *Français* in Settings,
+  guard that stops the coach praising a blunder. Pick _Français_ in Settings,
   at sign-up or in an invite; a single sign-on provider can set it too.
 
 ### Ukrainian (#97, @OnyxOracle)
@@ -442,7 +447,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   warning instead of locking everyone out.
 - **No setup wizard on an SSO-only install.** A fresh install started with
   `OIDC_ONLY=true` skips the wizard, whose password nobody could use: sign-up
-  is closed, the coach is left for *Admin → System*, and the browser goes
+  is closed, the coach is left for _Admin → System_, and the browser goes
   straight to the login page. The first SSO login creates the admin, even
   with automatic accounts off.
 - **Admins from a provider group.** With `OIDC_ADMIN_GROUP=patzer-admins`,
@@ -466,8 +471,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Linked accounts get the provider's email** if they have none and no other
   account uses it, so password resets and notifications reach them too.
   Existing emails are never overwritten.
-- **Admin → Users shows how each account signs in:** *Password*, *Password*
-  linked to SSO, or *SSO* for accounts created by a single sign-on login.
+- **Admin → Users shows how each account signs in:** _Password_, _Password_
+  linked to SSO, or _SSO_ for accounts created by a single sign-on login.
 - **Clear errors.** A failed SSO login returns to the login page with the
   reason in the user's language (provider unreachable, cancelled, took too
   long, no account, already linked, waiting for the admin, too many
@@ -479,7 +484,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Control characters and bidi overrides are stripped from provider names.
   - Outside values are sanitized before they reach the log.
   - Patzer warns at startup when SSO runs without `PUBLIC_BASE_URL`.
-  - What this protects and where its limits are: the *Security* section of
+  - What this protects and where its limits are: the _Security_ section of
     [docs/OIDC.md](docs/OIDC.md).
 - **Tests.**
   - `server/test/oidc.test.ts`, `oidc-first-run.test.ts` and
@@ -551,11 +556,12 @@ advance, 7.Be2), including the engine line whose middle ply was the player's.
 
 ### Fixed: Engine Lines in Game Review stayed empty (#89)
 
-- Engine Lines and *What's the threat?* ask the engine at the same moment,
+- Engine Lines and _What's the threat?_ ask the engine at the same moment,
   and the server runs one position search per user at a time, so one of the
   two was turned away. The threat panel tried again; Engine Lines showed a dash
   until you moved to another position. Both retry now. Thanks @ricodotzed for
   the precise report.
+
 ### Fixed: the README's Docker snippet works as pasted (#60)
 
 - The `docker run` and `docker compose` examples in the README and on the
@@ -563,8 +569,8 @@ advance, 7.Be2), including the engine line whose middle ply was the player's.
   refuses capitals in an image name. They now say
   `ghcr.io/sikamikanikobg/patzer`. Thanks @Catif for the report.
 - **vs Friend says whose colour you pick** (#94, #102, @jay23606). The picker
-  sets the colour of the player you challenge, so it now reads *Opponent's
-  color*, and the sentence above the player list agrees.
+  sets the colour of the player you challenge, so it now reads _Opponent's
+  color_, and the sentence above the player list agrees.
 
 ## [7.19.0] — 2026-10-18
 
@@ -583,7 +589,7 @@ advance, 7.Be2), including the engine line whose middle ply was the player's.
 
 - **Train → From your games: puzzles come back, and go on (#82, @eric-gpu).**
   A puzzle you don't solve at the first try comes back the next day, marked
-  *Review*, with the same simple daily queue as the opening trainer: solved at
+  _Review_, with the same simple daily queue as the opening trainer: solved at
   the first try on a later day, it's done; missed again, it's back tomorrow.
   Trying again the same day is practice and changes nothing. The header shows
   how many are due. When the engine's line goes on with forcing moves — a
@@ -656,7 +662,7 @@ advance, 7.Be2), including the engine line whose middle ply was the player's.
   ‹ › arrows step through them. Clicking the category name picks both sides.
 - **The AI report knows whose move it is.** Key moments used to be written as
   if every move was yours, so the opponent's blunder read as "you played …".
-  Each moment is now marked *Your move* / *Opponent's move*, and an opponent's
+  Each moment is now marked _Your move_ / _Opponent's move_, and an opponent's
   moment is about what it gave you and whether your answer took the chance.
   Key moments also get the coach's facts (what the move allowed, the best
   answer to it, the better move), so they say something concrete.
@@ -698,8 +704,8 @@ advance, 7.Be2), including the engine line whose middle ply was the player's.
   line. Every built-in line now comes with the opponent's most common other
   moves and a few tempting ones a beginner meets (2...f6 against the Italian,
   3...Nd4, the Albin Counter-Gambit, 2.Qh5 against 1...e5) — 47 in all. After
-  a line, or straight from "Do you know this line?", choose *Practise the
-  deviations*: each starts just before the other move, Patzer plays it, and
+  a line, or straight from "Do you know this line?", choose _Practise the
+  deviations_: each starts just before the other move, Patzer plays it, and
   you find how to go on (or how to punish it). Every one of your moves in them
   is checked with Stockfish at depth 18: none is more than half a pawn worse
   than the engine's best. Lines from your own repertoire get their deviations
@@ -722,12 +728,12 @@ advance, 7.Be2), including the engine line whose middle ply was the player's.
   460 KB); `npm run build:tactics` rebuilds it from the Lichess puzzle
   database, and the page credits the database in its footer.
 - **Learn: 15 new lessons** (69 in all), each with an explanation and six
-  tasks. Beginner: *Defend!*, *The weak point f7* and *Pawn on the run*.
-  Intermediate: *Discovered check*, *The exposed king*, and three more mating
+  tasks. Beginner: _Defend!_, _The weak point f7_ and _Pawn on the run_.
+  Intermediate: _Discovered check_, _The exposed king_, and three more mating
   patterns — the Opera mate, the hook mate and Pillsbury's mate. Advanced:
-  *The only move*, a new course *Rare mating patterns* (Boden's mate, the
-  dovetail, the bishop pair, mate in four) and a new course *Queen and
-  minor-piece endgames*. As before, every task is a Lichess puzzle (CC0) that
+  _The only move_, a new course _Rare mating patterns_ (Boden's mate, the
+  dovetail, the bishop pair, mate in four) and a new course _Queen and
+  minor-piece endgames_. As before, every task is a Lichess puzzle (CC0) that
   Stockfish confirmed at depth 20 to have exactly one right answer, and no
   puzzle appears twice; texts in English and German, with kid versions.
 - **Learn:** the overview now explains how stars and levels work.
@@ -737,7 +743,7 @@ advance, 7.Be2), including the engine line whose middle ply was the player's.
 ### Finished games no longer hang on "Saving game…"
 
 - **Fixed: after a game against the bot, the game-over card spun on "Saving
-  game…" forever.** The game *was* saved — it just couldn't be reached from
+  game…" forever.** The game _was_ saved — it just couldn't be reached from
   there. Since 7.14.0 the page closes the bot socket as soon as the game is
   over, and the server announced the end (`game_over`) a few milliseconds
   before confirming the save (`game_saved`), so the confirmation arrived on a
@@ -811,9 +817,9 @@ fake LLM that praises the blunder. Against the 7.16 code that suite fails.
 
 - **Fixed: the vLLM coach broke in 7.15.0.** Adding DeepSeek moved vLLM's
   model list from `/v1/models` to `/models`, which vLLM doesn't serve — so
-  *Test* in **Admin → System** failed on every existing vLLM setup. Adding
+  _Test_ in **Admin → System** failed on every existing vLLM setup. Adding
   `/v1` to the URL made the model list work but broke everything else
-  (`/v1/v1/chat/completions`): *Test ALL models*, the coach and Game Review.
+  (`/v1/v1/chat/completions`): _Test ALL models_, the coach and Game Review.
   vLLM's routes are back under `/v1` of the bare server URL, and a URL that
   already ends in `/v1` works too, so nobody has to change their setting back.
   Ollama and DeepSeek are unchanged.
@@ -848,7 +854,8 @@ trainer and Learn screens in English for now; they get translated once the
 wording settles.
 
 ### Added
-- **Learn section (beta).** A new *Learn* page with 54 interactive lessons in four
+
+- **Learn section (beta).** A new _Learn_ page with 54 interactive lessons in four
   levels — New to chess, Beginner, Intermediate, Advanced: how the pieces
   move and every rule, how moves are written down, basic checkmates, forks,
   pins and the other tactics, mating patterns, opening principles, pawn and
@@ -876,8 +883,9 @@ wording settles.
   (#20, #52)
 
 ### Changed
+
 - **Opening trainer is marked beta.** It works, but it is still being
-  refined, so the *Trainer* tab carries a small "Beta" badge. (#48)
+  refined, so the _Trainer_ tab carries a small "Beta" badge. (#48)
 - **Opening trainer: easier first steps, fairer misses.** A new line starts
   with "Do you know this line already?": watch it first (arrows on every
   move, nothing counted) or practise right away. One wrong try no longer
@@ -890,17 +898,18 @@ wording settles.
   by itself. (#48)
 
 ### Fixed
+
 - **Connecting the AI coach from Docker.** The setup wizard rejected
   `http://host.docker.internal:11434` — the very address the README
   recommends — as `invalid_url`, and a failed test only said "unreachable" or
   "fetch failed". Now that address is accepted, and a failed test in the setup
-  wizard and *Admin → System* explains the usual cause: inside Docker
+  wizard and _Admin → System_ explains the usual cause: inside Docker
   `localhost` is the container itself, and Ollama has to listen on the network
   (`OLLAMA_HOST=0.0.0.0`). `docker-compose.yml` has an opt-in (commented-out)
   line that maps `host.docker.internal` on Linux too, and the README
   troubleshooting entry spells out both steps. (#37, #53)
 - **German admin texts for DeepSeek and the hosted engine.** The DeepSeek
-  fields and the chess-api.com note in *Admin → System* were hard-coded in
+  fields and the chess-api.com note in _Admin → System_ were hard-coded in
   English; they now come from the locale files, with German translations,
   and the German coach description mentions DeepSeek like the English one. (#54)
 - **Lichess import: one broken game no longer fails the whole import.** A
@@ -909,6 +918,7 @@ wording settles.
   already running" instead of queueing more requests behind it. (#47)
 
 ### Security
+
 - **The GitHub star count no longer sends the page address to GitHub.** The
   star badge also shows on the sign-up and password-reset pages, whose URLs
   carry an invite code or a reset token; the request to api.github.com now
@@ -927,12 +937,13 @@ Lichess import, invite-only sign-up, both sound sets and the opening trainer —
 #39, #40, #41, #42, #43, #45) **and [@aminghuf](https://github.com/aminghuf)**
 (DeepSeek, the opt-in hosted engine and automatic Chess.com sync — #44).
 
-Nothing changes unless you ask for it: the new sounds default to *Classic*,
+Nothing changes unless you ask for it: the new sounds default to _Classic_,
 sign-up keeps whatever mode you had, and Game Review stays on the bundled
 Stockfish. The one thing that runs on its own is the Chess.com sync below — it
 only touches profiles that already have a Chess.com username.
 
 ### Added
+
 - **German (`de`).** The whole app — UI, setup wizard, coach persona and hard
   rules, move narration, Game Review prose — in German. The coach prompt is
   tuned for small local models: it asks for the informal "du" without using
@@ -944,30 +955,30 @@ only touches profiles that already have a Chess.com username.
   ("der Springer zieht", but "schlägt den Bauern", "du hast einen Turm
   mehr"), so move and material phrasing decline properly instead of gluing
   bare nouns together. (#18)
-- **Soft check and game-end sounds.** A new *Check & game-end sounds* choice
-  under **Settings → Sound & assistance**: *Classic* keeps the original bells
-  (and stays the default), *Soft* swaps those two for marimba-style wooden
+- **Soft check and game-end sounds.** A new _Check & game-end sounds_ choice
+  under **Settings → Sound & assistance**: _Classic_ keeps the original bells
+  (and stays the default), _Soft_ swaps those two for marimba-style wooden
   bars that sit closer to the wood-knock move sounds — two short rising notes
   for check, and the same G → E → C cadence as before on marimba with a faint
   bell underneath for game end. Still fully synthesized, no audio files, with
   a preview button next to each option. (#36)
 - **Real-board move sounds.** A second choice under **Settings → Sound &
-  assistance**, *Move sounds*: *Classic* keeps the synthesized wood knocks
-  (default), *Real board* plays recordings of real pieces set down on a
+  assistance**, _Move sounds_: _Classic_ keeps the synthesized wood knocks
+  (default), _Real board_ plays recordings of real pieces set down on a
   wooden board for moves, captures and castling (the move click twice, king
   then rook). Check, promotion and game end keep their sounds and still follow
   the check & game-end choice. The two clicks (~30 KB each) are cut from a CC0
-  recording on Freesound and only load once *Real board* is picked; until
+  recording on Freesound and only load once _Real board_ is picked; until
   they have loaded — or if they can't — moves fall back to the synthesized
   knocks. (#36)
 - **Import games from Lichess.** Next to the Chess.com importer: set a
-  Lichess username in **Settings** and *Import from Lichess* appears in Game
+  Lichess username in **Settings** and _Import from Lichess_ appears in Game
   Review. Uses Lichess's public export API (no token), sends a real
   User-Agent, makes one request at a time from the server and tells you to
   wait a minute instead of retrying when Lichess answers 429. Standard chess
   only — variants, aborted and unfinished games are skipped — and importing
   twice doesn't duplicate anything. Correspondence games land in the same
-  *daily* pool as chess.com's. Import errors (unknown player, Lichess down)
+  _daily_ pool as chess.com's. Import errors (unknown player, Lichess down)
   are shown now instead of failing silently, for Chess.com too. (#28)
 - **Invite-only sign-up.** Admin → System now has three answers to "who can
   create an account": anyone, invite only, nobody. Admin → Users gets an
@@ -979,7 +990,7 @@ only touches profiles that already have a Chess.com username.
   it. The sign-up page checks an invite as soon as it's entered, so a dead
   link is reported before anyone fills in the form. Existing installs keep
   what they had: on becomes "anyone", off becomes "nobody". (#26)
-- **Opening trainer.** The Openings page has a second tab, *Trainer*. Pick a
+- **Opening trainer.** The Openings page has a second tab, _Trainer_. Pick a
   line — one of 16 built-in main lines for White or Black, or any position in
   your own repertoire tree ("Practice this line", continued the way most of
   your games went on) — and Patzer plays the other side while you find your
@@ -1006,7 +1017,9 @@ only touches profiles that already have a Chess.com username.
   Review written without a click. Finished bot and friend games get their
   review the same way. A failed review never blocks the import; it is retried
   on the next sweep. (#44)
+
 ### Changed
+
 - **`games.source` accepts `lichess`.** SQLite can't alter a CHECK
   constraint, so existing installs rebuild the `games` table once on startup:
   in one transaction, with foreign keys off for the swap so no analysis,
@@ -1016,6 +1029,7 @@ only touches profiles that already have a Chess.com username.
   import.
 
 ### Fixed
+
 - **Admin → System's Save button didn't save the sign-up settings.** It only
   saved the coach and engine fields; the sign-up switches were saved by
   "Save email settings" further down, so changing them and pressing Save
@@ -1054,7 +1068,7 @@ for games against a friend, which failed the same way for two different reasons.
 - **Fixed: the page never reconnected.** `onclose` was literally
   `/* ignore */` — so after a phone sleep the board still looked alive, the clock
   kept counting down, and nothing you did reached the server. The socket now
-  retries with a backoff, and retries *immediately* on the events that actually
+  retries with a backoff, and retries _immediately_ on the events that actually
   fire when a phone wakes up. This is what was killing longer games with a
   friend: the server kept those games correctly all along, but the browser had
   quietly stopped talking to it.
@@ -1099,7 +1113,7 @@ out of the way, and nowhere near the board.
 The count comes from GitHub's public API once a day per browser and is cached in
 `localStorage`. If the box has no internet, the call fails or you are
 rate-limited, the link still works and simply shows no number. Click it once and
-it goes muted — *Starred* — and stops nudging on that device for good. The
+it goes muted — _Starred_ — and stops nudging on that device for good. The
 browser cannot actually check whether you starred without your GitHub
 credentials, which Patzer will never ask for, so it takes the click at its word.
 
@@ -1114,7 +1128,7 @@ Three changes aimed squarely at playing fast.
 
 - **New: queue up to six premoves.** chessground holds exactly one premove, so
   the queue is Patzer's own. While the opponent is thinking you can keep
-  playing: the board shows the position *as if* every queued move had been
+  playing: the board shows the position _as if_ every queued move had been
   made — your pieces are already sitting where you put them, with an arrow per
   move and the move list under the board — which is the trace you actually want
   rather than a single ghost arrow. Each move is re-checked against reality the
@@ -1162,7 +1176,7 @@ picked up four of the open issues in one sitting.
   capped at 1280px wide no matter how big your monitor was, so the nav never
   had room even at 1920; and the pills overflowed their container instead of
   giving way, so they painted over the user menu. The bar now uses the width
-  it has, and the nav *measures itself* — when the labels don't fit, the pills
+  it has, and the nav _measures itself_ — when the labels don't fit, the pills
   become icons with tooltips, so every destination stays one click away instead
   of some being hidden. Measuring rather than picking a breakpoint matters
   because an admin carries two more items than a regular profile and Bulgarian
@@ -1178,7 +1192,7 @@ picked up four of the open issues in one sitting.
   which was cancellable, so a mute landing in either window was simply ignored
   and the coach carried on talking. Both now check a generation counter that
   `cancel()` bumps. Covered by tests that fail against the old behaviour.
-- **New: the phone moves sheet is draggable.** Swipe up on the *Moves* button
+- **New: the phone moves sheet is draggable.** Swipe up on the _Moves_ button
   to open it, drag the handle down to dismiss, with the sheet following your
   finger. Tapping still works, the move list inside still scrolls, and
   `prefers-reduced-motion` disables the gesture rather than just shortening the
@@ -1202,7 +1216,7 @@ window resize or scroll. Black's board mounts while the opponent is still
 connecting, so the "waiting for them to come back" banner is on screen; the
 moment they arrive the banner disappears and the board slides up by its
 height. chessground keeps the old position, so every click is mapped to the
-square *below* the one you clicked — usually an empty square, so nothing gets
+square _below_ the one you clicked — usually an empty square, so nothing gets
 selected and the board looks dead. White never saw it, because White's board
 mounts after the opponent is already online.
 
@@ -1219,7 +1233,7 @@ changed.
 
 This release closes every open issue on the tracker (#10–#16) and merges the
 first external feature PR. Thanks to **@fiedri** for the Spanish translation
-and — more than that — for restructuring the coach prompts so the *next*
+and — more than that — for restructuring the coach prompts so the _next_
 language is a table entry instead of a branch in every function.
 
 - **New: Spanish.** The whole app — UI, setup wizard, coach persona and
@@ -1268,11 +1282,11 @@ language is a table entry instead of a branch in every function.
   "classical" a 10-minute game. Both formats are understood now and
   classical is 30 minutes again.
 - **Fixed: Brilliant moves could not exist.** The sacrifice test compared
-  your material before and after *your own* move, which never changes —
+  your material before and after _your own_ move, which never changes —
   4,482 classified moves in the reference database and not one Brilliant.
   Sacrifices are now measured with a static exchange evaluation on the
   position after the move, net of what it captured, with the engine-line
-  recapture filter comparing material *balance*. Roughly 1 in 100 engine-top
+  recapture filter comparing material _balance_. Roughly 1 in 100 engine-top
   moves now qualifies before the filter, which is about what chess.com shows.
   Scoring version 8 → 9: cached analyses re-run on next view.
 - **Changed: Game Review prose is table-driven.** `review.ts` joins
@@ -1330,7 +1344,7 @@ and **@bashir-abdelwahed** for the reports and the diagnosis work.
 ### Players — browse the people you play
 
 Patzer gains a social surface. Until now you could challenge other accounts
-from the Play tab, but you couldn't *see* anyone — no record, no ratings, no
+from the Play tab, but you couldn't _see_ anyone — no record, no ratings, no
 sense of who's who. This release adds a proper players directory and public
 profiles, so a family/club instance feels like the small social network it is.
 
@@ -1383,7 +1397,7 @@ email capability at all. This release fixes the first and adds the other two.
   password is never returned to the browser. Includes a **Send test email**
   button that verifies the connection first.
 - **Email verification.** Optional **Require email verification** toggle. When
-  on *and* SMTP is configured, new signups must confirm their address before
+  on _and_ SMTP is configured, new signups must confirm their address before
   signing in; `/verify-email` confirms the token and doubles as a resend form.
   Fails open when SMTP isn't configured so it can never lock anyone out.
 - **Password reset.** "Forgot password?" → emailed, single-use, 1-hour link →
@@ -1406,7 +1420,7 @@ A full pre-promotion audit of the public surface. No app-code changes; this
 release is the audit findings turned into shipped files.
 
 - **README hero GIF placeholder removed** (was a `<em>(hero GIF — see... after
-  recording)</em>` TODO masquerading as content; first impression killer).
+recording)</em>` TODO masquerading as content; first impression killer).
 - **README clarifies the BYO-Ollama vs out-of-the-box split.** "Play vs
   Stockfish, play vs friend, classify, accuracy %, eval graph" all work
   without Ollama and without a Chess.com account — only the AI Coach narrator
@@ -1466,6 +1480,7 @@ Investigation triggered by the user reporting frequent hallucinations from
 the live coach despite the admin UI showing a larger model selected.
 
 Findings on the live host:
+
 - The admin UI **was** saving correctly; SQLite `settings.ollama_model` held
   the chosen model and `chatStream` reads it fresh per request.
 - The configured model (`ministral-3:14b`) was the one actually being
@@ -1539,7 +1554,7 @@ Still 100% synthesis — no external audio assets.
 
 A new opt-in feature for the **kid** audience that turns the board into an
 emotional reading exercise. The goal is to teach 7-10 year olds to read the
-*whole* board at a glance — instead of looking at each square individually,
+_whole_ board at a glance — instead of looking at each square individually,
 they see who's a hero, who's scared, who's defending, and who's still
 asleep, all updated in real time as the position changes.
 
@@ -1552,8 +1567,8 @@ asleep, all updated in real time as the position changes.
   tactics."_ → any piece that can capture a more valuable enemy piece, give
   check, or deliver mate bobs gently with a gold **🦸** bubble.
 - _"As a kid, I want to understand defense, so I learn what 'guarding' is."_
-  → any piece that is currently defending a friendly piece *that is itself
-  under attack* pulses with a blue **🛡️** bubble. (Plain "defends a piece
+  → any piece that is currently defending a friendly piece _that is itself
+  under attack_ pulses with a blue **🛡️** bubble. (Plain "defends a piece
   that isn't in danger" doesn't qualify — would otherwise flag every
   back-rank rook in the opening as a guardian.)
 - _"As a kid, I want to be encouraged to develop my pieces, so I stop
@@ -1565,13 +1580,13 @@ asleep, all updated in real time as the position changes.
 
 **Emotional states (priority high → low)**
 
-| Mood | Trigger | Animation | Why kids care |
-|------|---------|-----------|---------------|
-| 🦸 Hero | Can capture a higher-value piece, give check, or deliver mate. | Gold ring, gentle bob up/down. | Spot tactics. |
+| Mood        | Trigger                                                                       | Animation                      | Why kids care        |
+| ----------- | ----------------------------------------------------------------------------- | ------------------------------ | -------------------- |
+| 🦸 Hero     | Can capture a higher-value piece, give check, or deliver mate.                | Gold ring, gentle bob up/down. | Spot tactics.        |
 | 😱 Stressed | Attacked AND (undefended OR cheaper attacker = losing trade). King: in check. | Red ring, wobble side-to-side. | Stop hanging pieces. |
-| 🛡️ Guarding | Defends ≥1 friendly piece that's currently under attack. | Blue ring, soft pulse. | Learn defense. |
-| 💤 Sleeping | Minor/rook on its starting square, fullmove ≥ 3, no enemy attacks. | Purple ring, slow drift. | Develop your pieces. |
-| (calm) | None of the above. | No overlay (avoid clutter). | — |
+| 🛡️ Guarding | Defends ≥1 friendly piece that's currently under attack.                      | Blue ring, soft pulse.         | Learn defense.       |
+| 💤 Sleeping | Minor/rook on its starting square, fullmove ≥ 3, no enemy attacks.            | Purple ring, slow drift.       | Develop your pieces. |
+| (calm)      | None of the above.                                                            | No overlay (avoid clutter).    | —                    |
 
 **UI**
 
@@ -1580,7 +1595,7 @@ asleep, all updated in real time as the position changes.
 - All animations are CSS-only, capped at one per piece per frame; on a 32-
   piece position the cost is negligible.
 - `prefers-reduced-motion` kills the animations but keeps the colored rings,
-  so the *information* is still available to motion-sensitive kids.
+  so the _information_ is still available to motion-sensitive kids.
 - Only the **viewer's own pieces** get moods — kid focus is "how are MY
   pieces doing", not the opponent's.
 - Disabled during browse-past-position mode in Play, to avoid confusion
@@ -1590,6 +1605,7 @@ asleep, all updated in real time as the position changes.
 
 A new section appears in Settings → only for accounts whose audience is
 `kid`. It contains:
+
 - A single toggle: "Show piece feelings" (off by default).
 - A 2×4 preview grid showing each of the four moods animating live, with a
   one-line description.
@@ -1631,12 +1647,12 @@ A new section appears in Settings → only for accounts whose audience is
 Re-ran the Hikaru April 2026 benchmark across three volatility-weight cap
 values to find the sweet spot:
 
-| cap | MAE vs chess.com | bias | max Δ | ±3 hit |
-|-----|------------------|------|-------|--------|
-| ∞ (v7) | 5.32 | −0.29 | 21.47 | 45% |
-| 2.0 | 5.60 | +4.80 | 19.27 | 45% |
-| 3.0 (7.4.0 shipped) | 4.90 | +3.52 | 17.27 | 50% |
-| **4.0 (7.4.1)** | **4.97** | **+2.58** | 17.57 | **55%** |
+| cap                 | MAE vs chess.com | bias      | max Δ | ±3 hit  |
+| ------------------- | ---------------- | --------- | ----- | ------- |
+| ∞ (v7)              | 5.32             | −0.29     | 21.47 | 45%     |
+| 2.0                 | 5.60             | +4.80     | 19.27 | 45%     |
+| 3.0 (7.4.0 shipped) | 4.90             | +3.52     | 17.27 | 50%     |
+| **4.0 (7.4.1)**     | **4.97**         | **+2.58** | 17.57 | **55%** |
 
 4.0 picked over 3.0: nearly identical MAE, lower systematic bias (+2.58 vs
 +3.52 = users see numbers closer to chess.com), and the better ±3-pt
@@ -1721,7 +1737,7 @@ and `firstRunReady` strings.
 
 Diagnosis: small local models (default `gemma3:1b`) routinely hallucinated
 piece locations and motifs in Game Review because the FACTS payload sent to
-them only described *the move* — no piece inventory, no win-probability, no
+them only described _the move_ — no piece inventory, no win-probability, no
 natural-language eval state. With abstract terms only, the model fell back
 to chess-trained prose ("your bishop pins the knight on f6") about pieces
 that aren't on the board.
@@ -1773,7 +1789,7 @@ the hero. It read like a wireframe. New layout is 3 sections:
 
 - **Hero** — greeting (time-aware), avatar, the player's name as the H1, and
   stats inlined as one bold-number-plus-tiny-label row (`142 GAMES · 67% WIN
-  RATE · 78% ACCURACY · 3 WIN STREAK`). Background uses a single soft
+RATE · 78% ACCURACY · 3 WIN STREAK`). Background uses a single soft
   radial-fade chessboard pattern instead of the rectangular SVG ornament.
   Primary action (Play) sits next to the greeting with a subtle right-pull
   arrow on hover. Secondary "Review" is a glass pill.
@@ -1821,7 +1837,7 @@ bar. No constant looping, no scale wobble.
   the workspace's flex row is capped at `calc(100vh − 11rem)` on lg+ with
   `overflow-hidden`, the board column caps at `min(760px, calc(100vh − 31rem))`,
   and the right rail (which legitimately has more cards than fit — opening
-  banner, report card, tabs, lines, toolbar, export) scrolls *inside itself*
+  banner, report card, tabs, lines, toolbar, export) scrolls _inside itself_
   via `overflow-y-auto` + `min-h-0`. No more page-level scroll on desktop.
 
 ## [7.1.1] — 2026-05-11
@@ -1837,8 +1853,8 @@ bar. No constant looping, no scale wobble.
   early return.
 - **Play page fits in the viewport.** The board column on lg+ now caps at
   `min(760px, calc(100vh - 22rem))` so the board + clocks + step controls
-  + turn row cluster never overflows the fold. Previously the square board
-  could be ~760px tall and forced page-level scrolling.
+  - turn row cluster never overflows the fold. Previously the square board
+    could be ~760px tall and forced page-level scrolling.
 
 ## [7.1.0] — 2026-05-11
 
@@ -1860,8 +1876,7 @@ a broad mobile-friendliness pass.
   ~300-400 points on otherwise-clean games.
 - **`ucinewgame` between analyses.** The shared engine instance no longer
   carries TT state across games.
-- **Stockfish threads + hash are env-tunable.** `STOCKFISH_THREADS` (default
-  2) and `STOCKFISH_HASH` (MB, default 128). Match your host.
+- **Stockfish threads + hash are env-tunable.** `STOCKFISH_THREADS` (default 2) and `STOCKFISH_HASH` (MB, default 128). Match your host.
 - **Forced moves excluded from accuracy aggregate** — they weren't your
   choice, like book moves.
 - **Game-accuracy floor only when n ≥ 5.** Short games no longer collapse
@@ -1912,7 +1927,7 @@ a broad mobile-friendliness pass.
 The "Beyond Chess.com 2.0" major — Personal Power Suite. Where v6 added the
 features chess.com refuses to ship, v7 turns Patzer into a personal coach: a
 weekly improvement plan that knows your weaknesses, a clickable opening tree
-of your own repertoire, an achievement system tied to *your* games, an engine
+of your own repertoire, an achievement system tied to _your_ games, an engine
 sandbox to think out loud, and on-demand multi-PV in the analyzer.
 
 ### Added — Improvement Plan (`/plan`)
@@ -1982,7 +1997,7 @@ sandbox to think out loud, and on-demand multi-PV in the analyzer.
 
 ## [6.0.0] — 2026-05-10
 
-The "Beyond Chess.com" major. Where v4/v5 were *parity passes*, v6 lands the
+The "Beyond Chess.com" major. Where v4/v5 were _parity passes_, v6 lands the
 features chess.com itself doesn't ship: a global command palette, a personal
 tactic trainer drawn from your own blunders, year-of-games analytics, and a
 keyboard-first power UX.
@@ -1992,7 +2007,7 @@ keyboard-first power UX.
 - **`/train` page (and `/api/train/*` endpoints).** Solves puzzles extracted
   from your own analyzed blunders / mistakes / misses. The puzzle is the
   exact FEN before the move you got wrong; the solution is the engine's best
-  move. Every solve is retraining a real pattern *you* lost rating to —
+  move. Every solve is retraining a real pattern _you_ lost rating to —
   unlike chess.com's generic puzzle dump.
 - **Hint arrow** (engine's best-move hint, on demand).
 - **Solved/Failed/Accuracy** counters; recent attempt stream stored in a new
@@ -2059,7 +2074,7 @@ keyboard-first power UX.
 - `games.bookmarked INTEGER NOT NULL DEFAULT 0`
 - `games.notes TEXT`
 - New table `puzzle_attempts(user_id, game_id, ply, fen, solution_uci,
-  attempted_uci, solved, created_at)` with unique `(user, game, ply)`.
+attempted_uci, solved, created_at)` with unique `(user, game, ply)`.
 - Existing `analyses` schema is **untouched** — v5 analyses remain valid;
   no SCORING_VERSION bump needed for any of the v6 features.
 
@@ -2136,7 +2151,7 @@ top-priority gaps from each.
   beginner.
 - **Slot-filled Game Review moments**: instead of asking the model for
   "3-4 sentences of analysis", we ask for `{title, what_happened,
-  why_it_matters, what_to_learn}` and concatenate. Cuts hallucination
+why_it_matters, what_to_learn}` and concatenate. Cuts hallucination
   dramatically on 1-3B models.
 - **Fixed**: `/api/coach/explain`'s zod enum was missing `'great'` and
   `'forced'` — those classifications were 400'ing before reaching the LLM.
@@ -2157,7 +2172,7 @@ top-priority gaps from each.
   band, added skill-band label below the donut ("Master" / "Strong" /
   "Decent" / "Weak" / "Poor").
 - **Game Report layout** reordered to chess.com's `donuts → breakdown →
-  phases` (phases used to sit between donuts and breakdown).
+phases` (phases used to sit between donuts and breakdown).
 - **Highlighted player header** uses a 4px gold left border instead of
   full-background inversion — chess.com's subtle treatment.
 - **Move list**: no more alternate-row striping (chess.com uses only 1px
@@ -2179,7 +2194,7 @@ top-priority gaps from each.
 
 ### Removed
 
-- Legacy `ink-*`, `cream`, `accent-*` Tailwind tokens are *aliased* to
+- Legacy `ink-*`, `cream`, `accent-*` Tailwind tokens are _aliased_ to
   chess.com-equivalent values for now so unmigrated callsites still render
   correctly. They'll be deleted in a future minor release.
 - Coach prompts no longer emit an ASCII board diagram (`fenToContext` is
@@ -2285,7 +2300,7 @@ mode notes) and the resulting gap list got implemented.
   keeps a slide-out drawer in the same palette.
 - **Tailwind palette overhaul.** New tokens `chesscom-{50..950}`
   (#262421 / #312e2b / #1a1816), `board {dark:#769656 light:#eeeed2
-  dest:#baca44}`, `gold {500:#ffc934 600:#e6a700}`, `panel:#f1f1f0`. Old
+dest:#baca44}`, `gold {500:#ffc934 600:#e6a700}`, `panel:#f1f1f0`. Old
   cream/ink/accent retained as aliases so v3 components keep rendering.
 - **Classification colors retuned to chess.com hex**: Brilliant → #1baca6,
   Best → #81b64c (was #10b981 — too teal), Miss → #ee6b55 (was purple
@@ -2342,17 +2357,20 @@ mode notes) and the resulting gap list got implemented.
 ### Files
 
 Server (new):
+
 - `server/src/chess/glicko.ts`, `timeClass.ts`, `openings.ts`,
   `keyMoments.ts`, `accuracy.ts`
 - `server/src/coach/review.ts`
 - `server/src/routes/review.ts`, `ratings.ts`, `insights.ts`
 
 Web (new):
+
 - `web/src/components/AccuracyDonut.tsx`, `GameReportCard.tsx`,
   `OpeningBanner.tsx`, `KeyMomentsList.tsx`, `GameReportPanel.tsx`
 - `web/src/pages/Insights.tsx`
 
 Heavily edited:
+
 - `server/src/chess/classifier.ts`, `server/src/db.ts`,
   `server/src/types.ts`, `server/src/routes/analyze.ts`, `games.ts`,
   `challenges.ts`, `server/src/ws/play.ts`, `server/src/coach/ollama.ts`,
@@ -2378,7 +2396,7 @@ chess.com Game Review and the gaps got fixed.
 
 - **Two new classification labels: `Great` (only-good-move) and `Forced`
   (only legal move).** Server-side classifier now consumes Stockfish MultiPV
-  to detect when the player's move is the *only* one that holds the position
+  to detect when the player's move is the _only_ one that holds the position
   (gap ≥ 150cp to the second-best candidate); chess.com calls these "Great".
   Forced moves are now distinguished from "Best" because the player had no
   choice. UI badges + colors added (`!` blue for Great, padlock slate for
@@ -2430,8 +2448,7 @@ chess.com Game Review and the gaps got fixed.
   `candidatePlayerCps` (the MultiPV scores). Live-play classification
   (ws/play.ts) passes ply=99 + empty candidates so Great/Book stay
   post-game-review-only labels.
-- Ollama streaming defaults: temperature 0.3 (was 0.6), top_p 0.9, num_predict
-  220. Drops rambly outputs on small local models without losing fidelity.
+- Ollama streaming defaults: temperature 0.3 (was 0.6), top_p 0.9, num_predict 220. Drops rambly outputs on small local models without losing fidelity.
 
 ## [3.1.0] — 2026-05-10
 
@@ -2445,7 +2462,7 @@ items are tracked in `ROADMAP.md`.
 
 - **`SCORING_VERSION` bumped 2 → 3.** All previously-analyzed games re-run
   silently on first view, picking up the recalibrated ACPL→Elo curve and the
-  mate-aware cp_loss accounting (see *Fixed* below).
+  mate-aware cp_loss accounting (see _Fixed_ below).
 - **`Skill Level` is no longer used for bot tiers.** The bot now uses
   `UCI_LimitStrength` + `UCI_Elo` per tier (kid 1320, beginner 1500, easy
   1700, medium 1900, hard 2200, master 2500, stockfish unlimited). If you
@@ -2474,7 +2491,7 @@ items are tracked in `ROADMAP.md`.
   piecewise put `ACPL=30 → 1900`, while published Lichess/chess.com
   rating-vs-ACPL data lands closer to 1500-1650 there. Re-anchored against
   blitz/rapid distributions: `5→2500, 15→2050, 30→1650, 50→1400, 80→1100,
-  150→750`. Accuracy nudge tightened from ±200 to ±100 so it can't drag a
+150→750`. Accuracy nudge tightened from ±200 to ±100 so it can't drag a
   mid-ACPL game into "strong club" territory.
 - **`Easy` and `Beginner` bot tiers played at master strength.** The old
   `Skill Level` config combined with depth 4-6 actually played around
@@ -2486,7 +2503,7 @@ items are tracked in `ROADMAP.md`.
 
 - **`/api/auth/login` had zero rate limiting.** Bcrypt cost 12 means each
   attempt is ~250ms of server CPU; without a limiter, parallel POSTs against
-  `admin` could pin the event loop *and* enable cheap credential stuffing.
+  `admin` could pin the event loop _and_ enable cheap credential stuffing.
   Added a per-IP + per-username sliding window (10 attempts / 5 minutes)
   with explicit `Retry-After` and a `[auth] rate_limited` log line.
 - **Auth failures are now logged.** `[auth] login_failed` records IP +
@@ -2507,11 +2524,11 @@ items are tracked in `ROADMAP.md`.
   `Content-Security-Policy` (`default-src 'self'`, `frame-ancestors 'none'`,
   `script-src 'self'` — no inline JS), `X-Frame-Options: DENY`,
   `X-Content-Type-Options: nosniff`, and `Referrer-Policy:
-  no-referrer-when-downgrade`. The 3.0 link-scheme XSS fix is still the
+no-referrer-when-downgrade`. The 3.0 link-scheme XSS fix is still the
   primary guard for the coach renderer; CSP is the backstop.
 - **Setup `/test-ollama` was an unauthenticated SSRF probe.** Pre-init only,
   but an attacker hitting a fresh deploy could POST `{ url:
-  'http://169.254.169.254/' }` and read the response body. URL is now
+'http://169.254.169.254/' }` and read the response body. URL is now
   restricted to loopback / RFC1918 / `*.local`, link-local 169.254/16 is
   explicitly denied, and the response body is never echoed — only `ok` /
   `unreachable` plus the model list on success.
@@ -2549,12 +2566,12 @@ items are tracked in `ROADMAP.md`.
   this.)
 - **Home page first-run empty state.** A dashed "Play your first game" card
   appears when the player has zero saved games, with primary `Play vs Bot`
-  and secondary `Import from Chess.com` (or *Set username* if not yet
+  and secondary `Import from Chess.com` (or _Set username_ if not yet
   configured) actions. Replaces the previous near-blank page.
 - **`COOKIE_SECURE` documented in `Configuration`** and the
   `Troubleshooting` section.
 - **Why Patzer 3-bullet pitch** above the feature list, plus a `docker
-  compose` quickstart inline next to the `docker run` form, plus a
+compose` quickstart inline next to the `docker run` form, plus a
   `Troubleshooting` section covering the predictable first-run failures
   (Stockfish path, Ollama unreachability, port collision, cookies behind
   proxy, password recovery).
@@ -2572,9 +2589,9 @@ items are tracked in `ROADMAP.md`.
   server validation error from a form that claimed to accept their input.
 - **Login form a11y.** Inputs now have proper `id` + `htmlFor` pairing and
   `autoComplete` hints; the error banner is wrapped in `role="alert"
-  aria-live="assertive"` so screen readers announce login failures.
+aria-live="assertive"` so screen readers announce login failures.
 - **Settings sticky save bar** moved from `position: fixed` to `position:
-  sticky` and respects `env(safe-area-inset-bottom)`. On a phone, the soft
+sticky` and respects `env(safe-area-inset-bottom)`. On a phone, the soft
   keyboard now pushes the page (and the bar) up naturally instead of the
   bar floating over the focused input.
 - **EvalBar mate colors use design tokens.** Switched from raw
@@ -2604,8 +2621,8 @@ scaffolding (CI, issue templates, security policy).
   is `patzer`, the named volume is `patzer-data`, and the published image is
   `ghcr.io/SikamikanikoBG/patzer`. Existing deployments need to either rename
   their `chess-data` volume or copy the SQLite file across — `docker volume
-  create patzer-data && docker run --rm -v chess-data:/from -v
-  patzer-data:/to alpine cp -a /from/. /to/`.
+create patzer-data && docker run --rm -v chess-data:/from -v
+patzer-data:/to alpine cp -a /from/. /to/`.
 - **Password minimum is now 10 characters** (was 6) and bcrypt cost is 12 (was
   10). Existing admin/user accounts keep their hashes; the new floor only
   applies on create / change.
@@ -2618,20 +2635,20 @@ scaffolding (CI, issue templates, security policy).
 - **Stockfish info parser was overwriting good evals with empty noise.** The
   `evaluate()` driver accepted every `info` line where `depth >=` and
   overwrote `lastInfo` — but Stockfish emits `info string …`, `info ...
-  currmove …` (no score), and `info ... lowerbound/upperbound` lines that
+currmove …` (no score), and `info ... lowerbound/upperbound` lines that
   parsed to `cp:null, pv:[]` and clobbered the real eval. Downstream this
   silently turned `cp` into `0` for many positions, undoing most of the 2.2.0
   classifier rewrite. Parser now ignores info lines without a score, drops
   bound snapshots, and skips `info string` chatter; we also track `seldepth`
   so deeper lines win ties.
 - **Auto-analysis after a played game was born stale.** The `INSERT INTO
-  analyses` in the bot/PvP completion handlers omitted `scoring_version`, so
+analyses` in the bot/PvP completion handlers omitted `scoring_version`, so
   every freshly-analyzed game was instantly flagged as `analysis_stale=true`
   by the games list and triggered a free re-analysis on first view. Both
   inserts now stamp `SCORING_VERSION` and use the same `ON CONFLICT` upsert
   the explicit analyze route uses.
 - **Stockfish process leak on disconnect.** `quit()` did `setTimeout(kill,
-  200)` then immediately nulled `this.proc` — meanwhile any in-flight
+200)` then immediately nulled `this.proc` — meanwhile any in-flight
   `evaluate()` promise was holding a waiter that would never resolve, so
   callers (including the analysis-engine queue) deadlocked. `quit()` is now
   async, sends `stop` + `quit`, awaits the OS exit (or SIGKILLs after 250 ms),
@@ -2740,6 +2757,7 @@ scaffolding (CI, issue templates, security policy).
 This release replaces the homemade scoring with a Chess.com/Lichess-style standardized model so move classifications and Elo estimates are believable, and ships a real game-over modal with next-step actions.
 
 ### Fixed
+
 - **Move classification was completely off.** The old `cpLoss` was actually a win-percentage-drop times four, not real centipawns — but the classifier treated it as centipawns, so a typical amateur 1pp drop registered as `cpLoss=4` and got "best". Almost every move (and the small icons during live play) was rated "Best" or "Excellent" regardless of actual quality. Now `cpLoss` is the real centipawn loss derived from the player-perspective engine eval, and classification uses **win-percent drop** (the standard Chess.com/Lichess approach):
   - Best: <0.5pp drop AND <8cp loss (or engine's #1 move)
   - Excellent: <2pp / <25cp
@@ -2754,10 +2772,11 @@ This release replaces the homemade scoring with a Chess.com/Lichess-style standa
   - ACPL 50 → 1500
   - ACPL 80 → 1200
   - ACPL 150 → 800
-  Accuracy% nudges this ±200 Elo at most.
+    Accuracy% nudges this ±200 Elo at most.
 - **Live-play classification badges** (Best/Excellent/Mistake/etc. shown over the destination square) used the same broken cpLoss math; same fix applies, so badges in Play are now meaningful.
 
 ### Added
+
 - **Game-over modal** — when a game ends, a centered popup appears (backdrop, win/loss/draw header, the result reason) with two big buttons: **Play again** and **Review this game**. Dismiss with the X, click outside, or "Just look at the board" — a small pill in the side panel re-opens it whenever you want.
 - **Auto-reanalyze when scoring changes** — analyses now carry a `scoring_version` stamp. Games analyzed under an older version are silently re-run when you next open them, so all your stats update without any manual action. The games list hides accuracy from stale analyses to avoid mixing old and new numbers.
 
@@ -2766,15 +2785,18 @@ This release replaces the homemade scoring with a Chess.com/Lichess-style standa
 This release sharply reduces coach hallucination, makes moves easier to spot on the board, and lets you rewind through past positions in a live game without losing your place.
 
 ### Added
+
 - **Live-game rewind** — under the board in Play, chevron buttons (or arrow keys) let you step backwards through every position of the current game and jump back to live. While browsing, the board is read-only and a clear "Browsing past position" tag appears. Hit "Back to live" (or press End) to resume play. The actual game state keeps advancing in the background — your opponent's moves are never lost.
 - **Bright orange last-move highlight** — the from/to squares of the most recent move are now tinted in transparent orange so you can immediately see what changed. Replaces chessground's default khaki, applied in both Play and Game Review across all board themes.
 
 ### Changed
+
 - **Coach is no longer asked to reason — only to render.** All chess analysis (piece identification, capture detection, classification, engine recommendation, principal variation) is now pre-computed server-side using chess.js, then handed to the LLM as a structured fact list. The LLM's job is to render those facts as friendly coach prose. The system prompt now explicitly forbids inventing moves, threats, or pieces beyond the facts.
 - **Coach speaks in natural language, not chess notation.** The system prompt and user prompt both forbid SAN like "Nf3" or "Bxe5"; the model is required to say "the knight to f3" or "the bishop takes on e5" instead. Pre-computed facts are themselves natural-language phrases. Pieces use kid-friendly names ("horsey", "castle") for kid audience and standard names otherwise.
 - **Coach temperature lowered to 0.3** so the model sticks to the facts rather than improvising.
 
 ### Fixed
+
 - **Last-move highlight in Play was not displaying** — chessground only shows it when given an explicit `lastMove` prop, which was missing in Play. Now wired from per-ply position tracking.
 
 ## [2.0.0] — 2026-05-10
@@ -2782,6 +2804,7 @@ This release sharply reduces coach hallucination, makes moves easier to spot on 
 This is a maturity release: every move on the board is rigorously validated by chess.js (the same library lichess uses), promotion now lets you pick the piece, the coach gets much richer context so it stops inventing pieces, and the UI gets a dashboard, captured-pieces panel, and many smaller polish touches.
 
 ### Added
+
 - **Promotion picker** — when a pawn reaches the last rank, a small inline modal asks whether you want a Queen, Rook, Bishop or Knight (was always Queen).
 - **Captured-pieces panel** — a small stripe next to each clock shows the pieces each side has captured, with material balance, in both Play and Game Review.
 - **Home dashboard** — your stats (games, win rate, average accuracy, current streak) right at the top of Home.
@@ -2789,6 +2812,7 @@ This is a maturity release: every move on the board is rigorously validated by c
 - **PvP "opponent disconnected" indicator** so you know if your friend's connection dropped.
 
 ### Fixed
+
 - **Move legality is bulletproof** — every move (yours, the bot's, your friend's) is validated by chess.js before being applied. The chessground UI only allows legal destinations. Castling, en-passant, promotion, threefold repetition, fifty-move rule, insufficient material, stalemate are all handled correctly. Server rejects any illegal UCI; if rejected, the board re-syncs to the authoritative position.
 - **Race in user-move classification** — `fenAfter` is now captured synchronously instead of being read inside the async classification IIFE (which sometimes saw the position AFTER the bot had also moved).
 - **Analysis-engine concurrency** — the per-session analysis engine now serializes evaluations through a promise queue, so rapid moves can't interleave UCI commands and corrupt the engine's state.
@@ -2797,19 +2821,22 @@ This is a maturity release: every move on the board is rigorously validated by c
 - **Coach hallucination** — the much richer prompt + explicit "do not mention pieces or squares not in the diagram" instruction substantially reduces invented-piece errors on smaller models.
 
 ### Changed
+
 - Game Over card now shows mini-summary (accuracy, classifications) when analysis lands.
 - Hover/focus micro-interactions tightened across cards and lists.
 
 ## [1.4.0] — 2026-05-10
 
 ### Added
+
 - **Play vs another user (multiplayer)** — challenge any other registered user to a real-time game. Online presence shown in the new "vs Friend" tab, incoming challenges pop up as a modal anywhere in the app.
 - **Sound effects** — synthesized chess sounds (move, capture, check, castle, promotion, game-end) play in both Play and Game Review. Per-profile sound on/off toggle.
 - **Classification badge on the board** — stepping through Game Review shows the played move's classification (Brilliant / Best / Mistake / etc.) right on the destination square.
-- **Coach now coaches YOU in Play** — server runs a quick eval on every move you play, classifies it, and the always-on coach explains *your* move (was it a blunder? what would have been better?). On the engine's turn, coach gives you a hint for what to think about. Coach stays quiet between turns instead of commenting on the bot.
+- **Coach now coaches YOU in Play** — server runs a quick eval on every move you play, classifies it, and the always-on coach explains _your_ move (was it a blunder? what would have been better?). On the engine's turn, coach gives you a hint for what to think about. Coach stays quiet between turns instead of commenting on the bot.
 - **Kid blunder warning** — for kids and pedagogical mode: if you try to make a mistake or blunder, a "Are you sure?" modal pops up with a coach hint. You can dismiss and try a different move, or play it anyway. Toggle in Settings.
 
 ### Fixed
+
 - **TTS now respects the chosen language on Windows** — `utterance.lang` is always set to a BCP-47 code (en-US / bg-BG), and the voice falls back gracefully when a stored voiceURI no longer exists. Bulgarian text now reads with a Bulgarian voice when one is installed.
 - **Game Review board is much bigger on desktop** — board now takes the larger share of the layout (was tied to a 560px max).
 - **Bigger nav buttons under the board** — easier to hit, especially on a touchpad.
@@ -2817,32 +2844,38 @@ This is a maturity release: every move on the board is rigorously validated by c
 ## [1.3.0] — 2026-05-10
 
 ### Fixed
+
 - Coach output no longer collapses spaces between tokens (the SSE handler used to strip every leading whitespace from each chunk; now strips only the single SSE-spec separator).
 - Coach mute survives navigation — the muted state persists in localStorage so jumping to ply 0 (which unmounts the coach panel) and back doesn't quietly un-mute.
 - Green and Blue board themes are now actual axis-aligned squares (replaced the broken diagonal-gradient checkerboard with inline SVG patterns).
 
 ### Added
+
 - Visual theme picker in Settings → Appearance: each Site theme (Light / Dark / Auto) and Board theme (Wood / Green / Blue) shows a real preview tile, not just a color dot.
 - Admin → System auto-loads the Ollama model dropdown on page open when an Ollama URL is configured (no longer requires you to click Test first).
 
 ### Changed
+
 - UI polish pass: tighter card hierarchy, refined typography, hover lift on tiles, sectioned Settings with icons + descriptions, polished Home with a recent-games row, polished Login/Setup, better empty states, improved focus rings throughout, more consistent spacing scale.
 
 ## [1.2.0] — 2026-05-10
 
 ### Added
+
 - **Brilliant (!!) and Miss (✗) move classifications** — Brilliant fires when the engine's top choice involves a real material sacrifice that keeps the position holding; Miss fires when a mistake/blunder happened in a winning position (the player gave away a clear advantage).
 - **Move classification stats panel** — Chess.com-style breakdown of how many Brilliant / Best / Excellent / Good / Book / Inaccuracy / Mistake / Blunder / Miss moves each side played in the game.
-- **Configurable analysis depth** — Game Analyzer now has a depth slider (8–22). Hit *Re-analyze at depth N* to run Stockfish deeper for a closer look at a key game.
+- **Configurable analysis depth** — Game Analyzer now has a depth slider (8–22). Hit _Re-analyze at depth N_ to run Stockfish deeper for a closer look at a key game.
 - **Site theme + board theme** — each profile picks a Site theme (Light / Dark / Auto from system) and a Board theme (Wood / Green / Blue). Applied immediately, persisted per user.
 - **Markdown-aware coach** — coach replies render real headings, lists, and bold; the same text is stripped of markdown before being read aloud, so TTS no longer says "asterisk asterisk".
 
 ### Fixed
+
 - Coach panel no longer pushes the page wider than the viewport on mobile (long words/lines now wrap properly).
 
 ## [1.1.0] — 2026-05-10
 
 ### Added
+
 - **Mobile-friendly UI** — sidebar collapses into a slide-out drawer on small screens, the chess board scales to the viewport, and touch targets are sized for fingers.
 - **Visible version + changelog viewer** — the current app version shows in the sidebar footer; clicking it opens an in-app modal with the full release notes.
 - **Vertical eval bar** — Chess.com-style white/black bar next to the board in Game Review, with the numeric centipawn score displayed at every step.
@@ -2851,12 +2884,14 @@ This is a maturity release: every move on the board is rigorously validated by c
 - **/api/meta endpoint** — exposes the running app version and build channel to the frontend.
 
 ### Changed
+
 - Game Analyzer summary now shows accuracy + estimated Elo side-by-side.
 - Coach panel can be muted/unmuted at runtime; mute state is remembered per session.
 
 ## [1.0.0] — 2026-05-10
 
 ### Added
+
 - **Game Review** — pulls public games from the Chess.com API, analyzes with bundled Stockfish, classifies every move Lichess-style (Best / Excellent / Good / Inaccuracy / Mistake / Blunder), shows per-side accuracy %, evaluation graph, and best-move arrows.
 - **Play vs Bot** — full games against Stockfish at named tiers (Kid / Beginner / Easy / Medium / Hard / Master / Stockfish max), with standard time controls (Bullet / Blitz / Rapid / Classical / Untimed). Played games are saved and auto-analyzed when finished.
 - **AI Coach** — local Ollama integration for natural-language explanations during review and live play. Per-profile coach behavior (silent / on-demand / always-on-pedagogical), prompts shaped by audience level (Kid / Beginner / Intermediate / Advanced).
