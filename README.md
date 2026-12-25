@@ -26,31 +26,36 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/analyzer-dark.png">
-    <img src="docs/screenshots/analyzer.png" width="960" alt="Patzer Game Review — classified move list, engine lines and the What's-the-threat probe on a sacrifice from the Opera Game"/>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/analyzer-dark.webp">
+    <img src="docs/screenshots/analyzer.webp" width="960" alt="Patzer Game Review: the coach beside a big board on the queen sacrifice of the Opera Game"/>
   </picture>
   <br/>
-  <sub><b>Game Review</b> — every move classified, top engine lines, and <i>What's the threat?</i> answering in plain words. <i>Demo accounts, Morphy's Opera Game.</i></sub>
+  <sub><b>Game Review</b> — every move classified, and a coach who walks you through the moments that decided the game. <i>Demo accounts, Morphy's Opera Game.</i></sub>
 </p>
 
 ## Why Patzer
 
 - **Your games stay home.** Single Docker container on a Pi / NAS / old laptop. No cloud, no telemetry, no upsell.
 - **Bring your own LLM.** The AI coach runs against your own [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai) or [vLLM](https://docs.vllm.ai) host. The coach teaches, but never analyses: Stockfish, chess.js and your own game history work out the facts server-side, so a small local model can't hallucinate moves or pieces.
+- **Feels familiar, nothing locked.** Boards, pieces, bots, stats, puzzles and Game Review work the way online players expect, and there is no premium tier.
 - **Made for a household, not a stadium.** Multi-user with admin console, per-profile language, kid-mode blunder warnings, "horsey" piece names for the youngest profiles.
 
 ## What it is
 
 Patzer is a tiny, self-hosted take on the Chess.com / Lichess workflow you actually use:
 
-- **Game Review** — pull your public Chess.com or Lichess games (or paste a PGN; Chess.com games can sync on their own), analyze with bundled Stockfish, get chess.com-style classifications (Brilliant / Great / Best / Excellent / Good / Book / Inaccuracy / Mistake / Miss / Blunder), accuracy %, estimated Elo, eval graph, key moments, top engine lines, a "What's the threat?" probe, and master-game statistics for the position.
-- **Play vs Bot** — full games against Stockfish at seven named tiers (Kid → Stockfish max), all standard time controls, a queue of up to six premoves shown on the board, kid-mode blunder warnings.
+- **Game Review** — pull your public Chess.com or Lichess games (or paste a PGN; Chess.com games can sync on their own), analyze with bundled Stockfish, get chess.com-style classifications (Brilliant / Great / Best / Excellent / Good / Book / Inaccuracy / Mistake / Miss / Blunder), accuracy %, estimated Elo, eval graph, key moments, top engine lines, a "What's the threat?" probe, and master-game statistics for the position. The board plays along while the engine works.
+- **Play vs Bot** — 15 bots with a face, a rating (250 to 2350) and a style of their own, or plain Stockfish at seven levels (Kid → Stockfish max). All standard time controls, up to six premoves shown on the board, kid-mode blunder warnings.
 - **Play vs Friend** — real-time PvP between profiles on the same server over WebSocket, with draw offers, takebacks and one-click rematch. Playing across the internet is a tunnel away — see the [FAQ](docs/FAQ.md#can-i-play-a-friend-who-lives-somewhere-else).
-- **Players & profiles** — a directory of everyone on your server with a rating leaderboard, live presence and public profiles (record, per-time-class ratings, your head-to-head), challenge-from-profile, and a "missed invitations" rail.
+- **Profile & stats** — rating cards with their curves, streaks and awards; your games with the final position, both ratings and how each one ended, as a list or a grid; and your accuracy in openings, tactics, strategy and endgames for each time control and period.
+- **Players** — a directory of everyone on your server with a rating leaderboard, live presence, public profiles, your head-to-head, challenge-from-profile, and a "missed invitations" rail.
 - **AI Coach (your LLM)** — point at any [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai) or [vLLM](https://docs.vllm.ai) host (or, if you have no GPU to spare, the hosted DeepSeek or [Google AI Studio](https://aistudio.google.com/) Gemini API, or any model on [OpenRouter](https://openrouter.ai)). A coach, not a commentator: it explains *why* a move works or fails (what it allows, hangs or wins, and the opponent's best answer), shows the better move and other good ones with what they achieve, connects the mistake to your own recent games ("4 of your last 10 games: leaving a piece unprotected", your weakest phase, positions you missed in the opening trainer) and links a matching Learn lesson. Hints point you at what matters without giving the move away. It never contradicts the engine: an answer that praises a mistake is caught before you see it. Audience-tuned for Kid / Beginner / Intermediate / Advanced.
+- **Puzzles** — 4,000 puzzles from the Lichess database with a rating of your own, a puzzle of the day with a streak, and positions from your own games where you went wrong. The same coach explains them.
+- **Scout** — look up a Chess.com or Lichess player before you meet them: what they play, where they go wrong, and a bot that plays like them to practise against.
+- **Your board** — 17 boards and 14 piece sets, six of them 3D, two sound sets, light and dark, and whole-app Pixel and Heroes themes. Switches for auto-queen, move confirmation, focus mode, the evaluation bar and more.
 - **Family-ready** — multi-user with admin console, open / invite-only / closed sign-up, per-profile language, kid-mode blunder warnings, "horsey" piece names for the youngest profiles.
 - **Single sign-on (optional)** — sign in with Authentik, Keycloak or any other OpenID Connect provider: SSO next to passwords or SSO only, admins chosen by a provider group, automatic accounts, and a logout that ends the provider session too. See [docs/OIDC.md](docs/OIDC.md).
-- **Learn (beta)** — 69 interactive lessons in four levels, from how the pieces move to tactics, mating patterns and endgames. Stars and progress per profile; kid mode tells the same lessons in simpler words.
+- **Learn (beta)** — 71 interactive lessons in four levels, from how the pieces move to tactics, mating patterns and endgames. Stars and progress per profile; kid mode tells the same lessons in simpler words.
 - **Opening trainer (beta)** — drill 16 built-in main lines or any line from your own repertoire; the moves you miss come back in a daily review queue.
 - **Multilingual** — English, Bulgarian, Spanish, German, Russian, Ukrainian, French, Arabic and Persian out of the box, UI *and* coach prompts. Adding a language is one table entry per file — see CONTRIBUTING.
 - **Self-hosted, single container** — runs on a Pi, a NAS, an old laptop. Your games never leave home.
@@ -62,34 +67,61 @@ Patzer is a tiny, self-hosted take on the Chess.com / Lichess workflow you actua
 <table>
 <tr>
 <td width="50%" valign="top">
-<img width="100%" src="docs/screenshots/profile.png" alt="Player profile — record, ratings, head-to-head and challenge box"/>
-<br/><sub><b>Player profile</b> — lifetime record, per-time-class ratings, your head-to-head, and a one-click challenge.</sub>
+<img width="100%" src="docs/screenshots/home.webp" alt="Home page"/>
+<br/><sub><b>Home</b> — start a game, today's puzzle, the next lesson and your last game, one click away.</sub>
 </td>
 <td width="50%" valign="top">
-<img width="100%" src="docs/screenshots/home.png" alt="Home dashboard"/>
-<br/><sub><b>Home</b> — your stats, today's puzzle, this week's plan, achievements and recent games.</sub>
+<img width="100%" src="docs/screenshots/play.webp" alt="Choosing a bot to play against"/>
+<br/><sub><b>Play</b> — 15 bots from 250 to 2350, plain Stockfish levels, or a friend on your server.</sub>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<img width="100%" src="docs/screenshots/players.png" alt="Players directory — rating leaderboard, live presence and missed invitations"/>
-<br/><sub><b>Players</b> — everyone on your server, sorted by rating, with live presence and missed invitations.</sub>
+<img width="100%" src="docs/screenshots/game.webp" alt="A game against a bot"/>
+<br/><sub><b>The game</b> — a board that fills the screen, clocks beside it, everything else out of the way.</sub>
 </td>
 <td width="50%" valign="top">
-<img width="100%" src="docs/screenshots/play.png" alt="Play vs Bot or Friend"/>
-<br/><sub><b>Play</b> — seven Stockfish tiers, all time controls, or a live challenge to a friend.</sub>
+<img width="100%" src="docs/screenshots/profile.webp" alt="Player profile with rating curves and recent games"/>
+<br/><sub><b>Profile</b> — ratings and their curves, streaks, your theme and your last games.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img width="100%" src="docs/screenshots/games.webp" alt="List of games with final positions"/>
+<br/><sub><b>Your games</b> — from Chess.com, Lichess, bots and friends, searchable, each with its final position.</sub>
+</td>
+<td width="50%" valign="top">
+<img width="100%" src="docs/screenshots/stats.webp" alt="Statistics by time control"/>
+<br/><sub><b>Stats</b> — openings, tactics, strategy and endgames, for each time control and period.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img width="100%" src="docs/screenshots/puzzles.webp" alt="A chess puzzle with the coach"/>
+<br/><sub><b>Puzzles</b> — rated, by theme, with hints and the coach's explanation.</sub>
+</td>
+<td width="50%" valign="top">
+<img width="100%" src="docs/screenshots/learn.webp" alt="Interactive lessons"/>
+<br/><sub><b>Learn</b> — 71 interactive lessons in four levels, with stars to collect.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img width="100%" src="docs/screenshots/settings.webp" alt="Choosing a piece set with a live preview"/>
+<br/><sub><b>Settings</b> — boards and piece sets with a live preview, all open.</sub>
+</td>
+<td width="50%" valign="top">
+<img width="100%" src="docs/screenshots/players.webp" alt="Players directory"/>
+<br/><sub><b>Players</b> — everyone on your server by rating, with live presence.</sub>
 </td>
 </tr>
 </table>
 
-Dark mode is built in (auto / light / dark, per profile):
+On a phone:
 
-<table>
-<tr>
-<td width="50%" valign="top"><img width="100%" src="docs/screenshots/players-dark.png" alt="Players directory in dark mode"/></td>
-<td width="50%" valign="top"><img width="100%" src="docs/screenshots/profile-dark.png" alt="Player profile in dark mode"/></td>
-</tr>
-</table>
+<p align="center"><img width="100%" src="docs/screenshots/phone.webp" alt="Patzer on a phone: home, Game Review, a puzzle and the games list"/></p>
+
+Light, dark or automatic, per profile.
 
 <sub>All screenshots use anonymized demo data — no real accounts or hostnames.</sub>
 
