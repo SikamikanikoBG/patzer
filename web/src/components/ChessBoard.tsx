@@ -4,6 +4,7 @@ import type { Api as CgApi } from 'chessground/api';
 import type { Config } from 'chessground/config';
 import type { Key, Color } from 'chessground/types';
 import { Chess } from 'chess.js';
+import { bendKnightArrows } from '../lib/knightArrows';
 import { useTheme } from '../themes';
 import { ARROW_BRUSHES } from '../themes/arrows';
 import { PieceIcon } from './learn/LessonIcon';
@@ -116,6 +117,7 @@ export default function ChessBoard({
       draggable: { autoDistance: false },
     };
     apiRef.current = Chessground(ref.current, config);
+    const stopBending = bendKnightArrows(ref.current, apiRef.current);
     rectRef.current = measure();
     // Size changes (a collapsing sidebar, a phone rotating) don't reach
     // chessground on their own either — `syncBounds` is cheap, so just call it.
@@ -123,6 +125,7 @@ export default function ChessBoard({
     ro.observe(ref.current);
     return () => {
       ro.disconnect();
+      stopBending();
       apiRef.current?.destroy();
       apiRef.current = null;
     };

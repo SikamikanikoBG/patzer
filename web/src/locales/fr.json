@@ -1631,7 +1631,9 @@
     "checkTitle": "Vérifier les mises à jour",
     "checkHelp": "Une fois toutes les six heures, Patzer demande à GitHub s'il existe une version plus récente et affiche un avis d'une ligne si c'est le cas. Il n'envoie rien à votre sujet ni sur vos parties — c'est une lecture non authentifiée d'une page publique. Désactivez-le si cette machine n'a pas d'accès à Internet, ou si vous préférez suivre les versions vous-même.",
     "upToDate": "À jour",
-    "newAvailable": "La version {{latest}} est disponible"
+    "newAvailable": "La version {{latest}} est disponible",
+    "reloadBody": "Patzer est passé à la version {{latest}}. Rechargez la page pour l'utiliser.",
+    "reload": "Recharger"
   },
   "github": {
     "star": "Mettre une étoile sur GitHub",

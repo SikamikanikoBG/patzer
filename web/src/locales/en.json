@@ -1631,7 +1631,9 @@
     "checkTitle": "Check for updates",
     "checkHelp": "Once every six hours, Patzer asks GitHub whether a newer release exists and shows a one-line notice if so. It sends nothing about you or your games — it is an unauthenticated read of a public page. Turn it off if this machine has no internet, or if you would rather track releases yourself.",
     "upToDate": "Up to date",
-    "newAvailable": "Version {{latest}} is available"
+    "newAvailable": "Version {{latest}} is available",
+    "reloadBody": "Patzer was updated to {{latest}}. Reload to use it.",
+    "reload": "Reload"
   },
   "github": {
     "star": "Star on GitHub",

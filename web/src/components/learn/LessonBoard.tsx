@@ -14,6 +14,7 @@ import { Star } from 'lucide-react';
 import { PromotionPicker, type PieceLetter } from '../ChessBoard';
 import { board as loadBoard, castleByRook, inCheck, sideToMove } from '../../learn/engine';
 import type { Side, Sq } from '../../learn/types';
+import { bendKnightArrows } from '../../lib/knightArrows';
 import { ARROW_BRUSHES } from '../../themes/arrows';
 
 export interface Flash { sq: Sq; kind: 'good' | 'bad'; id: number }
@@ -88,6 +89,7 @@ export default function LessonBoard({
     // chessground handles a press (capture phase runs first), so a tap always
     // lands on the square under the finger.
     const el = ref.current;
+    const stopBending = bendKnightArrows(el, apiRef.current);
     const fresh = () => apiRef.current?.state.dom.bounds.clear();
     el.addEventListener('mousedown', fresh, true);
     el.addEventListener('touchstart', fresh, { capture: true, passive: true });
@@ -95,6 +97,7 @@ export default function LessonBoard({
     ro.observe(el);
     return () => {
       ro.disconnect();
+      stopBending();
       el.removeEventListener('mousedown', fresh, true);
       el.removeEventListener('touchstart', fresh, true);
       apiRef.current?.destroy();

@@ -1194,7 +1194,9 @@
     "checkTitle": "Buscar actualizaciones",
     "checkHelp": "Cada seis horas Patzer pregunta a GitHub si hay una versión más reciente y muestra un aviso de una línea si la hay. No envía nada sobre ti ni sobre tus partidas: es una lectura anónima de una página pública. Desactívalo si esta máquina no tiene internet o si prefieres seguir las versiones por tu cuenta.",
     "upToDate": "Actualizado",
-    "newAvailable": "La versión {{latest}} está disponible"
+    "newAvailable": "La versión {{latest}} está disponible",
+    "reloadBody": "Patzer se ha actualizado a {{latest}}. Recarga para usarla.",
+    "reload": "Recargar"
   },
   "github": {
     "star": "Dar una estrella",
