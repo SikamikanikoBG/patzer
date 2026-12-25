@@ -25,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   among Stockfish's top five the way a player of their rating and style would.
   Resumes like any bot game; saved as "<name> (clone)".
 
+## [7.37.1] — 2026-12-25
+
+### Security: password-reset links can no longer be poisoned by a spoofed Host header (#178)
+
+- **Reported privately by Ugur Celik (ucsurf) — thank you.** When no public base URL was set, the links in password-reset and email-verification emails were built from the request's `X-Forwarded-Host` / `Host` headers, which any caller can spoof: a reset email could point at an attacker's domain and leak the live token.
+- Those headers are no longer trusted. Email links now come from *Admin → System → Public base URL*, `PUBLIC_BASE_URL`, a host listed in `ALLOWED_HOSTS`, or loopback — and if none of those applies, the token email is not sent (a warning is logged) instead of guessing. **If you self-host with SMTP and reach Patzer by a LAN name or address, set `PUBLIC_BASE_URL` (or list the host in `ALLOWED_HOSTS`) or password-reset emails will stop.**
+
 ## [7.37.0] — 2026-12-23
 
 ### Changed: the coach talks like a person, and shows both scenarios (#177)

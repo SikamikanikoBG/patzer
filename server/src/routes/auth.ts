@@ -378,10 +378,14 @@ router.post('/register', async (c) => {
 
   // Best-effort emails — never block or fail the signup on a mail hiccup.
   if (email && mailer) {
-    const token = issueToken(userId, 'verify');
-    const link = `${publicBaseUrl(c)}/verify-email?token=${token}`;
-    const tpl = verifyEmailTemplate(display_name, link);
-    void sendMail({ to: email, ...tpl });
+    const base = publicBaseUrl(c);
+    if (base) {
+      const token = issueToken(userId, 'verify');
+      const tpl = verifyEmailTemplate(display_name, `${base}/verify-email?token=${token}`);
+      void sendMail({ to: email, ...tpl });
+    } else {
+      console.warn('[auth] verify_email_skipped: set PUBLIC_BASE_URL or Admin → System → Public base URL (untrusted Host)');
+    }
   }
   if (mailer && getSetting('notify_admin_on_signup') !== '0') {
     const admins = db
@@ -433,11 +437,15 @@ router.post('/forgot', async (c) => {
       .prepare(`SELECT u.id, p.display_name FROM users u JOIN profiles p ON p.user_id = u.id WHERE lower(u.email) = lower(?)`)
       .get(email) as { id: number; display_name: string } | undefined;
     if (row) {
-      const token = issueToken(row.id, 'reset');
-      const link = `${publicBaseUrl(c)}/reset-password?token=${token}`;
-      const tpl = resetPasswordTemplate(row.display_name, link);
-      void sendMail({ to: email, ...tpl });
-      console.log(`[auth] reset_requested user_id=${row.id}`);
+      const base = publicBaseUrl(c);
+      if (base) {
+        const token = issueToken(row.id, 'reset');
+        const tpl = resetPasswordTemplate(row.display_name, `${base}/reset-password?token=${token}`);
+        void sendMail({ to: email, ...tpl });
+        console.log(`[auth] reset_requested user_id=${row.id}`);
+      } else {
+        console.warn('[auth] reset_email_skipped: set PUBLIC_BASE_URL or Admin → System → Public base URL (untrusted Host)');
+      }
     }
   }
   return c.json({ ok: true });
@@ -502,10 +510,14 @@ router.post('/resend-verification', async (c) => {
       .prepare(`SELECT u.id, p.display_name FROM users u JOIN profiles p ON p.user_id = u.id WHERE lower(u.email) = lower(?) AND u.email_verified = 0`)
       .get(email) as { id: number; display_name: string } | undefined;
     if (row) {
-      const token = issueToken(row.id, 'verify');
-      const link = `${publicBaseUrl(c)}/verify-email?token=${token}`;
-      const tpl = verifyEmailTemplate(row.display_name, link);
-      void sendMail({ to: email, ...tpl });
+      const base = publicBaseUrl(c);
+      if (base) {
+        const token = issueToken(row.id, 'verify');
+        const tpl = verifyEmailTemplate(row.display_name, `${base}/verify-email?token=${token}`);
+        void sendMail({ to: email, ...tpl });
+      } else {
+        console.warn('[auth] verify_email_skipped: set PUBLIC_BASE_URL or Admin → System → Public base URL (untrusted Host)');
+      }
     }
   }
   return c.json({ ok: true });
