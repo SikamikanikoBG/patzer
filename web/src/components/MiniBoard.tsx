@@ -26,7 +26,7 @@ export default function MiniBoard({ fen, orientation = 'white', className }: { f
   const { user } = useAuth();
   return (
     <div className={cn(`relative aspect-square board-theme-${user?.profile.board_theme ?? 'green'}`, className)} dir="ltr" aria-hidden>
-      <div className="cg-wrap pointer-events-none h-full w-full">
+      <div className="cg-wrap mini-board pointer-events-none h-full w-full">
         {createElement('cg-container', { style: { width: '100%', height: '100%' } },
           createElement('cg-board', null, piecesOf(fen, orientation).map((p) => createElement('piece', {
             key: `${p.x}${p.y}`, className: `${p.color} ${p.name}`, style: { transform: `translate(${p.x * 100}%, ${p.y * 100}%)` },

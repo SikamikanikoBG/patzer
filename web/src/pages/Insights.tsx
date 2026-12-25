@@ -24,8 +24,10 @@ type Achievement = {
 
 type Color = 'white' | 'black';
 interface OpeningRow { eco: string; name: string; color: Color; played: number; wins: number; draws: number; losses: number; avg_accuracy: number | null }
-interface InsightsV2 {
+export interface InsightsV2 {
   games_analyzed: number;
+  /** Per time control and for all together: accuracy by part of the game, and the share of chances taken. */
+  skills?: Record<string, { games: number; openings: number | null; tactics: number | null; strategy: number | null; endgames: number | null; chances: number }>;
   activity_heatmap: { day: string; games: number; wins: number }[];
   rating_trajectory: Record<string, { t: string; r: number }[]>;
   time_class_stats: Record<string, { games: number; wins: number; draws: number; losses: number; avg_accuracy: number | null }>;
@@ -88,6 +90,25 @@ export default function Insights() {
       {/* Achievements */}
       <AchievementsSection sectionRef={achievementsRef} achievements={achievementsData?.achievements ?? null} />
 
+      <InsightCards data={data} />
+    </div>
+  );
+}
+
+/** Your badges on their own: the Awards tab of the profile. */
+export function Awards() {
+  const { data } = useQuery({
+    queryKey: ['achievements'],
+    queryFn: () => api.get<{ achievements: Achievement[] }>('/api/achievements'),
+  });
+  const ref = useRef<HTMLElement | null>(null);
+  return <AchievementsSection sectionRef={ref as React.MutableRefObject<HTMLElement | null>} achievements={data?.achievements ?? null} />;
+}
+
+/** Every chart of the page; the Stats tab of the profile shows them too. */
+export function InsightCards({ data }: { data: InsightsV2 }) {
+  return (
+    <div className="space-y-6">
       {/* Phase accuracy + Time-class breakdown side-by-side */}
       <div className="grid gap-4 md:grid-cols-2">
         <PhaseAccuracyCard data={data.phase_accuracy} />

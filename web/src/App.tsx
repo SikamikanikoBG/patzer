@@ -32,6 +32,7 @@ import CommandPalette from './components/CommandPalette';
 import ShortcutsModal from './components/ShortcutsModal';
 import { LogoMark } from './components/Logo';
 import { applyScheme, applyTheme } from './themes';
+import { applyPieceSet } from './themes/pieceSets';
 
 export default function App() {
   const { loading, setupRequired, user, refresh } = useAuth();
@@ -133,6 +134,8 @@ export default function App() {
   useEffect(() => {
     if (uiTheme) applyTheme(uiTheme);
   }, [uiTheme]);
+  const pieceSet = user?.profile?.piece_set;
+  useEffect(() => applyPieceSet(pieceSet), [pieceSet]);
 
   if (loading) {
     return (

@@ -22,6 +22,25 @@ const hintTestSchema = z.discriminatedUnion('hint_mode', [
 const HINT_TEST_FEN = 'r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 4 7';
 const activeHintTests = new Set<number>();
 
+const LOOK_ID = /^[a-z0-9-]{1,32}$/;
+// Settings → Gameplay. Only what the player changed is sent and kept; the
+// defaults live in web/src/lib/gameplay.ts.
+const gameplaySchema = z.object({
+  auto_queen: z.boolean(),
+  confirm_resign: z.boolean(),
+  confirm_move: z.boolean(),
+  legal_moves: z.boolean(),
+  premoves: z.boolean(),
+  focus_mode: z.boolean(),
+  white_bottom: z.boolean(),
+  low_time_warning: z.boolean(),
+  eval_bar: z.boolean(),
+  move_icons: z.boolean(),
+  move_times: z.boolean(),
+  puzzle_rating: z.boolean(),
+  puzzle_timer: z.boolean(),
+}).partial().strict();
+
 const profileSchema = z.object({
   display_name: z.string().trim().min(1).max(60).optional(),
   avatar_emoji: z.string().min(1).max(8).optional(),
@@ -35,17 +54,19 @@ const profileSchema = z.object({
   tts_voice: z.string().nullable().optional(),
   tts_rate: z.number().min(0.5).max(2).optional(),
   tts_pitch: z.number().min(0).max(2).optional(),
-  board_theme: z.enum(['wood', 'green', 'blue']).optional(),
-  piece_set: z.string().optional(),
+  // Boards, pieces and themes: any well-formed id. The web app owns the lists and falls back on an unknown one.
+  board_theme: z.string().regex(LOOK_ID).optional(),
+  piece_set: z.string().regex(LOOK_ID).optional(),
   site_theme: z.enum(['light', 'dark', 'auto']).optional(),
-  // Any well-formed id: the web app owns the list and falls back on an unknown one.
-  ui_theme: z.string().regex(/^[a-z0-9-]{1,32}$/).optional(),
+  ui_theme: z.string().regex(LOOK_ID).optional(),
   blunder_warning: z.boolean().optional(),
   sound_enabled: z.boolean().optional(),
   sound_set: z.enum(['classic', 'soft']).optional(),
   move_sound_set: z.enum(['classic', 'board']).optional(),
   kid_piece_emotions: z.boolean().optional(),
   show_github_star: z.boolean().optional(),
+  bio: z.string().trim().max(50).optional(),
+  gameplay: gameplaySchema.optional(),
 }).merge(hintPreferences.partial());
 
 router.get('/profile', (c) => {
@@ -59,13 +80,17 @@ router.patch('/profile', async (c) => {
   const parsed = profileSchema.safeParse(body);
   if (!parsed.success) return c.json({ error: 'invalid_input', details: parsed.error.flatten() }, 400);
 
-  const updates = parsed.data;
+  const { gameplay, ...updates } = parsed.data;
   const fields: string[] = [];
   const values: (string | number | null)[] = [];
   for (const [k, v] of Object.entries(updates)) {
     if (v === undefined) continue;
     fields.push(`${k} = ?`);
     values.push(typeof v === 'boolean' ? (v ? 1 : 0) : (v as string | number | null));
+  }
+  if (gameplay) {
+    fields.push('gameplay_json = json_patch(gameplay_json, ?)');
+    values.push(JSON.stringify(gameplay));
   }
   if (fields.length === 0) return c.json({ profile: user.profile });
 

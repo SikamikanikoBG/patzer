@@ -6,6 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.40.0] — 2026-12-25
+
+### Added
+
+- **Profile.** Your name in the menu now opens your page: rating cards with their curves, your last games, and tabs for Games, Stats and Awards. Stats shows openings, tactics, strategy and endgames for each time control and period. You can add a short bio.
+- **15 bots to play against**, from beginner to master, each with a face, a rating and a style of its own.
+- **17 boards and 14 piece sets**, six of them 3D, all free to pick, with a live preview.
+- **Gameplay settings**: always promote to a queen, confirm moves and resigning, legal move dots, premoves, focus mode, White always at the bottom, low-time warning, evaluation bar, move icons and times, puzzle rating and timer.
+
+### Changed
+
+- **Your games** are shown with the final position, both ratings, how the game ended and the number of moves, as a list or a grid, with a tab for each place they were played.
+- **Settings** are one page with a menu on the side, and nothing changes until you save.
+- The menu is shorter: Insights, Plan, Lab, Scout and the admin pages are under Other.
+- The promotion menu shows the pieces of the set you play with.
+
 ## [7.39.1] — 2026-12-25
 
 ### Fixed

@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import { Chessground } from 'chessground';
 import type { Api as CgApi } from 'chessground/api';
 import type { Config } from 'chessground/config';
 import type { Key, Color } from 'chessground/types';
 import { Chess } from 'chess.js';
 import { bendKnightArrows } from '../lib/knightArrows';
-import { useTheme } from '../themes';
+import { useGameplay } from '../lib/gameplay';
 import { ARROW_BRUSHES } from '../themes/arrows';
-import { PieceIcon } from './learn/LessonIcon';
 
 interface Props {
   fen: string;
@@ -21,6 +20,8 @@ interface Props {
   /** Bump to force the board to re-sync to the current `fen` prop (e.g. after
    *  a rolled-back blunder warning, or after the server rejects a move). */
   resetKey?: number;
+  /** Games: a pawn becomes a queen without asking, unless Alt is held. */
+  autoQueen?: boolean;
 }
 
 /** How long a piece takes to its new square. */
@@ -31,8 +32,9 @@ export type PieceLetter = 'q' | 'r' | 'b' | 'n';
 
 export default function ChessBoard({
   fen, orientation = 'white', movable = false, turnColor, onMove,
-  lastMove, arrows, size, resetKey,
+  lastMove, arrows, size, resetKey, autoQueen = false,
 }: Props) {
+  const { legal_moves: showDests } = useGameplay();
   const ref = useRef<HTMLDivElement | null>(null);
   const apiRef = useRef<CgApi | null>(null);
   const [promotion, setPromotion] = useState<{ from: string; to: string; color: 'white' | 'black' } | null>(null);
@@ -45,6 +47,15 @@ export default function ChessBoard({
   const fenRef = useRef(fen);
   const onMoveRef = useRef(onMove);
   const turnColorRef = useRef(turnColor);
+  const autoQueenRef = useRef(autoQueen);
+  autoQueenRef.current = autoQueen;
+  const altHeld = useRef(false);
+  useEffect(() => {
+    const track = (e: KeyboardEvent | MouseEvent) => { altHeld.current = e.altKey; };
+    const events = ['keydown', 'keyup', 'mousedown', 'mouseup'] as const;
+    for (const e of events) window.addEventListener(e, track, true);
+    return () => { for (const e of events) window.removeEventListener(e, track, true); };
+  }, []);
   fenRef.current = fen;
   onMoveRef.current = onMove;
   turnColorRef.current = turnColor;
@@ -77,6 +88,7 @@ export default function ChessBoard({
 
   function handleAfter(orig: Key, dest: Key) {
     if (needsPromotion(fenRef.current, orig, dest)) {
+      if (autoQueenRef.current && !altHeld.current) { onMoveRef.current?.(orig + dest + 'q'); return; }
       // Show our picker instead of auto-promoting
       setPromotion({ from: orig, to: dest, color: turnColorRef.current ?? 'white' });
       // Don't call onMove yet — wait for piece pick
@@ -100,7 +112,7 @@ export default function ChessBoard({
       highlight: { lastMove: true, check: true },
       movable: {
         ...(movable
-          ? { color: turnColor, free: false, dests: legalDests(fen), showDests: true }
+          ? { color: turnColor, free: false, dests: legalDests(fen), showDests }
           : { free: false }),
         // Must be installed regardless of `movable` at mount time — chessground
         // deep-merges `set()` calls, so if the board first mounts while it
@@ -115,7 +127,9 @@ export default function ChessBoard({
       // auto-plays it (firing `movable.events.after`) when the opponent's move
       // arrives via the next `set()`. Free win for blitz/bullet — the CSS
       // for premove-dest squares was already in place but the config wasn't.
-      premovable: { enabled: true, showDests: true, castle: true },
+      premovable: { enabled: true, showDests, castle: true },
+      // Nearer pieces in front: a 3D set reaches over the square behind.
+      addPieceZIndex: true,
       drawable: { enabled: true, defaultSnapToValidMove: true, brushes: ARROW_BRUSHES },
       // A press only selects. With autoDistance, chessground treats it as a drag that
       // has already started and snaps the piece's centre to the pointer: it jumps.
@@ -156,7 +170,7 @@ export default function ChessBoard({
       lastMove,
       movable: {
         ...(movable
-          ? { color: turnColor, free: false, dests: legalDests(fen), showDests: true }
+          ? { color: turnColor, free: false, dests: legalDests(fen), showDests }
           : { free: false }),
         events: { after: handleAfter },
       },
@@ -168,7 +182,7 @@ export default function ChessBoard({
     }
     syncBounds();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fen, orientation, turnColor, lastMoveKey, movable, arrowsKey, resetKey, cancelled]);
+  }, [fen, orientation, turnColor, lastMoveKey, movable, arrowsKey, resetKey, showDests, cancelled]);
 
   function pickPromotion(piece: PieceLetter) {
     if (!promotion) return;
@@ -190,7 +204,8 @@ export default function ChessBoard({
 
   return (
     <div className="relative" dir="ltr">
-      <div ref={ref} style={style} />
+      {/* `isolate`: the pieces' z-index stays inside, below badges and menus. */}
+      <div ref={ref} className="isolate" style={style} />
       {promotion && (
         <PromotionPicker
           color={promotion.color}
@@ -214,13 +229,7 @@ export function PromotionPicker({ color, square, orientation, onPick, onCancel }
   // square itself, so clicking there again picks her.
   const atTop = (rank === 7) !== flip;
   const pieces: PieceLetter[] = ['q', 'r', 'b', 'n'];
-  const ownPieces = !!useTheme().pieces;
-  const symbols: Record<PieceLetter, Record<'white' | 'black', string>> = {
-    q: { white: '♕', black: '♛' },
-    r: { white: '♖', black: '♜' },
-    b: { white: '♗', black: '♝' },
-    n: { white: '♘', black: '♞' },
-  };
+  const roles: Record<PieceLetter, string> = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' };
 
   return (
     <>
@@ -231,9 +240,12 @@ export function PromotionPicker({ color, square, orientation, onPick, onCancel }
       >
         {pieces.map((p) => (
           <button key={p} type="button" onClick={(e) => { e.stopPropagation(); onPick(p); }}
-            className="flex aspect-square w-full items-center justify-center text-4xl text-black transition-colors hover:bg-black/10"
+            className="relative block aspect-square w-full transition-colors hover:bg-black/10"
             title={p.toUpperCase()}>
-            {ownPieces ? <PieceIcon piece={p} color={color} className="h-[88%] w-[88%]" /> : symbols[p][color]}
+            {/* Chessground's own markup, so it is the piece set of the board. */}
+            <span className="cg-wrap block h-full w-full">
+              {createElement('piece', { class: `${color} ${roles[p]}`, style: { position: 'absolute', inset: 0, width: '100%', height: '100%' } })}
+            </span>
           </button>
         ))}
       </div>

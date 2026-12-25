@@ -67,3 +67,15 @@ Run `npm ls --all --json` and a license auditor (e.g. `license-checker`) for the
 ## Wooden pieces (GPL-2.0-or-later)
 
 `web/src/themes/classic/wood-pieces.css` holds the "cburnett" chess pieces by [Colin M.L. Burnett](https://en.wikipedia.org/wiki/User:Cburnett), as shipped with chessground, recoloured in light and dark wood for Patzer. The originals are under the [GPL v2 or later](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html), and so are the recoloured ones.
+
+## Piece sets
+
+The sets below live in `web/src/themes/pieces/<set>/`.
+
+- `staunton`: the 3D [Staunton-Pieces](https://github.com/clarkerubber/Staunton-Pieces) by clarkerubber, Copyright (c) 2014, [MIT](https://opensource.org/license/mit); the license text is in `web/src/themes/pieces/staunton/LICENSE.txt`. `staunton-ivory`, `-marble`, `-jade`, `-metal` and `-glass` are recoloured from it for Patzer.
+- As packaged by [Lichess](https://github.com/lichess-org/lila):
+  - `chessnut` by Alexis Luengas, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+  - `fantasy`, `spatial` and `celtic` by Maurizio Monge, MIT
+  - `rhosgfx` by RhosGFX, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+  - `papercut` by Nikolay Anzarov, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  - `firi` by James Faure, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

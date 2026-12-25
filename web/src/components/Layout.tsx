@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LogOut, Home, Swords, BookOpen, Settings as SettingsIcon, Users, Server, Menu, X, BarChart3, Target, Search, Keyboard, BookMarked, ListChecks, Microscope, GraduationCap, MoreHorizontal, ChevronLeft } from 'lucide-react';
+import { LogOut, Home, Swords, BookOpen, Settings as SettingsIcon, Users, Server, Menu, X, BarChart3, Target, Search, Keyboard, BookMarked, ListChecks, Microscope, GraduationCap, MoreHorizontal, ChevronLeft, Ellipsis, ScanSearch } from 'lucide-react';
 import UpdateNotice, { UpdateChip } from './UpdateNotice';
 import { useUpdate } from '../lib/useUpdate';
 import { useAuth } from '../state/auth';
@@ -42,6 +42,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   const location = useLocation();
   const mainRef = usePageFade<HTMLElement>(location.pathname);
   const [navOpen, setNavOpen] = useState(false);
+  const [othersOpen, setOthersOpen] = useState(false);
   const [showChangelog, setShowChangelog] = useState(false);
   const { version, update } = useUpdate();
   // A game on a phone fills the screen with its own bottom bar.
@@ -109,14 +110,19 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
     { to: '/', icon: Home, label: t('app.home') },
     { to: '/play', icon: Swords, label: t('home.playTitle') },
     { to: '/review', icon: BookOpen, label: t('home.reviewTitle') },
-    { to: '/insights', icon: BarChart3, label: t('insights.title', { defaultValue: 'Insights' }) },
     { to: '/train', icon: Target, label: t('train.nav', { defaultValue: 'Train' }) },
     { to: '/learn', icon: GraduationCap, label: t('learn.nav') },
     { to: '/openings', icon: BookMarked, label: t('openings.nav', { defaultValue: 'Openings' }) },
-    { to: '/plan', icon: ListChecks, label: t('plan.nav', { defaultValue: 'Plan' }) },
     { to: '/players', icon: Users, label: t('players.nav', { defaultValue: 'Players' }) },
-    { to: '/lab', icon: Microscope, label: t('lab.nav', { defaultValue: 'Lab' }) },
   ];
+  // Everything used less often, behind "Other", as on chess.com.
+  const others: typeof destinations = [
+    { to: '/insights', icon: BarChart3, label: t('insights.title', { defaultValue: 'Insights' }) },
+    { to: '/plan', icon: ListChecks, label: t('plan.nav', { defaultValue: 'Plan' }) },
+    { to: '/lab', icon: Microscope, label: t('lab.nav', { defaultValue: 'Lab' }) },
+    { to: '/scout', icon: ScanSearch, label: t('scout.nav') },
+  ];
+  const inOthers = [...others.map((d) => d.to), '/admin'].some((to) => location.pathname.startsWith(to));
 
   return (
     <div className={cn('app-page flex flex-col bg-panel dark:bg-chesscom-950', !focused && (isRtl(uiLang) ? 'lg:pr-[184px]' : 'lg:pl-[184px]'), fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
@@ -130,12 +136,26 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
         </NavLink>
         <nav aria-label={t('app.name')} className="space-y-0.5">
           {destinations.map((d) => <SideItem key={d.to} {...d} />)}
-          {user?.role === 'admin' && (
-            <div className="pt-3" role="group" aria-label={t('common.admin', { defaultValue: 'Admin' })}>
-              <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-white/45">{t('common.admin', { defaultValue: 'Admin' })}</div>
-              <SideItem to="/admin/users" icon={Users} label={t('admin.users')} />
-              <SideItem to="/admin/system" icon={Server} label={t('admin.system')} />
-            </div>
+          <button type="button" onClick={() => setOthersOpen((v) => !v)} aria-expanded={othersOpen}
+            className={cn('flex w-full items-center gap-3 rounded-md px-3 py-2 text-start text-base font-bold transition-colors', inOthers || othersOpen ? 'bg-black/30 text-white' : 'text-white/85 hover:bg-black/20 hover:text-white')}>
+            <Ellipsis className="h-6 w-6 shrink-0" strokeWidth={2.2} />
+            <span className="min-w-0 truncate">{t('app.other')}</span>
+          </button>
+          {othersOpen && (
+            <>
+              <div className="fixed inset-y-0 end-0 start-[184px] z-30" onClick={() => setOthersOpen(false)} aria-hidden />
+              {/* Fixed, because the sidebar scrolls and would clip it. */}
+              <div className="fixed inset-y-0 start-[184px] z-40 w-52 space-y-0.5 overflow-y-auto bg-[#1f1e1b] px-2 pt-16 shadow-lift" onClick={() => setOthersOpen(false)} data-testid="other-menu">
+                {others.map((d) => <SideItem key={d.to} {...d} />)}
+                {user?.role === 'admin' && (
+                  <div className="pt-3" role="group" aria-label={t('common.admin', { defaultValue: 'Admin' })}>
+                    <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-white/45">{t('common.admin', { defaultValue: 'Admin' })}</div>
+                    <SideItem to="/admin/users" icon={Users} label={t('admin.users')} />
+                    <SideItem to="/admin/system" icon={Server} label={t('admin.system')} />
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </nav>
 
@@ -152,7 +172,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
             </button>
           )}
           <NavLink
-            to="/settings"
+            to={`/players/${user?.id ?? ''}`}
             className={({ isActive }) => cn('flex items-center gap-2.5 rounded-md px-2 py-1.5', isActive ? 'bg-black/30' : 'hover:bg-black/20')}
             title={`${user?.profile.display_name ?? ''} @${user?.username ?? ''}`}
           >
@@ -161,9 +181,11 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               <span className="block truncate text-sm font-bold">{user?.profile.display_name}</span>
               <span className="block truncate text-[11px] text-white/50">@{user?.username}</span>
             </span>
-            <SettingsIcon className="h-4 w-4 shrink-0 text-white/60" />
           </NavLink>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
+            <NavLink to="/settings" aria-label={t('common.settings')} title={t('common.settings')} className={({ isActive }) => cn('rounded-md p-2 hover:bg-black/20 hover:text-white', isActive ? 'bg-black/30 text-white' : 'text-white/60')}>
+              <SettingsIcon className="h-5 w-5" />
+            </NavLink>
             <select
               value={uiLang}
               onChange={(e) => i18n.changeLanguage(e.target.value)}
@@ -185,11 +207,11 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
             {!authConfig.auth_disabled && (
               <button
                 onClick={logout}
-                className="ml-auto flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white/60 hover:bg-bad/20 hover:text-white"
+                className="ms-auto rounded-md p-2 text-white/60 hover:bg-bad/20 hover:text-white"
                 title={t('common.logout')}
+                aria-label={t('common.logout')}
               >
                 <LogOut className="h-4 w-4" />
-                {t('common.logout')}
               </button>
             )}
           </div>
@@ -248,7 +270,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
             </div>
             {user && (
               <NavLink
-                to="/settings"
+                to={`/players/${user.id}`}
                 className="mb-3 flex items-center gap-2 rounded-lg bg-chesscom-800/60 px-3 py-2 hover:bg-chesscom-800"
               >
                 <span className="text-xl leading-none">{user.profile.avatar_emoji ?? '♟'}</span>
@@ -269,6 +291,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               <MobileNavItem to="/plan" icon={ListChecks} label={t('plan.nav', { defaultValue: 'Plan' })} />
               <MobileNavItem to="/players" icon={Users} label={t('players.nav', { defaultValue: 'Players' })} />
               <MobileNavItem to="/lab" icon={Microscope} label={t('lab.nav', { defaultValue: 'Lab' })} />
+              <MobileNavItem to="/scout" icon={ScanSearch} label={t('scout.nav')} />
               <MobileNavItem to="/settings" icon={SettingsIcon} label={t('common.settings')} />
               {user?.role === 'admin' && (
                 <>

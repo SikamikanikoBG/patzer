@@ -7,7 +7,6 @@ export type { Language };
 export type Audience = 'kid' | 'beginner' | 'intermediate' | 'advanced';
 export type CoachBehavior = 'silent' | 'on_demand' | 'always_on_pedagogical';
 
-export type BoardTheme = 'wood' | 'green' | 'blue';
 export type SiteTheme = 'light' | 'dark' | 'auto';
 export type SoundSet = 'classic' | 'soft';
 export type MoveSoundSet = 'classic' | 'board';
@@ -32,7 +31,9 @@ export interface Profile extends HintPreferences {
   tts_voice: string | null;
   tts_rate: number;
   tts_pitch: number;
-  board_theme: BoardTheme;
+  /** A board id from src/themes/boards.ts. */
+  board_theme: string;
+  /** A piece set id from src/themes/pieceSets.ts. */
   piece_set: string;
   site_theme: SiteTheme;
   /** A theme id from src/themes. */
@@ -43,6 +44,9 @@ export interface Profile extends HintPreferences {
   move_sound_set: MoveSoundSet;
   kid_piece_emotions: number;
   show_github_star: number;
+  /** The switches of Settings → Gameplay, read through lib/gameplay.ts. */
+  gameplay_json?: string;
+  bio?: string;
 }
 
 export interface User {

@@ -3,18 +3,26 @@
 // directory or a "Challenge back" on a missed invitation.
 
 import { useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Swords, Check, Loader2, Target, Flame, Calendar } from 'lucide-react';
+import { ArrowLeft, Swords, Check, Loader2, Target, Flame, Calendar, ChevronRight, Pencil, Puzzle, Trophy } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
 import { useLobby } from '../state/lobby';
-import { cn, fmtTimeControl } from '../lib/utils';
+import { cn } from '../lib/utils';
+import { gamesListRefresh } from '../lib/gamesRefresh';
+import { findBoard } from '../themes/boards';
+import { findPieceSet } from '../themes/pieceSets';
+import GamesBrowser, { GameItem, TimeClassIcon, timeLabel } from '../components/GamesBrowser';
+import MiniBoard from '../components/MiniBoard';
+import type { GameRow } from '../types';
+import { Awards, InsightCards, type InsightsV2 } from './Insights';
 
 const TIME_CONTROLS = ['untimed', 'bullet', 'blitz', 'rapid', 'classical'] as const;
 const TIME_CLASSES = ['bullet', 'blitz', 'rapid', 'daily'] as const;
+const TABS = ['overview', 'games', 'stats', 'awards'] as const;
+type Tab = (typeof TABS)[number];
 
 interface Rating {
   time_class: string;
@@ -37,16 +45,19 @@ interface RecentGame {
   source: string;
 }
 interface Profile {
-  player: { id: number; username: string; display_name: string; avatar_emoji: string; created_at: string; online: boolean; is_me: boolean };
+  player: { id: number; username: string; display_name: string; avatar_emoji: string; created_at: string; bio?: string; online: boolean; is_me: boolean };
   stats: { total: number; wins: number; losses: number; draws: number; win_rate: number | null; avg_accuracy: number | null; streak: { kind: 'win' | 'loss' | 'draw'; count: number } | null };
   ratings: Record<string, Rating>;
+  /** The curve on each rating card; from imported games when none were rated here. */
+  rating_series?: Record<string, { games: number; rating: number | null; change: number | null; points: number[] }>;
   recent_games: RecentGame[];
   head_to_head: { total: number; wins: number; losses: number; draws: number } | null;
 }
 
 export default function PlayerProfile() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = useParams<{ id: string }>();
+  const [params, setParams] = useSearchParams();
   const nav = useNavigate();
   const { user } = useAuth();
 
@@ -70,168 +81,284 @@ export default function PlayerProfile() {
     );
   }
 
-  const { player, stats, ratings, recent_games, head_to_head } = data;
+  const { player, stats, recent_games, head_to_head } = data;
   const isMe = player.id === user?.id;
+  // Games, stats and awards are yours alone; other players show their overview.
+  const tab = isMe ? TABS.find((x) => x === params.get('tab')) ?? 'overview' : 'overview';
+  const openTab = (next: Tab) => setParams(next === 'overview' ? {} : { tab: next }, { replace: true });
+  const cards = <RatingCards data={data} onOpen={isMe ? () => openTab('stats') : undefined} />;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <BackLink />
+    <div className="mx-auto max-w-6xl space-y-4">
+      {!isMe && <BackLink />}
 
-      {/* Hero */}
-      <motion.section
-        initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-chesscom-900 via-hero to-board-dark p-6 text-white shadow-lift sm:p-7"
-      >
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="relative">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 text-4xl backdrop-blur">
-              {player.avatar_emoji}
+      <section className="card overflow-hidden">
+        <div className="flex flex-col gap-5 p-4 sm:flex-row sm:p-5">
+          <span className="flex h-28 w-28 shrink-0 items-center justify-center rounded bg-black/[0.06] text-7xl leading-none sm:h-40 sm:w-40 sm:text-8xl dark:bg-black/25">{player.avatar_emoji}</span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <h1 className="font-display truncate text-2xl font-extrabold">{player.display_name}</h1>
+                <div className="text-sm text-chesscom-500">@{player.username}</div>
+              </div>
+              {isMe && <Link to="/settings?section=profile" className="btn-secondary h-10 text-sm"><Pencil className="h-4 w-4" />{t('profile.edit')}</Link>}
             </div>
-            {player.online && (
-              <span className="absolute -bottom-1 -right-1 flex items-center gap-1 rounded-full bg-green-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ring-2 ring-chesscom-900">
-                {t('players.online', { defaultValue: 'on' })}
-              </span>
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">{player.display_name}</h1>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-white/70">
-              <span>@{player.username}</span>
-              <span className="inline-flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5" />
-                {t('players.memberSince', { defaultValue: 'Joined {{date}}', date: new Date(player.created_at).toLocaleDateString() })}
-              </span>
+            {player.bio ? <p className="mt-2 text-[15px]">{player.bio}</p>
+              : isMe && <Link to="/settings?section=profile" className="mt-2 text-sm text-chesscom-500 hover:underline">{t('profile.addBio')}</Link>}
+            <div className="mt-auto flex flex-wrap gap-x-7 gap-y-3 pt-4">
+              <Fact icon={<span className={cn('block h-3 w-3 rounded-full', player.online ? 'bg-green-400' : 'bg-chesscom-400')} />} label={player.online ? t('players.onlineTitle') : t('profile.offline')} />
+              <Fact icon={<Calendar className="h-5 w-5" />} label={t('players.memberSince', { date: new Date(player.created_at).toLocaleDateString(i18n.language) })} />
+              <Fact icon={<Swords className="h-5 w-5" />} label={`${stats.total.toLocaleString(i18n.language)} ${t('players.gamesShort')}`} />
+              {stats.win_rate != null && <Fact icon={<Trophy className="h-5 w-5" />} label={`${stats.win_rate}% ${t('players.winRate')}`} />}
+              {stats.avg_accuracy != null && <Fact icon={<Target className="h-5 w-5" />} label={`${stats.avg_accuracy}% ${t('players.accuracy')}`} />}
             </div>
           </div>
         </div>
-
-        {/* Record strip */}
-        {stats.total > 0 ? (
-          <div className="mt-5 flex flex-wrap items-baseline gap-x-6 gap-y-2">
-            <HeroStat value={stats.total.toLocaleString()} label={t('players.gamesShort', { defaultValue: 'games' })} />
-            <HeroStat value={`${stats.win_rate ?? 0}%`} label={t('players.winRate', { defaultValue: 'win rate' })} />
-            <span className="inline-flex items-baseline gap-1.5 font-mono text-sm">
-              <span className="font-semibold text-green-300">{stats.wins}</span>
-              <span className="text-white/40">/</span>
-              <span className="font-semibold text-red-300">{stats.losses}</span>
-              <span className="text-white/40">/</span>
-              <span className="font-semibold text-white/80">{stats.draws}</span>
-              <span className="ml-1 text-xs uppercase tracking-wider text-white/50">{t('players.wld', { defaultValue: 'W/L/D' })}</span>
-            </span>
-            {stats.avg_accuracy != null && (
-              <HeroStat value={`${stats.avg_accuracy}%`} label={t('players.accuracy', { defaultValue: 'accuracy' })} icon={Target} />
-            )}
-            {stats.streak && (
-              <HeroStat
-                value={`${stats.streak.count}`}
-                label={t(`players.streak.${stats.streak.kind}`, { defaultValue: `${stats.streak.kind} streak` })}
-                icon={Flame}
-                glow={stats.streak.kind === 'win'}
-              />
-            )}
+        {isMe && (
+          <div role="tablist" className="flex gap-1 overflow-x-auto border-t border-black/5 px-3 dark:border-white/[0.06]">
+            {TABS.map((id) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => openTab(id)}
+                className={cn('shrink-0 border-b-[3px] px-3 py-3 text-sm font-bold', tab === id ? 'border-green-400' : 'border-transparent text-chesscom-500 hover:text-chesscom-900 dark:hover:text-white')}>
+                {t(`profile.tab.${id}`)}
+              </button>
+            ))}
           </div>
-        ) : (
-          <p className="mt-4 text-sm text-white/70">{t('players.noGamesYet', { defaultValue: 'No games played yet.' })}</p>
         )}
-      </motion.section>
+      </section>
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
-          {/* Ratings */}
-          <section className="card overflow-hidden">
-            <div className="border-b border-chesscom-100 px-4 py-3 dark:border-chesscom-700">
-              <h2 className="text-sm font-semibold text-chesscom-900 dark:text-chesscom-100">{t('players.ratingsTitle', { defaultValue: 'Ratings' })}</h2>
-            </div>
-            <div className="grid grid-cols-2 divide-chesscom-100 sm:grid-cols-4 dark:divide-chesscom-700">
-              {TIME_CLASSES.map((tcId) => {
-                const r = ratings[tcId];
-                const played = r && r.games_played > 0;
-                return (
-                  <div key={tcId} className="p-4 text-center">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-chesscom-400">
-                      {t(`players.tc.${tcId}`, { defaultValue: tcId })}
-                    </div>
-                    <div className={cn('mt-1 font-mono text-xl font-bold tabular-nums', played ? 'text-chesscom-900 dark:text-chesscom-100' : 'text-chesscom-300 dark:text-chesscom-600')}>
-                      {played ? r.rating : '—'}
-                    </div>
-                    {played && (
-                      <div className="text-[10px] text-chesscom-400">
-                        {r.provisional ? t('players.provisional', { defaultValue: 'provisional' }) : `${r.games_played} ${t('players.gamesShort', { defaultValue: 'games' })}`}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Recent games */}
-          <section>
-            <h2 className="mb-2 text-sm font-semibold text-chesscom-900 dark:text-chesscom-100">{t('players.recentGames', { defaultValue: 'Recent games' })}</h2>
-            {recent_games.length === 0 ? (
-              <div className="rounded-xl border border-chesscom-200 bg-white p-6 text-center text-sm text-chesscom-500 dark:border-chesscom-700 dark:bg-chesscom-800">
-                {t('players.noRecent', { defaultValue: 'No games yet.' })}
+      {tab === 'games' && <GamesBrowser />}
+      {tab === 'stats' && <StatsTab data={data} />}
+      {tab === 'awards' && <Awards />}
+      {tab === 'overview' && (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0 space-y-4">
+            {cards}
+            <section className="card overflow-hidden">
+              <div className="flex items-center justify-between border-b border-black/5 px-4 py-3 dark:border-white/[0.06]">
+                <h2 className="font-bold">{t('players.recentGames')}</h2>
+                {isMe && <button type="button" onClick={() => openTab('games')} className="text-sm font-semibold text-chesscom-500 hover:underline">{t('home.viewAll')}</button>}
               </div>
-            ) : (
-              <ul className="divide-y divide-chesscom-100 overflow-hidden rounded-xl border border-chesscom-200 bg-white shadow-soft dark:divide-chesscom-800 dark:border-chesscom-700 dark:bg-chesscom-800">
-                {recent_games.map((g) => {
-                  const oppName = g.user_color === 'white' ? g.black : g.white;
-                  const row = (
-                    <div className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
-                      <ResultGlyph r={g.result} />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-medium text-chesscom-900 dark:text-chesscom-100">
-                          {t('players.vs', { defaultValue: 'vs' })} {oppName || t('players.unknownOpp', { defaultValue: '—' })}
-                        </div>
-                        <div className="text-xs text-chesscom-500">
-                          <span>{new Date(g.end_time).toLocaleDateString()}</span>
-                          <span className="mx-1.5 text-chesscom-400">·</span>
-                          <span>{fmtTimeControl(g.time_control, t)}</span>
-                          {g.opening_name && (
-                            <span className="hidden sm:inline">
-                              <span className="mx-1.5 text-chesscom-400">·</span>
-                              <span>{g.opening_name}</span>
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                  // Only the viewer's own games are openable in the analyzer
-                  // (game rows are user-scoped; another player's id 404s).
+              {isMe ? <MyRecentGames /> : recent_games.length === 0
+                ? <p className="p-6 text-center text-sm text-chesscom-500">{t('players.noRecent')}</p>
+                : <ul className="divide-y divide-black/5 dark:divide-white/[0.06]">{recent_games.map((g) => <PublicGame key={g.id} g={g} />)}</ul>}
+            </section>
+          </div>
+
+          <div className="space-y-4">
+            {!isMe && <ChallengeBox toUserId={player.id} displayName={player.display_name} onPlay={(gid) => nav(`/play?game=${gid}`)} />}
+            {head_to_head && (
+              <section className="card p-4">
+                <h2 className="mb-3 font-bold">{t('players.h2hTitle')}</h2>
+                {head_to_head.total === 0 ? (
+                  <p className="text-sm text-chesscom-500">{t('players.h2hNone')}</p>
+                ) : (
+                  <div className="flex items-center justify-around text-center">
+                    <H2HCol value={head_to_head.wins} label={t('players.h2hWins')} tone="text-green-500" />
+                    <H2HCol value={head_to_head.draws} label={t('players.h2hDraws')} tone="text-chesscom-400" />
+                    <H2HCol value={head_to_head.losses} label={t('players.h2hLosses')} tone="text-bad" />
+                  </div>
+                )}
+              </section>
+            )}
+            {isMe && <MyCorner streak={stats.streak} />}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Fact({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return (
+    <span className="flex flex-col items-center gap-1.5 text-center text-xs font-semibold text-chesscom-500">
+      <span className="flex h-5 items-center">{icon}</span>{label}
+    </span>
+  );
+}
+
+/** A small rating curve, filled underneath. */
+function Sparkline({ points, up }: { points: number[]; up: boolean }) {
+  if (points.length < 2) return null;
+  const min = Math.min(...points);
+  const span = Math.max(1, Math.max(...points) - min);
+  const xy = points.map((v, i) => `${((i / (points.length - 1)) * 100).toFixed(1)},${(36 - ((v - min) / span) * 32).toFixed(1)}`);
+  const color = up ? '#81b64c' : '#8b8987';
+  return (
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-14 w-full" aria-hidden>
+      <polygon points={`0,40 ${xy.join(' ')} 100,40`} fill={color} opacity={0.18} />
+      <polyline points={xy.join(' ')} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function RatingCards({ data, onOpen }: { data: Profile; onOpen?: () => void }) {
+  const { t } = useTranslation();
+  const { data: puzzles } = useQuery({
+    queryKey: ['tactics-stats'],
+    queryFn: () => api.get<{ rating: number; played: number }>('/api/tactics/stats'),
+    enabled: data.player.is_me,
+  });
+  const cards = TIME_CLASSES.map((tc) => ({ tc, own: data.ratings[tc], series: data.rating_series?.[tc] }))
+    .map(({ tc, own, series }) => ({
+      tc,
+      rating: own && own.games_played > 0 ? own.rating : series?.rating ?? null,
+      change: series?.change ?? null,
+      points: series?.points ?? [],
+    }))
+    .filter((c) => c.rating != null);
+  if (cards.length === 0 && !puzzles?.played) return null;
+  return (
+    <section className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label={t('players.ratingsTitle')}>
+      {cards.map((c) => (
+        <button key={c.tc} type="button" onClick={onOpen} disabled={!onOpen} className="card overflow-hidden text-start enabled:hover:bg-black/[0.03] dark:enabled:hover:bg-white/[0.04]">
+          <div className="p-3.5 pb-1">
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-chesscom-500"><TimeClassIcon timeClass={c.tc} />{t(`players.tc.${c.tc}`)}</div>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="font-display text-2xl font-extrabold tabular-nums">{c.rating}</span>
+              {!!c.change && <span className={cn('text-sm font-bold tabular-nums', c.change > 0 ? 'text-green-500 dark:text-green-400' : 'text-bad')} title={t('review.filter.days.90')}>{c.change > 0 ? '▲' : '▼'}{Math.abs(c.change)}</span>}
+            </div>
+          </div>
+          <Sparkline points={c.points} up={(c.change ?? 0) >= 0} />
+        </button>
+      ))}
+      {!!puzzles?.played && (
+        <Link to="/train?tab=puzzles" className="card p-3.5 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
+          <div className="flex items-center gap-1.5 text-sm font-semibold text-chesscom-500"><Puzzle className="h-5 w-5 text-[#f27a45]" />{t('train.tabs.puzzles')}</div>
+          <div className="font-display mt-1 text-2xl font-extrabold tabular-nums">{puzzles.rating}</div>
+        </Link>
+      )}
+    </section>
+  );
+}
+
+function MyRecentGames() {
+  const { t } = useTranslation();
+  const { data } = useQuery({
+    queryKey: ['games', { recent: 5 }],
+    queryFn: () => api.get<{ games: GameRow[] }>('/api/games?limit=5'),
+    ...gamesListRefresh,
+  });
+  if (data && data.games.length === 0) return <p className="p-6 text-center text-sm text-chesscom-500">{t('players.noRecent')}</p>;
+  return <div className="divide-y divide-black/5 dark:divide-white/[0.06]">{data?.games.map((g) => <GameItem key={g.id} g={g} />)}</div>;
+}
+
+/** Another player's game: only your own can be opened in Game Review. */
+function PublicGame({ g }: { g: RecentGame }) {
+  const { t, i18n } = useTranslation();
+  const opponent = g.user_color === 'white' ? g.black : g.white;
+  const mark = g.result === 'win' ? ['+', 'bg-green-400'] : g.result === 'loss' ? ['−', 'bg-bad'] : ['=', 'bg-chesscom-400'];
+  return (
+    <li className="flex items-center gap-3 px-4 py-2.5">
+      <TimeClassIcon timeClass={g.time_class} />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-semibold">{t('players.vs')} {opponent || t('players.unknownOpp')}</div>
+        <div className="truncate text-xs text-chesscom-500">{[timeLabel(g.time_control, i18n.language, t), g.opening_name, g.end_time && new Date(g.end_time).toLocaleDateString(i18n.language)].filter(Boolean).join(' · ')}</div>
+      </div>
+      <span className={cn('flex h-5 w-5 items-center justify-center rounded text-sm font-extrabold leading-none text-white', mark[1])} aria-label={t(`review.filter.result.${g.result}`, { defaultValue: g.result })}>{mark[0]}</span>
+    </li>
+  );
+}
+
+/** The right column of your own profile: streaks, your board, the other players. */
+function MyCorner({ streak }: { streak: Profile['stats']['streak'] }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const today = new Date();
+  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const { data: daily } = useQuery({ queryKey: ['tactics-daily', day], queryFn: () => api.get<{ streak: number }>(`/api/tactics/daily?today=${day}`) });
+  const { data: people } = useQuery({
+    queryKey: ['players'],
+    queryFn: () => api.get<{ players: { id: number; display_name: string; avatar_emoji: string; online: boolean; is_me: boolean }[] }>('/api/players'),
+  });
+  const others = people?.players.filter((x) => !x.is_me) ?? [];
+  return (
+    <>
+      <section className="card divide-y divide-black/5 dark:divide-white/[0.06]">
+        {!!daily?.streak && <div className="flex items-center gap-3 p-4"><Flame className="h-7 w-7 fill-[#f5a623] text-[#f27a45]" /><span className="font-bold">{t('home.dailyStreak', { count: daily.streak })}</span></div>}
+        {streak?.kind === 'win' && streak.count > 1 && <div className="flex items-center gap-3 p-4"><Trophy className="h-7 w-7 text-gold-500" /><span className="font-bold">{streak.count} {t(`players.streak.${streak.kind}`)}</span></div>}
+        <Link to="/settings?section=board" className="block p-4 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
+          <span className="mb-2 flex items-center justify-between font-bold">{t('profile.yourTheme')}<ChevronRight className="h-4 w-4 text-chesscom-500 rtl:rotate-180" /></span>
+          <span className="block overflow-hidden rounded" style={{ height: 'calc((min(100vw, 22rem) - 3rem) / 8)' }}>
+            <MiniBoard fen="rnbqkbnr/8/8/8/8/8/8/8 w - - 0 1" className="w-full" />
+          </span>
+          <span className="mt-1.5 block text-xs text-chesscom-500">{findBoard(user?.profile.board_theme).name} · {findPieceSet(user?.profile.piece_set).name}</span>
+        </Link>
+      </section>
+      {others.length > 0 && (
+        <section className="card p-4">
+          <Link to="/players" className="mb-3 flex items-center justify-between font-bold hover:underline">{t('players.title')} ({others.length})<ChevronRight className="h-4 w-4 text-chesscom-500 rtl:rotate-180" /></Link>
+          <div className="grid grid-cols-5 gap-2">
+            {others.slice(0, 15).map((x) => (
+              <Link key={x.id} to={`/players/${x.id}`} title={x.display_name} aria-label={x.display_name} className="relative flex aspect-square items-center justify-center rounded bg-black/[0.06] text-3xl leading-none hover:ring-2 hover:ring-green-400 dark:bg-black/25">
+                {x.avatar_emoji}{x.online && <span className="absolute -bottom-0.5 -end-0.5 h-3 w-3 rounded-full bg-green-400 ring-2 ring-white dark:ring-chesscom-800" />}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+const PERIODS = ['', '90', '30', '7'] as const;
+
+/** Rating and the four skills for each time control, then every chart of Insights. */
+function StatsTab({ data }: { data: Profile }) {
+  const { t } = useTranslation();
+  const [days, setDays] = useState<(typeof PERIODS)[number]>('90');
+  const { data: stats, isLoading } = useQuery({
+    queryKey: ['insights-v2', days],
+    queryFn: () => api.get<InsightsV2>(`/api/insights/v2?limit=500${days ? `&days=${days}` : ''}`),
+    placeholderData: (previous) => previous,
+  });
+  const rows = ['all', ...TIME_CLASSES].filter((k) => stats?.skills?.[k] || (k !== 'all' && stats?.time_class_stats[k]));
+  const cell = (v: number | null | undefined, max = 100) => (v == null ? <span className="text-chesscom-400">—</span> : (
+    <span className="inline-flex flex-col items-center gap-1">
+      <span className="font-bold tabular-nums">{v}%</span>
+      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-black/10 dark:bg-white/10"><span className={cn('block h-full rounded-full', v >= 80 ? 'bg-green-400' : v >= 60 ? 'bg-gold-500' : 'bg-bad')} style={{ width: `${(v / max) * 100}%` }} /></span>
+    </span>
+  ));
+  return (
+    <div className="space-y-4">
+      <section className="card overflow-hidden">
+        <div className="flex items-center justify-between gap-3 border-b border-black/5 px-4 py-3 dark:border-white/[0.06]">
+          <h2 className="font-bold">{t('profile.tab.stats')}</h2>
+          <select value={days} onChange={(e) => setDays(e.target.value as typeof days)} aria-label={t('review.filter.days.label')} className="input w-auto py-1.5 text-sm">
+            {PERIODS.map((d) => <option key={d} value={d}>{t(`review.filter.days.${d || 'any'}`)}</option>)}
+          </select>
+        </div>
+        {rows.length === 0 && !isLoading ? (
+          <p className="p-8 text-center text-sm text-chesscom-500">{t('insights.emptyDesc')}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[40rem] text-sm">
+              <thead><tr className="text-xs text-chesscom-500">
+                {['type', 'rating', 'games', 'openings', 'tactics', 'strategy', 'endgames'].map((h) => (
+                  <th key={h} title={['openings', 'tactics', 'strategy', 'endgames'].includes(h) ? t(`profile.skillHelp.${h}`) : undefined} className={cn('px-3 py-2.5 font-semibold', h === 'type' ? 'ps-4 text-start' : 'text-center')}>{t(`profile.skill.${h}`)}</th>
+                ))}
+              </tr></thead>
+              <tbody className="divide-y divide-black/5 dark:divide-white/[0.06]">
+                {rows.map((k) => {
+                  const s = stats?.skills?.[k];
+                  const own = data.ratings[k];
                   return (
-                    <li key={g.id}>
-                      {isMe ? (
-                        <Link to={`/review/${g.id}`} className="block transition-colors hover:bg-chesscom-50 dark:hover:bg-chesscom-900/40">{row}</Link>
-                      ) : row}
-                    </li>
+                    <tr key={k}>
+                      <td className="py-3 ps-4"><span className="flex items-center gap-2 font-bold">{k === 'all' ? <Swords className="h-5 w-5 text-chesscom-400" /> : <TimeClassIcon timeClass={k} />}{k === 'all' ? t('review.starredFilterOff') : t(`players.tc.${k}`)}</span></td>
+                      <td className="px-3 text-center text-base font-bold tabular-nums">{k === 'all' ? '' : (own && own.games_played > 0 ? own.rating : data.rating_series?.[k]?.rating) ?? '—'}</td>
+                      <td className="px-3 text-center tabular-nums">{k === 'all' ? Object.values(stats?.time_class_stats ?? {}).reduce((n, x) => n + x.games, 0) : stats?.time_class_stats[k]?.games ?? 0}</td>
+                      <td className="px-3 text-center">{cell(s?.openings)}</td>
+                      <td className="px-3 text-center">{cell(s?.tactics)}</td>
+                      <td className="px-3 text-center">{cell(s?.strategy)}</td>
+                      <td className="px-3 text-center">{cell(s?.endgames)}</td>
+                    </tr>
                   );
                 })}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        {/* Sidebar: head-to-head + challenge */}
-        <div className="space-y-5">
-          {head_to_head && (
-            <section className="card p-4">
-              <h2 className="mb-3 text-sm font-semibold text-chesscom-900 dark:text-chesscom-100">{t('players.h2hTitle', { defaultValue: 'Your head-to-head' })}</h2>
-              {head_to_head.total === 0 ? (
-                <p className="text-sm text-chesscom-500">{t('players.h2hNone', { defaultValue: 'You haven’t played each other yet.' })}</p>
-              ) : (
-                <div className="flex items-center justify-around text-center">
-                  <H2HCol value={head_to_head.wins} label={t('players.h2hWins', { defaultValue: 'Wins' })} tone="text-green-500" />
-                  <H2HCol value={head_to_head.draws} label={t('players.h2hDraws', { defaultValue: 'Draws' })} tone="text-chesscom-400" />
-                  <H2HCol value={head_to_head.losses} label={t('players.h2hLosses', { defaultValue: 'Losses' })} tone="text-bad" />
-                </div>
-              )}
-            </section>
-          )}
-
-          {!isMe && <ChallengeBox toUserId={player.id} displayName={player.display_name} onPlay={(gid) => nav(`/play?game=${gid}`)} />}
-        </div>
-      </div>
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      {stats && stats.games_analyzed > 0 && <InsightCards data={stats} />}
     </div>
   );
 }
@@ -327,17 +454,6 @@ function ChallengeBox({ toUserId, displayName, onPlay }: { toUserId: number; dis
   );
 }
 
-function HeroStat({ value, label, icon: Icon, glow }: { value: string; label: string; icon?: React.ElementType; glow?: boolean }) {
-  return (
-    <span className="inline-flex items-baseline gap-1.5">
-      <span className={cn('font-mono text-xl font-semibold tabular-nums', glow ? 'text-gold-300' : 'text-white')}>{value}</span>
-      <span className="inline-flex items-center gap-1 text-xs uppercase tracking-wider text-white/55">
-        {Icon && <Icon className="h-3 w-3" />}{label}
-      </span>
-    </span>
-  );
-}
-
 function H2HCol({ value, label, tone }: { value: number; label: string; tone: string }) {
   return (
     <div>
@@ -345,15 +461,6 @@ function H2HCol({ value, label, tone }: { value: number; label: string; tone: st
       <div className="text-[11px] uppercase tracking-wide text-chesscom-400">{label}</div>
     </div>
   );
-}
-
-function ResultGlyph({ r }: { r: string }) {
-  const map: Record<string, { cls: string; ch: string }> = {
-    win: { cls: 'bg-green-500/15 text-green-500', ch: 'W' },
-    loss: { cls: 'bg-bad/15 text-bad', ch: 'L' },
-  };
-  const m = map[r] ?? { cls: 'bg-chesscom-100 text-chesscom-500 dark:bg-chesscom-700 dark:text-chesscom-300', ch: 'D' };
-  return <span className={cn('inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold', m.cls)}>{m.ch}</span>;
 }
 
 function BackLink() {

@@ -208,7 +208,7 @@ describe('Review list filters', () => {
 
     await act(async () => { await Promise.resolve(); });
     expect(get).toHaveBeenCalledWith('/api/games?limit=100&source=lichess&result=win');
-    expect((screen.getByRole('combobox', { name: 'Site' }) as HTMLSelectElement).value).toBe('lichess');
+    expect(screen.getByRole('tab', { name: 'Lichess' }).getAttribute('aria-selected')).toBe('true');
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Your colour' }), { target: { value: 'white' } });
     const current = new URLSearchParams(screen.getByTestId('route-search').textContent ?? '');
@@ -217,12 +217,12 @@ describe('Review list filters', () => {
     expect(current.get('color')).toBe('white');
 
     fireEvent.change(screen.getByPlaceholderText('Search players, opening, notes…'), { target: { value: 'Sicilian' } });
-    fireEvent.click(screen.getByRole('button', { name: 'All games' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Starred' }));
     await act(async () => { await Promise.resolve(); });
 
     const combinedRequest = get.mock.calls.some(([path]) => {
       const params = new URLSearchParams(String(path).split('?')[1] ?? '');
-      return params.get('source') === 'lichess'
+      return params.get('source') === null
         && params.get('result') === 'win'
         && params.get('color') === 'white'
         && params.get('bookmarked') === '1'

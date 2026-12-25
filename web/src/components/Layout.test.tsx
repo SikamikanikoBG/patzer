@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -33,6 +33,8 @@ function renderNav(path = '/') {
   return container.querySelector('nav')!;
 }
 
+const openOther = (nav: HTMLElement) => fireEvent.click(within(nav).getByRole('button', { name: i18n.t('app.other') }));
+
 describe('desktop navigation labels', () => {
   it('keeps translated titles visible when switching languages and back to English', async () => {
     const nav = renderNav();
@@ -42,7 +44,7 @@ describe('desktop navigation labels', () => {
       const review = within(nav).getByRole('link', { name: i18n.t('home.reviewTitle') });
       expect(review.querySelector('span')?.textContent).toBe(i18n.t('home.reviewTitle'));
       const labels = [...nav.querySelectorAll('a > span')];
-      expect(labels).toHaveLength(10);
+      expect(labels).toHaveLength(7);
       for (const label of labels) {
         // No stylesheet is loaded here, so getComputedStyle can't see a
         // Tailwind `hidden`; the class list is what the old icon-only mode set.
@@ -57,6 +59,7 @@ describe('desktop navigation labels', () => {
     auth.role = 'admin';
     await i18n.changeLanguage('de');
     let nav = renderNav();
+    openOther(nav);
     const group = within(nav).getByRole('group', { name: i18n.t('common.admin') });
     expect(within(group).getByRole('link', { name: i18n.t('admin.users') })).toBeTruthy();
     expect(within(group).getByRole('link', { name: i18n.t('admin.system') })).toBeTruthy();
@@ -64,6 +67,8 @@ describe('desktop navigation labels', () => {
     cleanup();
     auth.role = 'user';
     nav = renderNav();
+    openOther(nav);
+    expect(within(nav).getByRole('link', { name: i18n.t('insights.title') })).toBeTruthy();
     expect(within(nav).queryByRole('group')).toBeNull();
   });
 });
@@ -71,6 +76,7 @@ describe('desktop navigation labels', () => {
 describe('desktop sidebar', () => {
   it('marks the current page', () => {
     const nav = renderNav('/lab');
+    openOther(nav);
     const lab = within(nav).getByRole('link', { name: i18n.t('lab.nav', { defaultValue: 'Lab' }) });
     expect(lab.getAttribute('aria-current')).toBe('page');
     // Home is the root: it is not "current" on every page.

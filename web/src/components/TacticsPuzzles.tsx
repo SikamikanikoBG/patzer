@@ -9,7 +9,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Check, Eye, Flame, Lightbulb, RotateCcw, Trophy, TrendingDown, TrendingUp, X, Zap } from 'lucide-react';
+import { ArrowRight, Check, Eye, Flame, Lightbulb, RotateCcw, Trophy, TrendingDown, TrendingUp, X, Zap, Timer } from 'lucide-react';
+import { useGameplay } from '../lib/gameplay';
+import { fmtClock } from '../lib/utils';
 import BoardLayout from './BoardLayout';
 import ChessBoard from './ChessBoard';
 import PuzzleCoach from './PuzzleCoach';
@@ -145,6 +147,8 @@ function Puzzle({ puzzle, stats, daily, onNext }: { puzzle: TacticsPuzzle; stats
   const [result, setResult] = useState<Attempt | null>(null);
   const [boardKey, setBoardKey] = useState(0);
 
+  const gameplay = useGameplay();
+  const [seconds, setSeconds] = useState(0);
   const pos = useMemo(() => positionAt(puzzle, n), [puzzle, n]);
   const done = n >= puzzle.moves.length;
   const finished = status === 'solved' || (status === 'shown' && done);
@@ -157,6 +161,13 @@ function Puzzle({ puzzle, stats, daily, onNext }: { puzzle: TacticsPuzzle; stats
     };
   }, [puzzle, player]);
   const coach = usePuzzleCoach(solution, finished);
+  const showRating = gameplay.puzzle_rating || finished;
+  const timing = gameplay.puzzle_timer && !finished && status !== 'shown' && n > 0;
+  useEffect(() => {
+    if (!timing) return;
+    const id = window.setInterval(() => setSeconds((v) => v + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [timing]);
   const yourTurn = !done && n % 2 === 1 && (status === 'play' || status === 'wrong');
 
   function send(solved: boolean) {
@@ -299,7 +310,7 @@ function Puzzle({ puzzle, stats, daily, onNext }: { puzzle: TacticsPuzzle; stats
         )}
       </div>
 
-      <div className="card p-4">
+      {showRating && <div className="card p-4">
         <div className="flex items-center justify-between">
           <div className="text-[11px] uppercase tracking-wider text-chesscom-500">{t('train.puzzles.yourRating')}</div>
           {stats && <div className="text-[11px] text-chesscom-400">{t('train.puzzles.solvedOf', { solved: stats.solved, played: stats.played })}</div>}
@@ -316,10 +327,11 @@ function Puzzle({ puzzle, stats, daily, onNext }: { puzzle: TacticsPuzzle; stats
           )}
         </div>
         {stats?.provisional && <div className="mt-1 text-[11px] text-chesscom-400">{t('train.puzzles.provisional')}</div>}
-      </div>
+      </div>}
 
       <div className="card flex items-center justify-between p-3 text-xs text-chesscom-500">
-        <span className="flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-gold-600" /> {t('train.puzzles.puzzleRating', { rating: puzzle.rating })}</span>
+        <span className="flex items-center gap-1.5">{showRating && <><Zap className="h-3.5 w-3.5 text-gold-600" /> {t('train.puzzles.puzzleRating', { rating: puzzle.rating })}</>}</span>
+        {gameplay.puzzle_timer && <span className="flex items-center gap-1 font-mono text-sm font-bold text-chesscom-900 dark:text-white"><Timer className="h-4 w-4" />{fmtClock(seconds * 1000)}</span>}
         {finished && (
           <a href={`https://lichess.org/training/${puzzle.id}`} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">
             {t('train.puzzles.onLichess')}

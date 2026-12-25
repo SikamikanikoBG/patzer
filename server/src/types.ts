@@ -43,6 +43,8 @@ export interface Profile extends HintPreferences {
   piece_set: string;
   ui_theme: string;
   show_github_star: number;
+  gameplay_json: string;
+  bio: string;
 }
 
 export interface AuthedUser extends User {
