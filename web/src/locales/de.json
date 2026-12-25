@@ -1631,7 +1631,9 @@
     "checkTitle": "Nach Updates suchen",
     "checkHelp": "Alle sechs Stunden fragt Patzer bei GitHub nach, ob es eine neuere Version gibt, und zeigt dann einen einzeiligen Hinweis an. Dabei wird nichts über dich oder deine Partien gesendet — es ist ein anonymer Abruf einer öffentlichen Seite. Schalte es aus, wenn dieser Rechner kein Internet hat oder du Updates lieber selbst im Blick behältst.",
     "upToDate": "Auf dem neuesten Stand",
-    "newAvailable": "Version {{latest}} ist verfügbar"
+    "newAvailable": "Version {{latest}} ist verfügbar",
+    "reloadBody": "Patzer wurde auf {{latest}} aktualisiert. Lade die Seite neu, um es zu nutzen.",
+    "reload": "Neu laden"
   },
   "github": {
     "star": "Stern auf GitHub",

@@ -1,79 +1,82 @@
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { ArrowUpCircle, X } from 'lucide-react';
-import { api } from '../api';
-
-// Tells you when the box you're running is behind the latest release. A
-// self-hosted app can't update itself — and shouldn't — but it can stop you
-// finding out six months late that the thing you wanted was fixed in July.
+// Tells you when there is a newer Patzer. A self-hosted app can't update
+// itself — and shouldn't — but it can stop you finding out six months late that
+// the thing you wanted was fixed in July.
 //
-// Deliberately quiet: one line, dismissible, and once you dismiss a version
-// you never see that version again (per browser). The server does the actual
-// checking, at most once every six hours, and it can be turned off entirely
-// in Admin → System.
+// Deliberately quiet: a chip next to the version, and a small card in the
+// corner that you see once per version (per browser). Layout keeps the card off
+// the pages with a board. The server does the checking, at most once every six
+// hours, and it can be turned off in Admin → System.
 
-interface UpdateResponse {
-  enabled: boolean;
-  updateAvailable: boolean;
-  current: string;
-  latest: string | null;
-  url: string | null;
-  checkedAt: string | null;
-}
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ArrowUpCircle, RotateCw, X } from 'lucide-react';
+import type { Update } from '../lib/useUpdate';
+import { cn } from '../lib/utils';
 
 const DISMISS_KEY = 'update.dismissed';
 
-export default function UpdateNotice() {
+const linkClass = 'inline-flex items-center gap-1 rounded-full bg-gold-500/15 px-2 py-0.5 text-[11px] font-semibold text-gold-700 hover:bg-gold-500/25 dark:text-gold-400';
+
+/** Next to the version: what is new, and the way to it. */
+export function UpdateChip({ update, className }: { update: Update | null; className?: string }) {
   const { t } = useTranslation();
-  const [info, setInfo] = useState<UpdateResponse | null>(null);
+  if (!update) return null;
+  if (update.kind === 'reload') {
+    return (
+      <button type="button" onClick={() => window.location.reload()} className={cn(linkClass, className)} title={t('update.reloadBody', { latest: update.latest })}>
+        <RotateCw className="h-3 w-3" /> {t('update.reload')}
+      </button>
+    );
+  }
+  const label = <><ArrowUpCircle className="h-3 w-3" /> {t('update.newAvailable', { latest: update.latest })}</>;
+  return update.url
+    ? <a href={update.url} target="_blank" rel="noreferrer" className={cn(linkClass, className)} title={t('update.whatsNew')}>{label}</a>
+    : <span className={cn(linkClass, className)}>{label}</span>;
+}
+
+export default function UpdateNotice({ update }: { update: Update | null }) {
+  const { t } = useTranslation();
   const [dismissed, setDismissed] = useState<string | null>(() => {
     try { return localStorage.getItem(DISMISS_KEY); } catch { return null; }
   });
-
-  useEffect(() => {
-    api.get<UpdateResponse>('/api/meta/update')
-      .then(setInfo)
-      .catch(() => { /* an update check is never worth an error in the UI */ });
-  }, []);
-
-  if (!info?.enabled || !info.updateAvailable || !info.latest) return null;
-  if (dismissed === info.latest) return null;
+  if (!update) return null;
+  const key = update.kind === 'reload' ? `reload-${update.latest}` : update.latest;
+  if (dismissed === key) return null;
 
   function dismiss() {
-    const v = info?.latest ?? null;
-    setDismissed(v);
-    try { if (v) localStorage.setItem(DISMISS_KEY, v); } catch { /* ignore */ }
+    setDismissed(key);
+    try { localStorage.setItem(DISMISS_KEY, key); } catch { /* ignore */ }
   }
 
   return (
-    <div className="border-b border-gold-500/30 bg-gold-500/10 px-3 py-2 text-sm text-chesscom-900 dark:text-chesscom-100 sm:px-6">
-      <div className="mx-auto flex max-w-[1920px] items-center gap-3">
-        <ArrowUpCircle className="h-4 w-4 shrink-0 text-gold-600" />
-        <span className="min-w-0 flex-1">
-          {t('update.available', {
-            latest: info.latest,
-            current: info.current,
-            defaultValue: 'Patzer {{latest}} is out — you are running {{current}}.',
-          })}{' '}
-          {info.url && (
-            <a href={info.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-gold-700">
-              {t('update.whatsNew', { defaultValue: "What's new" })}
-            </a>
+    <div
+      role="status"
+      // Above the tab bar on a phone, above the footer on a computer.
+      className="card fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] end-3 z-20 flex w-72 max-w-[calc(100vw-1.5rem)] items-start gap-2.5 ring-1 ring-gold-500/60 p-3 text-sm shadow-lift lg:bottom-12"
+    >
+      <ArrowUpCircle className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+      <div className="min-w-0 flex-1 text-chesscom-800 dark:text-chesscom-100">
+        {update.kind === 'reload'
+          ? t('update.reloadBody', { latest: update.latest })
+          : t('update.available', { latest: update.latest, current: update.current })}
+        {update.kind === 'release' && <div className="mt-0.5 text-xs text-chesscom-500">{t('update.how')}</div>}
+        <div className="mt-1.5">
+          {update.kind === 'reload' ? (
+            <button type="button" onClick={() => window.location.reload()} className="font-semibold text-gold-700 hover:underline dark:text-gold-400">{t('update.reload')}</button>
+          ) : update.url && (
+            <a href={update.url} target="_blank" rel="noreferrer" className="font-semibold text-gold-700 hover:underline dark:text-gold-400">{t('update.whatsNew')}</a>
           )}
-          <span className="hidden text-chesscom-500 sm:inline">
-            {' · '}
-            {t('update.how', { defaultValue: 'Pull the new image and recreate the container.' })}
-          </span>
-        </span>
-        <button
-          onClick={dismiss}
-          className="shrink-0 rounded-md p-1 text-chesscom-500 hover:bg-black/5 hover:text-chesscom-900 dark:hover:bg-white/10 dark:hover:text-white"
-          title={t('update.dismiss', { defaultValue: 'Dismiss until the next release' })}
-          aria-label={t('update.dismiss', { defaultValue: 'Dismiss until the next release' })}
-        >
-          <X className="h-4 w-4" />
-        </button>
+        </div>
       </div>
+      <button
+        type="button"
+        onClick={dismiss}
+        className="-me-1 -mt-1 shrink-0 rounded-md p-1 text-chesscom-500 hover:bg-black/5 dark:hover:bg-white/10"
+        title={t('update.dismiss')}
+        aria-label={t('update.dismiss')}
+      >
+        <X className="h-4 w-4" />
+      </button>
     </div>
   );
 }

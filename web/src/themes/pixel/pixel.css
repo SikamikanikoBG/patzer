@@ -168,7 +168,7 @@
     shape-rendering: crispEdges;
   }
 
-  svg.cg-shapes line {
+  svg.cg-shapes :is(line, g path) {
     stroke-linecap: butt;
   }
 
