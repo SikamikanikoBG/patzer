@@ -36,6 +36,7 @@ export default function ChessBoard({
   const ref = useRef<HTMLDivElement | null>(null);
   const apiRef = useRef<CgApi | null>(null);
   const [promotion, setPromotion] = useState<{ from: string; to: string; color: 'white' | 'black' } | null>(null);
+  const [cancelled, setCancelled] = useState(0);
 
   // chessground's events.after closure is fixed at mount, so without these
   // refs `needsPromotion` would see the start FEN every move — a pawn pushing
@@ -167,7 +168,7 @@ export default function ChessBoard({
     }
     syncBounds();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fen, orientation, turnColor, lastMoveKey, movable, arrowsKey, resetKey]);
+  }, [fen, orientation, turnColor, lastMoveKey, movable, arrowsKey, resetKey, cancelled]);
 
   function pickPromotion(piece: PieceLetter) {
     if (!promotion) return;
@@ -177,8 +178,10 @@ export default function ChessBoard({
   function cancelPromotion() {
     if (!promotion) return;
     setPromotion(null);
-    // Roll back the chessground visual to the current fen (the piece was moved client-side)
-    apiRef.current?.set({ fen });
+    // Chessground has already played the pawn: besides moving it, it passed the
+    // turn and dropped the legal moves. Restore all of it, not only the pieces,
+    // or the board takes no more moves until the position changes.
+    setCancelled((n) => n + 1);
   }
 
   const style: React.CSSProperties = size != null
@@ -206,15 +209,10 @@ export function PromotionPicker({ color, square, orientation, onPick, onCancel }
   const file = square.charCodeAt(0) - 97;
   const rank = parseInt(square[1]!, 10) - 1;
   const flip = orientation === 'black';
-  const colPct = (flip ? 7 - file : file) * 12.5;
-  // rowPct = % from the board's top edge to the destination square's top edge.
-  const rowPct = (flip ? rank : 7 - rank) * 12.5;
-  // Place below when the destination is in the top half of the displayed board,
-  // above when in the bottom half — keeps the picker on-screen either way.
-  const placeAbove = rowPct >= 50;
-  const posStyle: React.CSSProperties = placeAbove
-    ? { bottom: `calc(${100 - rowPct}% + 6px)` }
-    : { top: `calc(${rowPct + 12.5}% + 6px)` };
+  const left = `${(flip ? 7 - file : file) * 12.5}%`;
+  // A column over the promotion square, as on chess.com: the queen lies on the
+  // square itself, so clicking there again picks her.
+  const atTop = (rank === 7) !== flip;
   const pieces: PieceLetter[] = ['q', 'r', 'b', 'n'];
   const ownPieces = !!useTheme().pieces;
   const symbols: Record<PieceLetter, Record<'white' | 'black', string>> = {
@@ -228,14 +226,14 @@ export function PromotionPicker({ color, square, orientation, onPick, onCancel }
     <>
       <div className="absolute inset-0 z-30 cursor-pointer" onClick={onCancel} />
       <div
-        className="absolute z-40 flex gap-1 rounded-xl border border-ink-300 bg-white p-1 shadow-lift dark:border-ink-700 dark:bg-ink-800"
-        style={{ left: `calc(${colPct}% - 8px)`, ...posStyle }}
+        className={`absolute z-40 flex w-[12.5%] overflow-hidden rounded bg-white shadow-lift ${atTop ? 'top-0 flex-col' : 'bottom-0 flex-col-reverse'}`}
+        style={{ left }}
       >
         {pieces.map((p) => (
-          <button key={p} onClick={(e) => { e.stopPropagation(); onPick(p); }}
-            className="flex h-12 w-12 items-center justify-center rounded-lg text-3xl transition-colors hover:bg-accent-100 dark:hover:bg-accent-700/30"
+          <button key={p} type="button" onClick={(e) => { e.stopPropagation(); onPick(p); }}
+            className="flex aspect-square w-full items-center justify-center text-4xl text-black transition-colors hover:bg-black/10"
             title={p.toUpperCase()}>
-            {ownPieces ? <PieceIcon piece={p} color={color} className="h-10 w-10" /> : symbols[p][color]}
+            {ownPieces ? <PieceIcon piece={p} color={color} className="h-[88%] w-[88%]" /> : symbols[p][color]}
           </button>
         ))}
       </div>
