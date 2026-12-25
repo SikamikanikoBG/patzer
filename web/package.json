@@ -1,6 +1,6 @@
 {
   "name": "@patzer/web",
-  "version": "7.39.1",
+  "version": "7.40.0",
   "private": true,
   "type": "module",
   "scripts": {

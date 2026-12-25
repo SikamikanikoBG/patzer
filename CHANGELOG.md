@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.40.0] — 2026-12-25
+
 ### Added
 
 - **Profile.** Your name in the menu now opens your page: rating cards with their curves, your last games, and tabs for Games, Stats and Awards. Stats shows openings, tactics, strategy and endgames for each time control and period. You can add a short bio.
