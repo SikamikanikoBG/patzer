@@ -61,6 +61,14 @@ cg-board {
 
 /* Last-move highlight — translucent yellow (chess.com's actual color),
    distinct from the gold accent reserved for nav + focus rings. */
+/* Pieces are stacked by rank (z-index 3 to 10, addPieceZIndex), a dragged one
+   is at 11. Arrows and circles stay on top of them all. */
+.cg-wrap svg.cg-shapes,
+.cg-wrap svg.cg-custom-svgs,
+.cg-wrap cg-auto-pieces {
+  z-index: 12;
+}
+
 cg-board square.last-move {
   background-color: rgba(255, 235, 59, 0.40) !important;
   animation: last-move-pulse 360ms ease-out;
