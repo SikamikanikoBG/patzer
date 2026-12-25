@@ -6,6 +6,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Profile.** Your name in the menu now opens your page: rating cards with their curves, your last games, and tabs for Games, Stats and Awards. Stats shows openings, tactics, strategy and endgames for each time control and period. You can add a short bio.
+- **15 bots to play against**, from beginner to master, each with a face, a rating and a style of its own.
+- **17 boards and 14 piece sets**, six of them 3D, all free to pick, with a live preview.
+- **Gameplay settings**: always promote to a queen, confirm moves and resigning, legal move dots, premoves, focus mode, White always at the bottom, low-time warning, evaluation bar, move icons and times, puzzle rating and timer.
+
+### Changed
+
+- **Your games** are shown with the final position, both ratings, how the game ended and the number of moves, as a list or a grid, with a tab for each place they were played.
+- **Settings** are one page with a menu on the side, and nothing changes until you save.
+- The menu is shorter: Insights, Plan, Lab, Scout and the admin pages are under Other.
+- The promotion menu shows the pieces of the set you play with.
+
+## [7.39.1] — 2026-12-25
+
+### Fixed
+
+- **Promoting a pawn could get stuck.** Clicking beside the promotion menu closed it and left the board without any legal moves until the position was refreshed. You can now close it and promote again right away.
+
+### Added
+
+- **Watch the analysis happen.** While the engine works, the board in Game Review plays along to the move being analyzed and its name stands under the progress bar. Go to any move yourself and the board stays with you.
+
+### Changed
+
+- The promotion menu is a column over the square itself, with the queen on the promotion square, so clicking that square again picks her.
+
+## [7.39.0] — 2026-12-25
+
 ### Changed: a new look for the Classic theme
 
 - **Home, Play and the game screen** are laid out the way online chess players know them: players and clocks beside the board, a panel with the choices on the right, a clear game-over card that leads straight to Game Review. During a game the menu steps aside, and a button brings it back.

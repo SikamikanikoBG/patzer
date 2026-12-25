@@ -940,7 +940,7 @@ export default function Play() {
         <div className="grid shrink-0 grid-cols-3 gap-2 lg:gap-0">
           <TabButton active={setupTab === 'bot'} onClick={() => setSetupTab('bot')} icon={Bot}>{t('play.tabBot')}</TabButton>
           <TabButton active={setupTab === 'friend'} onClick={() => setSetupTab('friend')} icon={UsersIcon}>{t('play.tabFriend')}</TabButton>
-          <TabButton active={false} onClick={() => nav('/scout')} icon={ScanSearch}>Scout</TabButton>
+          <TabButton active={false} onClick={() => nav('/scout')} icon={ScanSearch}>{t('scout.nav')}</TabButton>
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-4 lg:overflow-y-auto lg:p-4">
         {/* Games you walked away from. Before v7.14.0 there was no way back into
@@ -1159,7 +1159,7 @@ export default function Play() {
       {oppDisconnected && (
         <div className="mb-2 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
           <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-amber-500" />
-          {opponent?.display_name} disconnected — waiting for them to come back…
+          {t('play.opponentGone', { name: opponent?.display_name ?? '' })}
         </div>
       )}
       {isPvP && (drawOffer === 'them' || takeback === 'them' || (rematch === 'them' && phase === 'over')) && (

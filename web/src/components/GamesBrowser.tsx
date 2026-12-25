@@ -335,8 +335,8 @@ export function GameItem({ g }: { g: GameRow }) {
           <Status g={g} />
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        {s && <span className="flex flex-col text-sm font-bold leading-[1.35] tabular-nums"><span>{s.white}</span><span>{s.black}</span></span>}
+      <div className="flex shrink-0 items-center gap-2 self-start">
+        {s && <span className="flex flex-col gap-0.5 self-start text-sm font-bold leading-5 tabular-nums"><span>{s.white}</span><span>{s.black}</span></span>}
         <ResultBadge g={g} />
       </div>
       {/* The link covers the whole row; the star stays above it. */}

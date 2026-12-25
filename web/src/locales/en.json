@@ -214,7 +214,8 @@
         "bishops": "I love long diagonals.",
         "pawns": "Little pawns, forward!"
       }
-    }
+    },
+    "opponentGone": "{{name}} disconnected. Waiting for them to come back…"
   },
   "review": {
     "title": "Game Review",
@@ -1389,7 +1390,8 @@
         "slav": "Slav Defense: Main Line",
         "nimzo-indian": "Nimzo-Indian Defense: Rubinstein"
       }
-    }
+    },
+    "playedShort": "{{n}} games"
   },
   "plan": {
     "nav": "Plan",

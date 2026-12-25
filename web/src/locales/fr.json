@@ -214,7 +214,8 @@
         "bishops": "J'adore les longues diagonales.",
         "pawns": "Petits pions, en avant !"
       }
-    }
+    },
+    "opponentGone": "{{name}} s’est déconnecté. En attente de son retour…"
   },
   "review": {
     "title": "Analyse de partie",
@@ -1389,7 +1390,8 @@
         "slav": "Défense slave : Ligne principale",
         "nimzo-indian": "Défense nimzo-indienne : Rubinstein"
       }
-    }
+    },
+    "playedShort": "{{n}} parties"
   },
   "plan": {
     "nav": "Plan",

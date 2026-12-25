@@ -491,6 +491,63 @@ describe('GameAnalyzer → the teacher without an engine line', () => {
   });
 });
 
+describe('GameAnalyzer → the board follows the analysis', () => {
+  async function start() {
+    let done = 0;
+    let running = true;
+    const run = { to: (n: number) => { done = n; }, end: () => { running = false; } };
+    get.mockImplementation(async (path: string) => {
+      if (path === '/api/games/1') {
+        return {
+          game: { id: 1, pgn: '1. e4 e5 2. Nf3 Nc6', white: 'Dad', black: 'Opponent', result: '1-0', user_color: 'white' },
+          analysis: null,
+          analysis_progress: running ? { done, total: 4, percent: 0 } : null,
+        };
+      }
+      if (path === '/api/games/1/review') return { review: null };
+      if (path === '/api/analyze/status?game_id=1') return running ? { analyzing: true, game_id: 1, done, total: 4, percent: done * 25 } : { analyzing: false };
+      return {};
+    });
+    renderAnalyzer();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    return run;
+  }
+  // In steps: React renders when each act ends, and only then does the board start walking.
+  const tick = async () => {
+    for (let i = 0; i < 6; i++) await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+  };
+
+  it('shows the move being analyzed and goes back to the start at the end', async () => {
+    const run = await start();
+    await tick();
+    expect(screen.getAllByText('1.e4', { selector: 'span' }).length).toBeGreaterThan(1);
+    expect(screen.getByText('1 / 4')).toBeTruthy();
+    run.to(2);
+    await tick();
+    // Under the progress bar and in the move bar.
+    expect(screen.getAllByText('2.Nf3', { selector: 'span' }).length).toBeGreaterThan(1);
+    expect(screen.queryByText('starting position')).toBeNull();
+    expect(screen.getByText('3 / 4')).toBeTruthy();
+    run.end();
+    await tick();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByText('0 / 4')).toBeTruthy();
+  });
+
+  it('leaves the board alone once you go to a move yourself', async () => {
+    const run = await start();
+    run.to(1);
+    await tick();
+    fireEvent.keyDown(window, { key: 'End' });
+    run.to(2);
+    await tick();
+    expect(screen.getByText('4 / 4')).toBeTruthy();
+    run.end();
+    await tick();
+    expect(screen.getByText('4 / 4')).toBeTruthy();
+  });
+});
+
 describe('GameAnalyzer → analysis already running on the server', () => {
   it('shows the background run with its progress, keeps Analyze locked, and loads the result when it ends', async () => {
     let finished = false;
@@ -538,7 +595,7 @@ describe('GameAnalyzer → analysis already running on the server', () => {
     const busyBtn = screen.getByRole('button', { name: /Analyzing… \(50%\)/ }) as HTMLButtonElement;
     expect(busyBtn.disabled).toBe(true);
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50');
-    expect(screen.getByText(/2 \/ 4/)).toBeDefined();
+    expect(screen.getByRole('progressbar').parentElement!.textContent).toContain('2 / 4');
 
     fireEvent.click(busyBtn);
     expect(post).not.toHaveBeenCalled();

@@ -279,7 +279,7 @@ function TreeRow({
         )}
 
         <span className="ml-auto flex shrink-0 items-center gap-2">
-          <span className="font-mono text-xs tabular-nums text-chesscom-500">{node.played}g</span>
+          <span className="font-mono text-xs tabular-nums text-chesscom-500">{t('openings.playedShort', { n: node.played })}</span>
           <span className={`rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${scoreTone}`}>
             {Math.round(score * 100)}%
           </span>

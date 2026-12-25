@@ -44,6 +44,8 @@ export default function LessonBoard({
   const apiRef = useRef<CgApi | null>(null);
   const shapesRef = useRef<DrawShape[]>([]);
   const [promotion, setPromotion] = useState<{ from: Sq; to: Sq; color: Side } | null>(null);
+  // Closing the picker restores the whole board: chessground has already passed the turn.
+  const [cancelled, setCancelled] = useState(0);
 
   // chessground keeps the callbacks it was mounted with; read the latest props.
   const latest = useRef({ fen, onMove, onSquare });
@@ -124,7 +126,7 @@ export default function LessonBoard({
     api.selectSquare(null);
     api.setAutoShapes(shapes ?? []);
     api.setShapes(shapesRef.current);
-  }, [fen, orientation, dests, lastMove, shapes, resetKey]);
+  }, [fen, orientation, dests, lastMove, shapes, resetKey, cancelled]);
 
   function pick(piece: PieceLetter) {
     if (!promotion) return;
@@ -148,7 +150,7 @@ export default function LessonBoard({
           square={promotion.to}
           orientation={orientation}
           onPick={pick}
-          onCancel={() => { setPromotion(null); apiRef.current?.set({ fen }); }}
+          onCancel={() => { setPromotion(null); setCancelled((n) => n + 1); }}
         />
       )}
     </div>

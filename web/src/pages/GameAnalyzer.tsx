@@ -24,7 +24,7 @@ import type { CoachMood } from '../components/CoachCharacter';
 import { PHONE_QUERY, REVIEW_THREE_COLUMN_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { cn } from '../lib/utils';
 import { useImmersive } from '../state/immersive';
-import { adjacentMoment, fastForwardDelay, gameHeadline, winnerOf } from '../lib/gameStory';
+import { adjacentMoment, fastForwardDelay, gameHeadline, moveLabel, winnerOf } from '../lib/gameStory';
 import OpeningBanner from '../components/OpeningBanner';
 import ClassificationBadge from '../components/ClassificationBadge';
 import CapturedPieces from '../components/CapturedPieces';
@@ -218,7 +218,7 @@ export default function GameAnalyzer() {
   }, []);
   // A new game (or leaving the page) stops a fast-forward in progress.
   useEffect(() => stopTravel, [gameId, stopTravel]);
-  const travelTo = useCallback((target: number) => {
+  const walkTo = useCallback((target: number) => {
     stopTravel();
     const from = plyRef.current;
     const dist = target - from;
@@ -242,14 +242,37 @@ export default function GameAnalyzer() {
     };
     step();
   }, [stopTravel, reduceMotion]);
+
+  // While the engine works the board plays along to the move being analyzed,
+  // so there is something to watch, and goes back to where it was at the end.
+  // Any move you go to yourself ends that for the run. Holds the ply to return to.
+  const followFrom = useRef<number | null>(null);
+  const analyzingPly = busy && analyzeProgress && positions.length > 1
+    ? Math.min(analyzeProgress.done + 1, positions.length - 1) : null;
+  useEffect(() => {
+    if (!busy) return;
+    followFrom.current = plyRef.current;
+    return () => {
+      if (followFrom.current == null) return;
+      stopTravel();
+      setPly(followFrom.current);
+      followFrom.current = null;
+    };
+  }, [busy, gameId, stopTravel]);
+  useEffect(() => {
+    if (analyzingPly != null && followFrom.current != null) walkTo(analyzingPly);
+  }, [analyzingPly, walkTo]);
+
+  const travelTo = useCallback((target: number) => { followFrom.current = null; walkTo(target); }, [walkTo]);
   /** Manual navigation: stops a fast-forward in progress. */
-  const nav = useCallback((v: number | ((p: number) => number)) => { stopTravel(); showDemo(null); stopTrying(); setPly(v); }, [stopTravel, showDemo, stopTrying]);
+  const nav = useCallback((v: number | ((p: number) => number)) => { followFrom.current = null; stopTravel(); showDemo(null); stopTrying(); setPly(v); }, [stopTravel, showDemo, stopTrying]);
 
   // Going to any other move ends what the coach is showing, and trying moves.
   useEffect(() => { showDemo(null); stopTrying(); }, [ply, gameId, showDemo, stopTrying]);
 
   // Keep ?ply= in the URL so refresh + share work. Replace, don't push.
   useEffect(() => {
+    if (followFrom.current != null) return;
     const next = new URLSearchParams(searchParams);
     if (ply > 0) next.set('ply', String(ply)); else next.delete('ply');
     if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
@@ -259,8 +282,8 @@ export default function GameAnalyzer() {
   const prevPlyRef = useRef(ply);
   useEffect(() => {
     if (ply === prevPlyRef.current) return;
-    // While fast-forwarding only the last move makes a sound.
-    if (ply > 0 && positions[ply]?.san && travelTarget.current == null) {
+    // While fast-forwarding only the last move makes a sound; following the engine, none.
+    if (ply > 0 && positions[ply]?.san && travelTarget.current == null && followFrom.current == null) {
       const flags = inferMoveFlagsFromSan(positions[ply]!.san!);
       soundForMove(flags);
     }
@@ -477,6 +500,8 @@ export default function GameAnalyzer() {
 
   const eco = analysis?.opening_eco ?? data.game.eco ?? null;
   const openingName = analysis?.opening_name ?? data.game.opening_name ?? null;
+  const analyzingMove = analyzingPly != null && positions[analyzingPly]?.san
+    ? moveLabel({ ply: analyzingPly, san: positions[analyzingPly]!.san! }) : undefined;
   const analyzingLabel = t('review.analyzing', {
     progress: analyzeProgress ? String(analyzeProgress.percent) : '…',
   });
@@ -659,7 +684,7 @@ export default function GameAnalyzer() {
                 <Sparkles className="h-4 w-4" />
                 {busy ? analyzingLabel : `${t('review.reanalyze')} (depth ${requestedDepth})`}
               </button>
-              {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} className="mt-2" />}
+              {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} move={analyzingMove} className="mt-2" />}
             </div>
           )}
 
@@ -735,7 +760,7 @@ export default function GameAnalyzer() {
                 <Sparkles className="h-4 w-4" />
                 {busy ? analyzingLabel : t('review.runEngine', { defaultValue: 'Run engine analysis' })}
               </button>
-              {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} />}
+              {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} move={analyzingMove} />}
             </div>
           )}
         </div>
@@ -914,6 +939,8 @@ export default function GameAnalyzer() {
                 <span className="ml-2 text-xs text-chesscom-400">{t('review.best', { san: move.best_move_san })}</span>
               )}
             </>
+          ) : pos?.san ? (
+            <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{moveLabel({ ply, san: pos.san })}</span>
           ) : <span className="italic">{t('review.startingPosition')}</span>}
         </div>
         {(!liveHintCard || move?.eval_after_cp != null) && (
@@ -995,7 +1022,7 @@ export default function GameAnalyzer() {
                 ? analyzingLabel
                 : t('review.runEngine', { defaultValue: 'Run engine analysis' })}
             </button>
-            {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} />}
+            {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} move={analyzingMove} />}
           </div>
         )}
 
@@ -1265,7 +1292,7 @@ function LinesPanel({ enabled, onToggle, lines, loading, error, playedUci, onAdv
   );
 }
 
-function AnalysisProgressBar({ progress, className = '' }: { progress: AnalysisProgress; className?: string }) {
+function AnalysisProgressBar({ progress, move, className = '' }: { progress: AnalysisProgress; /** The move being analyzed, e.g. "12… Nf6". */ move?: string; className?: string }) {
   return (
     <div className={`space-y-1 ${className}`}>
       <div
@@ -1280,8 +1307,9 @@ function AnalysisProgressBar({ progress, className = '' }: { progress: AnalysisP
           style={{ width: `${progress.percent}%` }}
         />
       </div>
-      <div className="text-right font-mono text-[11px] tabular-nums text-chesscom-500">
-        {progress.done} / {progress.total}
+      <div className="flex items-baseline justify-between font-mono text-[11px] tabular-nums text-chesscom-500">
+        <span className="text-sm font-bold text-chesscom-800 dark:text-chesscom-100">{move}</span>
+        <span>{progress.done} / {progress.total}</span>
       </div>
     </div>
   );

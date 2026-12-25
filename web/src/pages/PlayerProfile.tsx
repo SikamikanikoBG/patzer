@@ -275,7 +275,7 @@ function MyCorner({ streak }: { streak: Profile['stats']['streak'] }) {
     <>
       <section className="card divide-y divide-black/5 dark:divide-white/[0.06]">
         {!!daily?.streak && <div className="flex items-center gap-3 p-4"><Flame className="h-7 w-7 fill-[#f5a623] text-[#f27a45]" /><span className="font-bold">{t('home.dailyStreak', { count: daily.streak })}</span></div>}
-        {streak && <div className="flex items-center gap-3 p-4"><Trophy className="h-7 w-7 text-gold-500" /><span className="font-bold">{streak.count} {t(`players.streak.${streak.kind}`)}</span></div>}
+        {streak?.kind === 'win' && streak.count > 1 && <div className="flex items-center gap-3 p-4"><Trophy className="h-7 w-7 text-gold-500" /><span className="font-bold">{streak.count} {t(`players.streak.${streak.kind}`)}</span></div>}
         <Link to="/settings?section=board" className="block p-4 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
           <span className="mb-2 flex items-center justify-between font-bold">{t('profile.yourTheme')}<ChevronRight className="h-4 w-4 text-chesscom-500 rtl:rotate-180" /></span>
           <span className="block overflow-hidden rounded" style={{ height: 'calc((min(100vw, 22rem) - 3rem) / 8)' }}>

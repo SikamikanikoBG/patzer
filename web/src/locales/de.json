@@ -214,7 +214,8 @@
         "bishops": "Ich liebe lange Diagonalen.",
         "pawns": "Kleine Bauern, vorwärts!"
       }
-    }
+    },
+    "opponentGone": "{{name}} hat die Verbindung verloren. Wir warten…"
   },
   "review": {
     "title": "Partieanalyse",
@@ -1389,7 +1390,8 @@
         "slav": "Slawisch: Hauptvariante",
         "nimzo-indian": "Nimzo-Indisch: Rubinstein-Variante"
       }
-    }
+    },
+    "playedShort": "{{n}} Partien"
   },
   "plan": {
     "nav": "Plan",

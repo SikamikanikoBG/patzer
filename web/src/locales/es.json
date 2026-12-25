@@ -207,7 +207,8 @@
         "bishops": "Me encantan las diagonales largas.",
         "pawns": "¡Adelante, peoncitos!"
       }
-    }
+    },
+    "opponentGone": "{{name}} se desconectó. Esperando a que vuelva…"
   },
   "review": {
     "title": "Análisis de partida",
@@ -1000,7 +1001,8 @@
     "played": "Partidas",
     "afterMove": "tras {{san}}",
     "unknownLine": "Línea fuera de teoría",
-    "trainCta": "Entrenar esto →"
+    "trainCta": "Entrenar esto →",
+    "playedShort": "{{n}} partidas"
   },
   "plan": {
     "nav": "Plan",
