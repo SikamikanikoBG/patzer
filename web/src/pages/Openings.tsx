@@ -11,6 +11,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { BookMarked, ChevronRight, ChevronDown, Compass, GraduationCap, Target } from 'lucide-react';
+import BoardLayout from '../components/BoardLayout';
 import ChessBoard from '../components/ChessBoard';
 import BetaBadge from '../components/BetaBadge';
 import OpeningTrainer, { TRAINER_QUERY_KEY, fetchTrainer } from '../components/OpeningTrainer';
@@ -56,21 +57,8 @@ export default function Openings() {
   const tabClass = (active: boolean) => `tab-pill flex items-center gap-1.5 ${active ? 'is-active' : ''}`;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="page-h1 flex items-center gap-2">
-            <BookMarked className="h-6 w-6 text-gold-600" />
-            {t('openings.title', { defaultValue: 'Openings' })}
-          </h1>
-          <p className="page-sub">{t('openings.subtitle', { defaultValue: 'Your repertoire as a tree.' })}</p>
-        </div>
-        {tab === 'tree' && !!data?.total_games && (
-          <div className="text-xs text-chesscom-500">
-            {t('openings.totalGames', { defaultValue: '{{n}} games in repertoire', n: data.total_games })}
-          </div>
-        )}
-      </header>
+    <div className="space-y-3">
+      <h1 className="sr-only">{t('openings.title', { defaultValue: 'Openings' })}</h1>
 
       <div role="tablist" className="flex gap-1 border-b border-chesscom-200 dark:border-chesscom-700">
         <button role="tab" aria-selected={tab === 'tree'} onClick={() => setTab('tree')} className={tabClass(tab === 'tree')}>
@@ -83,6 +71,11 @@ export default function Openings() {
             <span className="badge bg-gold-500/15 font-mono tabular-nums text-gold-700 dark:text-gold-300">{trainer.due}</span>
           )}
         </button>
+        {tab === 'tree' && !!data?.total_games && (
+          <div className="ms-auto hidden self-center text-xs text-chesscom-500 sm:block">
+            {t('openings.totalGames', { defaultValue: '{{n}} games in repertoire', n: data.total_games })}
+          </div>
+        )}
       </div>
 
       {tab === 'trainer' ? (
@@ -166,8 +159,16 @@ function RepertoireTree({ data, onPractice, onTrainer }: {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-      {/* Tree pane */}
+    <BoardLayout
+      railClass="lg:w-[460px]"
+      board={(
+        <ChessBoard
+          fen={selectedNode?.fen || STARTING_FEN}
+          movable={false}
+          size={undefined}
+        />
+      )}
+    >
       <section className="card overflow-hidden">
         <div className="flex items-center gap-2 border-b border-chesscom-200 px-4 py-3 dark:border-chesscom-700">
           <Compass className="h-4 w-4 text-board-dark" />
@@ -175,7 +176,7 @@ function RepertoireTree({ data, onPractice, onTrainer }: {
             {t('openings.tree', { defaultValue: 'Repertoire tree' })}
           </h2>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto p-2">
+        <div className="max-h-[70vh] lg:max-h-[45vh] overflow-y-auto p-2">
           <TreeRow
             node={root}
             path=""
@@ -189,22 +190,11 @@ function RepertoireTree({ data, onPractice, onTrainer }: {
         </div>
       </section>
 
-      {/* Detail pane */}
-      <aside className="space-y-3">
-        <div className={`board-theme-${user?.profile.board_theme ?? 'green'}`}>
-          <ChessBoard
-            fen={selectedNode?.fen || STARTING_FEN}
-            movable={false}
-            size={undefined}
-          />
-        </div>
-
-        <DetailCard
-          node={selectedNode}
-          onPractice={() => onPractice(selectedPath ? selectedPath.split('|') : [])}
-        />
-      </aside>
-    </div>
+      <DetailCard
+        node={selectedNode}
+        onPractice={() => onPractice(selectedPath ? selectedPath.split('|') : [])}
+      />
+    </BoardLayout>
   );
 }
 

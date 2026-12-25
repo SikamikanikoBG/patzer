@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Eye, GitBranch, GraduationCap, Lightbulb, Repeat, RotateCcw, Target, Trash2, Trophy, X, Zap } from 'lucide-react';
+import BoardLayout from './BoardLayout';
 import ChessBoard from './ChessBoard';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
@@ -524,8 +525,8 @@ function Drill({ line, phase: startPhase, due, onRestart, onExit, onReview, onBr
   }
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row">
-      <div className={`mx-auto w-full lg:max-w-[600px] lg:flex-1 board-theme-${user?.profile.board_theme ?? 'green'}`}>
+    <BoardLayout
+      board={(
         <ChessBoard
           fen={fen}
           orientation={line.color}
@@ -536,44 +537,42 @@ function Drill({ line, phase: startPhase, due, onRestart, onExit, onReview, onBr
           arrows={arrows as never}
           resetKey={boardKey}
         />
-      </div>
-
-      <aside className="space-y-3 lg:w-[340px]">
-        <LineHeader name={name} eco={line.eco ?? null} color={line.color}>
-          {branchPos && (
-            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gold-500/15 px-2 py-0.5 text-[11px] font-medium text-gold-700 dark:text-gold-300">
-              <GitBranch className="h-3 w-3" /> {t('openings.trainer.branchOf', { i: branchPos.i, n: branchPos.n })}
+      )}
+    >
+      <LineHeader name={name} eco={line.eco ?? null} color={line.color}>
+        {branchPos && (
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gold-500/15 px-2 py-0.5 text-[11px] font-medium text-gold-700 dark:text-gold-300">
+            <GitBranch className="h-3 w-3" /> {t('openings.trainer.branchOf', { i: branchPos.i, n: branchPos.n })}
+          </div>
+        )}
+        {phase !== 'ask' && (
+          <>
+            <div className="mt-3 flex items-center justify-between text-xs text-chesscom-500">
+              <span>{watching ? t('openings.trainer.watching') : t('openings.trainer.progress', { done: ownDone, total: ownTotal })}</span>
+              {missed.size > 0 && <span className="text-move-mistake">{t('openings.trainer.missedCount', { count: missed.size })}</span>}
             </div>
-          )}
-          {phase !== 'ask' && (
-            <>
-              <div className="mt-3 flex items-center justify-between text-xs text-chesscom-500">
-                <span>{watching ? t('openings.trainer.watching') : t('openings.trainer.progress', { done: ownDone, total: ownTotal })}</span>
-                {missed.size > 0 && <span className="text-move-mistake">{t('openings.trainer.missedCount', { count: missed.size })}</span>}
-              </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-chesscom-100 dark:bg-chesscom-700">
-                <div className="h-full rounded-full bg-board-dark transition-all" style={{ width: `${ownTotal ? (ownDone / ownTotal) * 100 : 0}%` }} />
-              </div>
-            </>
-          )}
-        </LineHeader>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-chesscom-100 dark:bg-chesscom-700">
+              <div className="h-full rounded-full bg-board-dark transition-all" style={{ width: `${ownTotal ? (ownDone / ownTotal) * 100 : 0}%` }} />
+            </div>
+          </>
+        )}
+      </LineHeader>
 
-        {line.branch && ply > line.branch.at && <BranchNote line={line} />}
+      {line.branch && ply > line.branch.at && <BranchNote line={line} />}
 
-        {status}
+      {status}
 
-        {phase !== 'ask' && <MovesSoFar moves={line.moves.slice(0, ply)} />}
+      {phase !== 'ask' && <MovesSoFar moves={line.moves.slice(0, ply)} />}
 
-        <div className="flex gap-2">
-          {phase !== 'ask' && !done && (
-            <button onClick={() => onRestart()} className="btn-ghost flex-1 text-sm">
-              <RotateCcw className="h-4 w-4" /> {t('openings.trainer.restart')}
-            </button>
-          )}
-          <button onClick={onExit} className="btn-ghost flex-1 text-sm">{t('openings.trainer.otherLine')}</button>
-        </div>
-      </aside>
-    </div>
+      <div className="flex gap-2">
+        {phase !== 'ask' && !done && (
+          <button onClick={() => onRestart()} className="btn-ghost flex-1 text-sm">
+            <RotateCcw className="h-4 w-4" /> {t('openings.trainer.restart')}
+          </button>
+        )}
+        <button onClick={onExit} className="btn-ghost flex-1 text-sm">{t('openings.trainer.otherLine')}</button>
+      </div>
+    </BoardLayout>
   );
 }
 
@@ -738,8 +737,8 @@ function Review({ learnedAfter, onExit }: { learnedAfter: number; onExit: () => 
   }
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row">
-      <div className={`mx-auto w-full lg:max-w-[600px] lg:flex-1 board-theme-${user?.profile.board_theme ?? 'green'}`}>
+    <BoardLayout
+      board={(
         <ChessBoard
           fen={shown.fen}
           orientation={item.color}
@@ -750,79 +749,77 @@ function Review({ learnedAfter, onExit }: { learnedAfter: number; onExit: () => 
           arrows={arrows as never}
           resetKey={boardKey}
         />
-      </div>
+      )}
+    >
+      <LineHeader name={item.line_name ? lineName(item.line_id, item.line_name) : t('openings.trainer.myLine')} eco={null} color={item.color}>
+        <div className="mt-3 text-xs text-chesscom-500">
+          {t('openings.trainer.reviewProgress', { i: index + 1, n: items.length })}
+        </div>
+      </LineHeader>
 
-      <aside className="space-y-3 lg:w-[340px]">
-        <LineHeader name={item.line_name ? lineName(item.line_id, item.line_name) : t('openings.trainer.myLine')} eco={null} color={item.color}>
-          <div className="mt-3 text-xs text-chesscom-500">
-            {t('openings.trainer.reviewProgress', { i: index + 1, n: items.length })}
-          </div>
-        </LineHeader>
-
-        {!answer ? (
-          <div className={`card p-4 ${tried ? 'border-move-mistake bg-move-mistake/5' : ''}`}>
-            {tried ? (
-              <div className="flex items-start gap-2 text-sm text-chesscom-700 dark:text-chesscom-200">
-                <X className="mt-0.5 h-4 w-4 shrink-0 text-move-mistake" /> <span>{t('openings.trainer.wrong')}</span>
-              </div>
-            ) : (
-              <>
-                <div className="text-sm text-chesscom-700 dark:text-chesscom-200">{t('openings.trainer.reviewTask')}</div>
-                <div className="mt-1 text-xs text-chesscom-500">{t('openings.trainer.reviewTaskHint')}</div>
-              </>
-            )}
-            <button onClick={() => void submit({ reveal: true })} disabled={busy} className="btn-secondary mt-3 w-full text-sm">
-              <Lightbulb className="h-4 w-4" /> {t('openings.trainer.showMove')}
-            </button>
-          </div>
-        ) : answer.correct ? (
-          <div className="card border-board-dark bg-board-dark/5 p-4">
-            <div className="flex items-start gap-2 text-sm font-semibold">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-board-dark" /> {t('openings.trainer.correct')}
+      {!answer ? (
+        <div className={`card p-4 ${tried ? 'border-move-mistake bg-move-mistake/5' : ''}`}>
+          {tried ? (
+            <div className="flex items-start gap-2 text-sm text-chesscom-700 dark:text-chesscom-200">
+              <X className="mt-0.5 h-4 w-4 shrink-0 text-move-mistake" /> <span>{t('openings.trainer.wrong')}</span>
             </div>
-            <div className="mt-1 text-xs text-chesscom-500">
-              {answer.learned
-                ? t('openings.trainer.learned')
-                : t('openings.trainer.backTomorrow', { streak: answer.streak, n: learnedAfter })}
-            </div>
-            <button onClick={next} className="btn-primary mt-3 w-full text-sm">
-              {t('openings.trainer.next')} <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        ) : replayed ? (
-          <div className="card border-board-dark bg-board-dark/5 p-4">
-            <div className="flex items-start gap-2 text-sm font-semibold">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-board-dark" /> {t('openings.trainer.reviewReplayed', { san: answer.expected_san })}
-            </div>
-            <div className="mt-1 text-xs text-chesscom-500">{t('openings.trainer.startsOver')}</div>
-            <button onClick={next} className="btn-primary mt-3 w-full text-sm">
-              {t('openings.trainer.next')} <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        ) : (
-          <div className={`card p-4 ${revealed ? 'border-gold-500/60 bg-gold-500/5' : 'border-move-mistake bg-move-mistake/5'}`}>
-            <div className="flex items-start gap-2 text-sm font-semibold">
-              {revealed
-                ? <><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" /> {t('openings.trainer.reviewRevealed', { san: answer.expected_san })}</>
-                : <><X className="mt-0.5 h-4 w-4 shrink-0 text-move-mistake" /> {t('openings.trainer.reviewWrong', { san: answer.expected_san })}</>}
-            </div>
-            <div className="mt-1 text-sm text-chesscom-700 dark:text-chesscom-200">{t('openings.trainer.reviewPlayIt')}</div>
-            <button onClick={next} className="btn-secondary mt-3 w-full text-sm">
-              {t('openings.trainer.next')} <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        <MovesSoFar moves={item.moves} />
-
-        <div className="flex gap-2">
-          <button onClick={onExit} className="btn-ghost flex-1 text-sm">{t('openings.trainer.back')}</button>
-          <button onClick={() => void remove()} disabled={busy || settled} className="btn-ghost flex-1 text-sm" title={t('openings.trainer.removeHint')}>
-            <Trash2 className="h-4 w-4" /> {t('openings.trainer.remove')}
+          ) : (
+            <>
+              <div className="text-sm text-chesscom-700 dark:text-chesscom-200">{t('openings.trainer.reviewTask')}</div>
+              <div className="mt-1 text-xs text-chesscom-500">{t('openings.trainer.reviewTaskHint')}</div>
+            </>
+          )}
+          <button onClick={() => void submit({ reveal: true })} disabled={busy} className="btn-secondary mt-3 w-full text-sm">
+            <Lightbulb className="h-4 w-4" /> {t('openings.trainer.showMove')}
           </button>
         </div>
-      </aside>
-    </div>
+      ) : answer.correct ? (
+        <div className="card border-board-dark bg-board-dark/5 p-4">
+          <div className="flex items-start gap-2 text-sm font-semibold">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-board-dark" /> {t('openings.trainer.correct')}
+          </div>
+          <div className="mt-1 text-xs text-chesscom-500">
+            {answer.learned
+              ? t('openings.trainer.learned')
+              : t('openings.trainer.backTomorrow', { streak: answer.streak, n: learnedAfter })}
+          </div>
+          <button onClick={next} className="btn-primary mt-3 w-full text-sm">
+            {t('openings.trainer.next')} <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      ) : replayed ? (
+        <div className="card border-board-dark bg-board-dark/5 p-4">
+          <div className="flex items-start gap-2 text-sm font-semibold">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-board-dark" /> {t('openings.trainer.reviewReplayed', { san: answer.expected_san })}
+          </div>
+          <div className="mt-1 text-xs text-chesscom-500">{t('openings.trainer.startsOver')}</div>
+          <button onClick={next} className="btn-primary mt-3 w-full text-sm">
+            {t('openings.trainer.next')} <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <div className={`card p-4 ${revealed ? 'border-gold-500/60 bg-gold-500/5' : 'border-move-mistake bg-move-mistake/5'}`}>
+          <div className="flex items-start gap-2 text-sm font-semibold">
+            {revealed
+              ? <><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" /> {t('openings.trainer.reviewRevealed', { san: answer.expected_san })}</>
+              : <><X className="mt-0.5 h-4 w-4 shrink-0 text-move-mistake" /> {t('openings.trainer.reviewWrong', { san: answer.expected_san })}</>}
+          </div>
+          <div className="mt-1 text-sm text-chesscom-700 dark:text-chesscom-200">{t('openings.trainer.reviewPlayIt')}</div>
+          <button onClick={next} className="btn-secondary mt-3 w-full text-sm">
+            {t('openings.trainer.next')} <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      <MovesSoFar moves={item.moves} />
+
+      <div className="flex gap-2">
+        <button onClick={onExit} className="btn-ghost flex-1 text-sm">{t('openings.trainer.back')}</button>
+        <button onClick={() => void remove()} disabled={busy || settled} className="btn-ghost flex-1 text-sm" title={t('openings.trainer.removeHint')}>
+          <Trash2 className="h-4 w-4" /> {t('openings.trainer.remove')}
+        </button>
+      </div>
+    </BoardLayout>
   );
 }
 

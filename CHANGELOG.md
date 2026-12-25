@@ -6,6 +6,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: try your own moves against the coach
+
+- **Try it yourself** in Game Review: play any move from the position and the coach tells you what it thinks of it as your opponent ("Ouch, that's a big mistake! I play: the queen takes the pawn on f7."), answers on the board, and it is your turn again. Take back, watch what your move leads to, see the better move, or go back to the game.
+- It runs on the engine alone, so it works without an AI coach, in all nine languages (`POST /api/coach/try`).
+
+### Changed: the same coach everywhere
+
+- **Puzzles and *From your games*** have the Game Review coach: it sets the task, says why a wrong move fails and plays it out on the board without giving the answer away, and explains the solution afterwards.
+- Play and the Moves tab show the same teacher and speech bubble, and Learn has the same teacher.
+- **The AI coach tells a story** about a single move the way the Game Review report does: what happens after it, and how the game would have gone with the better one.
+- Exchanges are followed to their end: a line cut in the middle of one could call a lost queen "won".
+
+### Changed: big boards that fit the window
+
+- On a computer the board in Play, Puzzles, *From your games*, Coordinates, Notation, Openings, Lab, Scout and Learn fills the height of the window, as in Game Review, with everything else beside it. No scrolling to see the whole board; on a laptop the board in Play was less than half that size.
+- On a phone the board starts higher, with the coach and the buttons right below it.
+
+### Fixed
+
+- The puzzle texts were in English in the Bulgarian and Spanish interface.
+- The coach's plain explanation was missing for moves with a very long engine line.
+
 ### Added: themes for the whole app (#93, @ayrat555)
 
 - **Pick a look.** *Settings → Appearance* has a theme picker next to light, dark and auto, saved per profile. A theme is previewed at once and only kept when you save. **Classic** is the default and looks as before.

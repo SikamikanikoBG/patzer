@@ -127,6 +127,16 @@ await page.getByRole('button', { name: /start|play/i }).last().click();
 await page.waitForTimeout(2500);
 ok(await page.locator('cg-container').first().isVisible(), 'board is up');
 
+// On a laptop the board once took under half the height of the window.
+for (const viewport of [{ width: 1536, height: 730 }, { width: 1280, height: 900 }]) {
+  await page.setViewportSize(viewport);
+  await page.waitForTimeout(300);
+  const box = await page.locator('cg-container').first().boundingBox();
+  const scrolls = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 1);
+  ok(box && box.width >= Math.min(viewport.height * 0.8, 640) && box.y >= 0 && box.y + box.height <= viewport.height && !scrolls,
+    `the board fills the height at ${viewport.width}x${viewport.height} without scrolling (${Math.round(box?.width ?? 0)}px)`);
+}
+
 await move(page, 'e2', 'e4', 'white');
 await page.waitForTimeout(1500);
 await move(page, 'd2', 'd4', 'white');

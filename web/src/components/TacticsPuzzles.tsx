@@ -10,7 +10,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Check, Eye, Flame, Lightbulb, RotateCcw, Trophy, TrendingDown, TrendingUp, X, Zap } from 'lucide-react';
+import BoardLayout from './BoardLayout';
 import ChessBoard from './ChessBoard';
+import PuzzleCoach from './PuzzleCoach';
+import { usePuzzleCoach, type PuzzleSolution } from '../lib/usePuzzleCoach';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
 import { soundForMove, inferMoveFlagsFromSan } from '../lib/sounds';
@@ -88,7 +91,8 @@ export default function TacticsPuzzles({ daily = false, onLeaveDaily }: { daily?
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-1.5">
+      {/* One row: it scrolls sideways instead of pushing the board down. */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-px [scrollbar-width:none]">
         <ThemeChip active={theme === null} onClick={() => { setTheme(null); setRun((r) => r + 1); }} label={t('train.puzzles.themes.all')} />
         {THEMES.map((th) => (
           <ThemeChip key={th} active={theme === th} onClick={() => { setTheme(th); setRun((r) => r + 1); }} label={t(`train.puzzles.themes.${th}`)} />
@@ -115,7 +119,7 @@ function ThemeChip({ active, onClick, label }: { active: boolean; onClick: () =>
   return (
     <button
       onClick={onClick}
-      className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+      className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs transition-colors ${
         active
           ? 'border-board-dark bg-board-dark/10 font-semibold text-chesscom-900 dark:text-chesscom-100'
           : 'border-chesscom-200 text-chesscom-600 hover:bg-chesscom-100 dark:border-chesscom-700 dark:text-chesscom-300 dark:hover:bg-chesscom-700/40'
@@ -143,6 +147,16 @@ function Puzzle({ puzzle, stats, daily, onNext }: { puzzle: TacticsPuzzle; stats
 
   const pos = useMemo(() => positionAt(puzzle, n), [puzzle, n]);
   const done = n >= puzzle.moves.length;
+  const finished = status === 'solved' || (status === 'shown' && done);
+  // Your first move of the line, with the rest of it played out.
+  const solution = useMemo<PuzzleSolution>(() => {
+    const sans = puzzle.moves.map((_, i) => sanAt(puzzle, i));
+    return {
+      move: { fen_before: positionAt(puzzle, 1).fen, san: sans[1]!, best_move_san: sans[1]!, classification: 'best', best_pv: sans.slice(1) },
+      context: { previous: { fen_before: puzzle.fen, san: sans[0]! }, next: { best_pv: sans.slice(2) }, playerColor: player },
+    };
+  }, [puzzle, player]);
+  const coach = usePuzzleCoach(solution, finished);
   const yourTurn = !done && n % 2 === 1 && (status === 'play' || status === 'wrong');
 
   function send(solved: boolean) {
@@ -182,6 +196,7 @@ function Puzzle({ puzzle, stats, daily, onNext }: { puzzle: TacticsPuzzle; stats
 
   function onMove(uci: string) {
     if (!yourTurn) { setBoardKey((k) => k + 1); return; }
+    coach.clear();
     if (isRightMove(puzzle, n, uci)) {
       soundForMove(inferMoveFlagsFromSan(sanAt(puzzle, n)));
       setHint('none');
@@ -197,128 +212,125 @@ function Puzzle({ puzzle, stats, daily, onNext }: { puzzle: TacticsPuzzle; stats
     }
     setBoardKey((k) => k + 1);
     setStatus('wrong');
+    coach.onWrong({ fen: pos.fen, uci, previous: { fen: positionAt(puzzle, n - 1).fen, san: sanAt(puzzle, n - 1) } });
     lose();
   }
 
   function showHint() {
+    coach.show(null);
     lose();
     setHint(hint === 'none' ? 'piece' : 'move');
   }
 
   function showSolution() {
+    coach.clear();
     lose();
     setHint('none');
     setStatus('shown');
   }
 
   const arrows = useMemo(() => {
-    if (!yourTurn || hint === 'none') return [];
+    if (!yourTurn || hint === 'none' || coach.demo) return [];
     const uci = puzzle.moves[n]!;
     return hint === 'piece'
       ? [{ orig: uci.slice(0, 2), brush: 'paleBlue' }]
       : [{ orig: uci.slice(0, 2), dest: uci.slice(2, 4), brush: 'paleBlue' }];
-  }, [yourTurn, hint, puzzle, n]);
+  }, [yourTurn, hint, puzzle, n, coach.demo]);
 
-  const finished = status === 'solved' || (status === 'shown' && done);
   const delta = result?.rated ? result.rating_after - result.rating_before : null;
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row">
-      <div className={`mx-auto w-full lg:max-w-[640px] lg:flex-1 board-theme-${user?.profile.board_theme ?? 'green'}`}>
+    <BoardLayout
+      board={(
         <ChessBoard
-          fen={pos.fen}
+          fen={coach.board?.fen ?? pos.fen}
           orientation={player}
           turnColor={pos.turn}
-          movable={yourTurn}
+          movable={yourTurn && !coach.demo}
           onMove={onMove}
-          lastMove={pos.lastMove as never}
+          lastMove={(coach.board ? coach.board.lastMove : pos.lastMove) as never}
           arrows={arrows as never}
           resetKey={boardKey}
         />
+      )}
+    >
+      <div className={`card p-3 ${status === 'wrong' ? 'border-move-mistake bg-move-mistake/5' : finished && status === 'solved' ? 'border-board-dark bg-board-dark/5' : ''}`}>
+        <PuzzleCoach
+          coach={coach}
+          status={status === 'wrong' ? t('train.puzzles.wrong')
+            : status === 'solved' ? (clean ? t('train.puzzles.solved') : t('train.puzzles.solvedLate'))
+              : status === 'shown' ? (done ? t('train.puzzles.shownDone') : t('train.puzzles.showing'))
+                : n === 0 ? t('train.puzzles.watch') : player === 'white' ? t('train.puzzles.findWhite') : t('train.puzzles.findBlack')}
+          icon={status === 'wrong' ? <X className="mr-1 inline h-4 w-4 shrink-0 text-move-mistake" />
+            : status === 'solved' ? <Check className="mr-1 inline h-4 w-4 shrink-0 text-board-dark" />
+              : status === 'shown' ? <Eye className="mr-1 inline h-4 w-4 shrink-0 text-gold-600" /> : undefined}
+          mood={status === 'wrong' ? 'worried' : status === 'solved' ? 'happy' : 'neutral'}
+          pointing={yourTurn}
+          busy={status === 'shown' && !done}
+        />
+        {!clean && !finished && status !== 'shown' && <div className="mt-1 text-xs text-chesscom-500">{t('train.puzzles.notRated')}</div>}
+        {daily && finished && result?.streak !== undefined && result.streak > 0 && (
+          <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-gold-700 dark:text-gold-400">
+            <Flame className="h-3.5 w-3.5" /> {t('home.dailyStreak', { count: result.streak })}
+          </div>
+        )}
+
+        {!finished && status !== 'shown' && n > 0 && (
+          <div className="mt-3 flex gap-2">
+            <button onClick={showHint} disabled={hint === 'move'} className="btn-secondary flex-1 text-sm">
+              <Lightbulb className="h-4 w-4" /> {hint === 'none' ? t('train.puzzles.hint') : t('train.puzzles.hintMove')}
+            </button>
+            <button onClick={showSolution} className="btn-secondary flex-1 text-sm">
+              <Eye className="h-4 w-4" /> {t('train.puzzles.solution')}
+            </button>
+          </div>
+        )}
+        {(finished || status === 'shown') && (
+          <div className="mt-3 flex gap-2">
+            {status === 'shown' && done && (
+              <button onClick={() => { coach.clear(); setN(1); setStatus('play'); setBoardKey((k) => k + 1); }} className="btn-secondary flex-1 text-sm">
+                <RotateCcw className="h-4 w-4" /> {t('train.puzzles.tryIt')}
+              </button>
+            )}
+            <button onClick={onNext} disabled={!done} className="btn-primary flex-1 text-sm">
+              {daily ? t('train.puzzles.daily.more') : t('train.puzzles.next')} <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
 
-      <aside className="space-y-3 lg:w-[340px]">
-        <div className="card p-4">
-          <div className="flex items-center justify-between">
-            <div className="text-[11px] uppercase tracking-wider text-chesscom-500">{t('train.puzzles.yourRating')}</div>
-            {stats && <div className="text-[11px] text-chesscom-400">{t('train.puzzles.solvedOf', { solved: stats.solved, played: stats.played })}</div>}
-          </div>
-          <div className="mt-1 flex items-end gap-2">
-            <span className="font-mono text-3xl font-bold tabular-nums text-chesscom-900 dark:text-chesscom-100">
-              {result?.rated ? result.rating_after : stats?.rating ?? '—'}{stats?.provisional && '?'}
+      <div className="card p-4">
+        <div className="flex items-center justify-between">
+          <div className="text-[11px] uppercase tracking-wider text-chesscom-500">{t('train.puzzles.yourRating')}</div>
+          {stats && <div className="text-[11px] text-chesscom-400">{t('train.puzzles.solvedOf', { solved: stats.solved, played: stats.played })}</div>}
+        </div>
+        <div className="mt-1 flex items-end gap-2">
+          <span className="font-mono text-3xl font-bold tabular-nums text-chesscom-900 dark:text-chesscom-100">
+            {result?.rated ? result.rating_after : stats?.rating ?? '—'}{stats?.provisional && '?'}
+          </span>
+          {delta !== null && (
+            <span className={`mb-1 flex items-center gap-0.5 font-mono text-sm font-semibold ${delta >= 0 ? 'text-board-dark' : 'text-move-mistake'}`}>
+              {delta >= 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
+              {delta >= 0 ? `+${delta}` : delta}
             </span>
-            {delta !== null && (
-              <span className={`mb-1 flex items-center gap-0.5 font-mono text-sm font-semibold ${delta >= 0 ? 'text-board-dark' : 'text-move-mistake'}`}>
-                {delta >= 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
-                {delta >= 0 ? `+${delta}` : delta}
-              </span>
-            )}
-          </div>
-          {stats?.provisional && <div className="mt-1 text-[11px] text-chesscom-400">{t('train.puzzles.provisional')}</div>}
-        </div>
-
-        <div className={`card p-4 ${status === 'wrong' ? 'border-move-mistake bg-move-mistake/5' : finished && status === 'solved' ? 'border-board-dark bg-board-dark/5' : ''}`}>
-          {!finished && status !== 'wrong' && (
-            <div className="text-sm font-semibold text-chesscom-900 dark:text-chesscom-100">
-              {n === 0 ? t('train.puzzles.watch') : player === 'white' ? t('train.puzzles.findWhite') : t('train.puzzles.findBlack')}
-            </div>
-          )}
-          {status === 'wrong' && (
-            <div className="flex items-start gap-2 text-sm text-chesscom-700 dark:text-chesscom-200">
-              <X className="mt-0.5 h-4 w-4 shrink-0 text-move-mistake" /> <span>{t('train.puzzles.wrong')}</span>
-            </div>
-          )}
-          {finished && status === 'solved' && (
-            <div className="flex items-start gap-2 text-sm font-semibold">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-board-dark" /> {clean ? t('train.puzzles.solved') : t('train.puzzles.solvedLate')}
-            </div>
-          )}
-          {status === 'shown' && (
-            <div className="flex items-start gap-2 text-sm text-chesscom-700 dark:text-chesscom-200">
-              <Eye className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" /> {done ? t('train.puzzles.shownDone') : t('train.puzzles.showing')}
-            </div>
-          )}
-          {!clean && !finished && status !== 'shown' && <div className="mt-1 text-xs text-chesscom-500">{t('train.puzzles.notRated')}</div>}
-          {daily && finished && result?.streak !== undefined && result.streak > 0 && (
-            <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-gold-700 dark:text-gold-400">
-              <Flame className="h-3.5 w-3.5" /> {t('home.dailyStreak', { count: result.streak })}
-            </div>
-          )}
-
-          {!finished && status !== 'shown' && n > 0 && (
-            <div className="mt-3 flex gap-2">
-              <button onClick={showHint} disabled={hint === 'move'} className="btn-secondary flex-1 text-sm">
-                <Lightbulb className="h-4 w-4" /> {hint === 'none' ? t('train.puzzles.hint') : t('train.puzzles.hintMove')}
-              </button>
-              <button onClick={showSolution} className="btn-secondary flex-1 text-sm">
-                <Eye className="h-4 w-4" /> {t('train.puzzles.solution')}
-              </button>
-            </div>
-          )}
-          {(finished || status === 'shown') && (
-            <div className="mt-3 flex gap-2">
-              {status === 'shown' && done && (
-                <button onClick={() => { setN(1); setStatus('play'); setBoardKey((k) => k + 1); }} className="btn-secondary flex-1 text-sm">
-                  <RotateCcw className="h-4 w-4" /> {t('train.puzzles.tryIt')}
-                </button>
-              )}
-              <button onClick={onNext} disabled={!done} className="btn-primary flex-1 text-sm">
-                {daily ? t('train.puzzles.daily.more') : t('train.puzzles.next')} <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
           )}
         </div>
+        {stats?.provisional && <div className="mt-1 text-[11px] text-chesscom-400">{t('train.puzzles.provisional')}</div>}
+      </div>
 
-        <div className="card flex items-center justify-between p-3 text-xs text-chesscom-500">
-          <span className="flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-gold-600" /> {t('train.puzzles.puzzleRating', { rating: puzzle.rating })}</span>
-          {finished && (
-            <a href={`https://lichess.org/training/${puzzle.id}`} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">
-              {t('train.puzzles.onLichess')}
-            </a>
-          )}
-        </div>
-        {!finished && status !== 'shown' && <div className="px-1 text-[11px] leading-relaxed text-chesscom-400">{t('train.puzzles.rules')}</div>}
-      </aside>
-    </div>
+      <div className="card flex items-center justify-between p-3 text-xs text-chesscom-500">
+        <span className="flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-gold-600" /> {t('train.puzzles.puzzleRating', { rating: puzzle.rating })}</span>
+        {finished && (
+          <a href={`https://lichess.org/training/${puzzle.id}`} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">
+            {t('train.puzzles.onLichess')}
+          </a>
+        )}
+      </div>
+      {!finished && status !== 'shown' && <div className="px-1 text-[11px] leading-relaxed text-chesscom-400">{t('train.puzzles.rules')}</div>}
+      <div className="px-1 text-[11px] text-chesscom-400">
+        {t('train.puzzles.credit')}{' '}
+        <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">database.lichess.org</a>
+      </div>
+    </BoardLayout>
   );
 }

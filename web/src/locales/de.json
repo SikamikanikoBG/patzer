@@ -382,6 +382,15 @@
         "played": "Was dann passiert",
         "better": "Der bessere Zug",
         "back": "Zurück"
+      },
+      "try": {
+        "button": "Selbst probieren",
+        "title": "Dein Zug gegen den Trainer",
+        "intro": "Du bist dran: Spiel, was du willst. Ich sage dir, was ich davon halte, und antworte.",
+        "thinking": "Lass mich sehen …",
+        "failed": "Ich konnte mir den Zug nicht ansehen. Versuch es noch einmal!",
+        "takeBack": "Zurücknehmen",
+        "continue": "Weiterspielen"
       }
     },
     "importLimit": "Chess.com-Importumfang",
@@ -1013,6 +1022,10 @@
       "legendCastle": "O-O ist die kurze Rochade, O-O-O die lange.",
       "legendPromo": "=Q ist eine Umwandlung: e8=Q.",
       "legendDisambig": "Könnten zwei gleiche Figuren dorthin ziehen, kommt die Linie oder Reihe des Startfelds dazu: Nbd2, R1e2."
+    },
+    "coach": {
+      "notEnough": "Kein schlechter Zug, aber hier gibt es etwas Stärkeres. Schau noch einmal!",
+      "back": "Zurück zur Aufgabe"
     }
   },
   "learn": {

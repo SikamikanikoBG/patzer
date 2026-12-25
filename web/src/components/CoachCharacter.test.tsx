@@ -2,7 +2,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import CoachCharacter from './CoachCharacter';
-import { moodFor } from './ReviewTeacher';
+import { moodFor } from './CoachBubble';
 
 afterEach(cleanup);
 

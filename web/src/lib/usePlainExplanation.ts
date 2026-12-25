@@ -22,12 +22,15 @@ export interface Story {
 /** What surrounds the move, so the coach can follow the line and tell a trade
  *  from a gain. */
 export interface MoveContext {
-  previous?: AnalyzedMove | null;
-  next?: AnalyzedMove | null;
+  previous?: Pick<AnalyzedMove, 'fen_before' | 'san'> | null;
+  next?: Pick<AnalyzedMove, 'best_pv'> | null;
   playerColor?: 'white' | 'black' | null;
 }
 
-export function usePlainExplanation(move: AnalyzedMove | null | undefined, ownMove: boolean, enabled = true, context: MoveContext = {}) {
+/** What the coach needs to know about a move to explain it. */
+export type ExplainedMove = Pick<AnalyzedMove, 'fen_before' | 'san' | 'best_move_san' | 'classification' | 'best_pv'>;
+
+export function usePlainExplanation(move: ExplainedMove | null | undefined, ownMove: boolean, enabled = true, context: MoveContext = {}) {
   const { i18n } = useTranslation();
   const language = normalizeLanguage(i18n.language);
   const q = useQuery({
@@ -42,8 +45,8 @@ export function usePlainExplanation(move: AnalyzedMove | null | undefined, ownMo
       classification: move!.classification,
       own_move: ownMove,
       player_color: context.playerColor ?? null,
-      best_pv: move!.best_pv ?? [],
-      reply_pv: context.next?.best_pv ?? [],
+      best_pv: (move!.best_pv ?? []).slice(0, 20),
+      reply_pv: (context.next?.best_pv ?? []).slice(0, 20),
       previous: context.previous ? { fen: context.previous.fen_before, san: context.previous.san } : null,
       language,
     }),

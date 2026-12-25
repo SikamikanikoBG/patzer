@@ -285,11 +285,11 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
 
       {/* Main content */}
       <main ref={mainRef} className={cn('flex-1', fill && 'min-h-0', !immersive && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0')}>
-        {/* Game Review's analyzer lays out columns around a board sized to the
+        {/* These pages lay out columns around a board sized to the
             viewport height, so on lg+ it gets the full width and thin padding. */}
         <div className={fill ? 'h-full' : cn(
           'mx-auto px-3 py-4 sm:px-6 sm:py-6',
-          /^\/review\/[^/]+/.test(location.pathname) ? 'max-w-[1920px] lg:px-3 lg:py-3' : 'max-w-7xl',
+          /^\/(review\/[^/]+|(play|train|lab|openings|scout)\b)/.test(location.pathname) ? 'max-w-[1920px] lg:px-3 lg:py-3' : 'max-w-7xl',
         )}>
           <Outlet />
         </div>

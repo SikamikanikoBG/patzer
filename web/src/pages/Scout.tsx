@@ -16,6 +16,7 @@ import { Chess } from 'chess.js';
 import {
   AlertTriangle, ArrowLeft, Compass, Crosshair, GraduationCap, Loader2, RefreshCw, RotateCcw, ScanSearch, Shield, Swords, Trash2, User,
 } from 'lucide-react';
+import BoardLayout from '../components/BoardLayout';
 import ChessBoard from '../components/ChessBoard';
 import { LineDrill } from '../components/OpeningTrainer';
 import { api } from '../api';
@@ -66,7 +67,7 @@ export default function Scout() {
   const { data: list } = useQuery({ queryKey: LIST_KEY, queryFn: () => api.get<{ opponents: Summary[]; max: number }>('/api/scout') });
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className="space-y-4">
       <header>
         <h1 className="page-h1 flex items-center gap-2">
           <ScanSearch className="h-6 w-6 text-gold-600" />
@@ -410,19 +411,20 @@ function Explorer({ id }: { id: number }) {
   }));
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <div className="space-y-2">
+    <BoardLayout
+      railClass="lg:w-[320px]"
+      board={(
         <ChessBoard fen={fen} orientation={color} movable turnColor={turn} onMove={play} arrows={arrows} resetKey={moves.length} />
-        <div className="flex gap-2">
-          <button onClick={() => setMoves((m) => m.slice(0, -1))} disabled={!moves.length} className="btn-secondary flex-1 text-sm">
-            <ArrowLeft className="h-4 w-4" /> {t('scout.explorer.back')}
-          </button>
-          <button onClick={() => setMoves([])} disabled={!moves.length} className="btn-secondary flex-1 text-sm">
-            <RotateCcw className="h-4 w-4" /> {t('scout.explorer.reset')}
-          </button>
-        </div>
+      )}
+    >
+      <div className="flex gap-2">
+        <button onClick={() => setMoves((m) => m.slice(0, -1))} disabled={!moves.length} className="btn-secondary flex-1 text-sm">
+          <ArrowLeft className="h-4 w-4" /> {t('scout.explorer.back')}
+        </button>
+        <button onClick={() => setMoves([])} disabled={!moves.length} className="btn-secondary flex-1 text-sm">
+          <RotateCcw className="h-4 w-4" /> {t('scout.explorer.reset')}
+        </button>
       </div>
-
       <div className="card space-y-3 p-4">
         <div className="grid grid-cols-2 gap-2">
           {(['white', 'black'] as const).map((c) => (
@@ -456,7 +458,7 @@ function Explorer({ id }: { id: number }) {
         )}
         <p className="text-xs text-chesscom-500">{t('scout.explorer.note')}</p>
       </div>
-    </div>
+    </BoardLayout>
   );
 }
 
