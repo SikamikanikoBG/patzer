@@ -12,7 +12,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { changeLanguage: vi.fn() } }),
 }));
 
-const profile = { language: 'en', ui_theme: 'classic', site_theme: 'light', board_theme: 'green', avatar_emoji: '♟' } as Profile;
+const profile = { language: 'en', ui_theme: 'classic', site_theme: 'light', board_theme: 'green', avatar_emoji: '♟', hint_mode: 'depth', hint_depth: 12, hint_duration_ms: 2500 } as Profile;
 const user = { id: 1, username: 'tester', role: 'admin', created_at: '', profile } as User;
 
 const root = () => document.documentElement;
