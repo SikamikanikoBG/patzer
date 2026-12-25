@@ -40,6 +40,7 @@ export default function LessonBoard({
 }: Props) {
   const ref = useRef<HTMLDivElement | null>(null);
   const apiRef = useRef<CgApi | null>(null);
+  const shapesRef = useRef<DrawShape[]>([]);
   const [promotion, setPromotion] = useState<{ from: Sq; to: Sq; color: Side } | null>(null);
 
   // chessground keeps the callbacks it was mounted with; read the latest props.
@@ -64,7 +65,15 @@ export default function LessonBoard({
       animation: { enabled: true, duration: 220 },
       highlight: { lastMove: true, check: true },
       premovable: { enabled: false },
-      drawable: { enabled: false, visible: true },
+      drawable: {
+        enabled: true,
+        visible: true,
+        eraseOnClick: false,
+        onChange: (s) => {
+          shapesRef.current = s;
+        },
+        defaultSnapToValidMove: true,
+      },
       movable: { free: false, showDests: true, events: { after } },
       events: { select: (key) => latest.current.onSquare?.(key) },
     });
@@ -106,6 +115,7 @@ export default function LessonBoard({
     });
     api.selectSquare(null);
     api.setAutoShapes(shapes ?? []);
+    api.setShapes(shapesRef.current);
   }, [fen, orientation, dests, lastMove, shapes, resetKey]);
 
   function pick(piece: PieceLetter) {

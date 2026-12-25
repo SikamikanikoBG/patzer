@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: draw arrows and circles on lesson boards (#165, #174, @argyvag)
+
+- Right-click drawing now works in Learn, as it does on the other boards. Your drawings sit next to the lesson's own arrows and stay when the lesson updates the board.
+
 ## [7.37.1] — 2026-12-25
 
 ### Security: password-reset links can no longer be poisoned by a spoofed Host header (#178)
