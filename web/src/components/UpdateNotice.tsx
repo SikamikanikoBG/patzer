@@ -52,7 +52,7 @@ export default function UpdateNotice({ update }: { update: Update | null }) {
     <div
       role="status"
       // Above the tab bar on a phone, above the footer on a computer.
-      className="card fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] end-3 z-20 flex w-72 max-w-[calc(100vw-1.5rem)] items-start gap-2.5 border-gold-500/50 p-3 text-sm shadow-lift lg:bottom-12"
+      className="card fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] end-3 z-20 flex w-72 max-w-[calc(100vw-1.5rem)] items-start gap-2.5 ring-1 ring-gold-500/60 p-3 text-sm shadow-lift lg:bottom-12"
     >
       <ArrowUpCircle className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
       <div className="min-w-0 flex-1 text-chesscom-800 dark:text-chesscom-100">
