@@ -6,6 +6,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: a new look for the Classic theme
+
+- **Home, Play and the game screen** are laid out the way online chess players know them: players and clocks beside the board, a panel with the choices on the right, a clear game-over card that leads straight to Game Review. During a game the menu steps aside, and a button brings it back.
+- A real wood texture for the **Wood** board, with matching light and dark wooden pieces, softer dark colours and a rounder font.
+
+### Changed: pieces glide
+
+- Pieces move across the board smoothly instead of jumping, so you can follow what went where.
+
+### Added: complete Bulgarian translation
+
+- Every menu and all the lessons are now in Bulgarian.
+
+### Fixed
+
+- The "draw offered" message was missing the opponent's name.
+- The Openings page showed an empty board until the wood texture had loaded.
+
 ## [7.38.0] — 2026-12-25
 
 *Merged contributions in this release — thank you, [@aminghuf](https://github.com/aminghuf), [@argyvag](https://github.com/argyvag) and [@ayrat555](https://github.com/ayrat555).*

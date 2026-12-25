@@ -59,3 +59,11 @@ Run `npm ls --all --json` and a license auditor (e.g. `license-checker`) for the
 ## Vazirmatn font (SIL OFL 1.1)
 
 `web/src/assets/fonts/Vazirmatn-wght.woff2` is the variable webfont of [Vazirmatn](https://github.com/rastikerdar/vazirmatn), Copyright 2015 The Vazirmatn Project Authors, licensed under the [SIL Open Font License 1.1](https://openfontlicense.org). It is used for the Persian interface. The full license text is next to the font in `web/src/assets/fonts/Vazirmatn-OFL.txt`; the font is bundled unmodified.
+
+## Nunito font (SIL OFL 1.1)
+
+`web/src/themes/classic/nunito-*.woff2` are the variable webfont of [Nunito](https://github.com/googlefonts/nunito), licensed under the [SIL Open Font License 1.1](https://openfontlicense.org). The full license text is next to the font in `web/src/themes/classic/Nunito-OFL.txt`; the files are the per-script subsets packaged by [Fontsource](https://fontsource.org), bundled unmodified.
+
+## Wooden pieces (GPL-2.0-or-later)
+
+`web/src/themes/classic/wood-pieces.css` holds the "cburnett" chess pieces by [Colin M.L. Burnett](https://en.wikipedia.org/wiki/User:Cburnett), as shipped with chessground, recoloured in light and dark wood for Patzer. The originals are under the [GPL v2 or later](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html), and so are the recoloured ones.
