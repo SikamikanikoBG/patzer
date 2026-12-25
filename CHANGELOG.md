@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The AI coach tells a story** about a single move the way the Game Review report does: what happens after it, and how the game would have gone with the better one.
 - Exchanges are followed to their end: a line cut in the middle of one could call a lost queen "won".
 
+### Added: arrows that follow the piece
+
+- An arrow from a knight bends the way the knight moves, on every board: the ones you draw with the right button and the ones from the coach and the engine.
+
+### Changed: a quieter version and update notice
+
+- The version sits in the bottom right corner (on a phone: in the menu), with a small chip next to it when there is a newer one. The full-width update bar is now a small card you can dismiss, and it never shows on a page with a board.
+- When the server is updated while Patzer is open in a tab, it offers to reload.
+
 ### Changed: big boards that fit the window
 
 - On a computer the board in Play, Puzzles, *From your games*, Coordinates, Notation, Openings, Lab, Scout and Learn fills the height of the window, as in Game Review, with everything else beside it. No scrolling to see the whole board; on a laptop the board in Play was less than half that size.

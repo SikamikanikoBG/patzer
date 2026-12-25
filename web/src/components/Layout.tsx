@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LogOut, Home, Swords, BookOpen, Settings as SettingsIcon, Users, Server, Menu, X, BarChart3, Target, Search, Keyboard, BookMarked, ListChecks, Microscope, GraduationCap, MoreHorizontal, ChevronLeft } from 'lucide-react';
-import { api } from '../api';
-import UpdateNotice from './UpdateNotice';
+import UpdateNotice, { UpdateChip } from './UpdateNotice';
+import { useUpdate } from '../lib/useUpdate';
 import { useAuth } from '../state/auth';
 import { cn } from '../lib/utils';
 import ChangelogModal from './ChangelogModal';
@@ -37,16 +37,10 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   const mainRef = usePageFade<HTMLElement>(location.pathname);
   const [navOpen, setNavOpen] = useState(false);
   const [showChangelog, setShowChangelog] = useState(false);
-  const [version, setVersion] = useState<string>('');
+  const { version, update } = useUpdate();
   // A game on a phone fills the screen with its own bottom bar.
   const immersive = useIsImmersive();
   const fill = useIsFill();
-
-  useEffect(() => {
-    api.get<{ version: string }>('/api/meta')
-      .then((d) => setVersion(d.version))
-      .catch(() => setVersion(''));
-  }, []);
 
   // Auto-close mobile drawer and the admin menu on route change
   useEffect(() => {
@@ -113,7 +107,8 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
 
   return (
     <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950', isRtl(uiLang) ? 'lg:pr-[184px]' : 'lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
-      <UpdateNotice />
+      {/* Never over a board: there the chip by the version has to do. */}
+      {!immersive && !fill && !/^\/(review\/[^/]+|(play|train|lab|openings|scout|learn)\b)/.test(location.pathname) && <UpdateNotice update={update} />}
       {/* Desktop sidebar — chess.com's left rail. */}
       <aside className={cn("fixed inset-y-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-nav px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]", isRtl(uiLang) ? "right-0" : "left-0")}>
         <NavLink to="/" className="mb-3 flex items-center gap-2 px-2 py-1">
@@ -211,8 +206,9 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
                 <Search className="h-5 w-5" />
               </button>
             )}
-            <button onClick={() => setNavOpen(true)} className="rounded-md p-2 text-white/80 hover:bg-black/20" aria-label={t('common.menu', { defaultValue: 'Menu' })}>
+            <button onClick={() => setNavOpen(true)} className="relative rounded-md p-2 text-white/80 hover:bg-black/20" aria-label={t('common.menu', { defaultValue: 'Menu' })}>
               <Menu className="h-5 w-5" />
+              {update && <span data-testid="update-dot" className="absolute end-1.5 top-1.5 h-2 w-2 rounded-full bg-gold-500 ring-2 ring-nav" />}
             </button>
           </div>
         </div>
@@ -224,7 +220,15 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
           <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setNavOpen(false)} />
           <aside className="fixed inset-y-0 right-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-nav p-4 text-white lg:hidden">
             <div className="mb-3 flex items-center justify-between">
-              <LogoLockup size={24} />
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <LogoLockup size={24} />
+                {version && (
+                  <button onClick={() => setShowChangelog(true)} className="text-chesscom-400 hover:text-white" title={t('common.viewChangelog')}>
+                    v{version}
+                  </button>
+                )}
+                <UpdateChip update={update} className="text-gold-400" />
+              </div>
               <button onClick={() => setNavOpen(false)} className="rounded-lg p-1.5 text-chesscom-300 hover:bg-chesscom-800">
                 <X className="h-5 w-5" />
               </button>
@@ -262,7 +266,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               )}
             </nav>
             <div className="mt-auto space-y-2 pt-6">
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 {LANGUAGES.map((l) => (
                   <button key={l.code} onClick={() => i18n.changeLanguage(l.code)} className={cn('flex-1 rounded-lg px-2 py-1 text-xs', uiLang === l.code ? 'bg-gold-500 text-chesscom-900' : 'bg-chesscom-800 text-chesscom-200')}>{l.short}</button>
                 ))}
@@ -271,11 +275,6 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
                 <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-chesscom-200 hover:bg-chesscom-800">
                   <LogOut className="h-4 w-4" />
                   {t('common.logout')}
-                </button>
-              )}
-              {version && (
-                <button onClick={() => setShowChangelog(true)} className="w-full px-3 text-left text-xs text-chesscom-400 hover:text-white" title={t('common.viewChangelog')}>
-                  Patzer v{version}
                 </button>
               )}
             </div>
@@ -295,9 +294,11 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
         </div>
       </main>
 
-      {/* Footer with version chip and the one place the repo is advertised. */}
-      <footer className="hidden px-3 py-3 text-xs text-chesscom-400 lg:block">
-        <div className="flex items-center justify-center gap-2">
+      {/* Footer, in the corner: the one place the repo is advertised, and the version. */}
+      <footer className="hidden px-4 py-3 text-xs text-chesscom-400 lg:block">
+        <div className="flex h-5 items-center justify-end gap-2">
+          <GitHubStar />
+          {version && showStar && <span aria-hidden="true">·</span>}
           {version && (
             <button
               onClick={() => setShowChangelog(true)}
@@ -307,8 +308,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               Patzer v{version}
             </button>
           )}
-          {version && showStar && <span aria-hidden="true">·</span>}
-          <GitHubStar />
+          <UpdateChip update={update} />
         </div>
       </footer>
 

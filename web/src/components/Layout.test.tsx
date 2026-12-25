@@ -10,7 +10,7 @@ vi.mock('../api', () => ({
 vi.mock('../state/auth', () => ({
   useAuth: () => ({ user: { role: auth.role, profile: {} }, refresh: vi.fn() }),
 }));
-vi.mock('./UpdateNotice', () => ({ default: () => null }));
+vi.mock('./UpdateNotice', () => ({ default: () => null, UpdateChip: () => null }));
 vi.mock('./GitHubStar', () => ({ useShowGitHubStar: () => true, default: () => null }));
 
 import i18n from '../i18n';
