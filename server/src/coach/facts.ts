@@ -4,6 +4,7 @@ import type { Audience, Language, Classification } from "../types.js";
 import { verdictPhrase, PIECE_VALUE } from "./locales.js";
 import { sanToNatural, pvToNaturalSan, recentMovesNatural } from "./moves.js";
 import { evaluationStateNatural, boardPiecesNatural, materialBalanceNatural, parseMoveDetail } from "./facts-utils.js";
+import { VOICE, scenarios } from "./voice.js";
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -165,8 +166,8 @@ function explainTask(language: Language, audience: Audience, input: ExplainMoveI
     const persp = own ? "ти" : input.player === "White" ? "Бели" : "Черни";
     return `TASK: Коучвай играча за този ход, в този ред:
 1. Кажи ясно какъв е ходът (FACTS.verdict).${tone === "correct" ? " Без никаква похвала." : ""}
-2. Обясни ЗАЩО с FACTS.why и FACTS.opponent_reply — конкретното последствие на дъската.
-3. Ако има FACTS.better_move, покажи по-добрата идея и какво постига; спомени един от FACTS.other_good_moves, ако има.
+2. Разкажи какво става след този ход по FACTS.if_played: кой какво прави и как свършва. Ако е празно, обясни с FACTS.why.
+3. Ако има FACTS.better_move, разкажи как щеше да тръгне играта с него, по FACTS.if_better.
 4. Ако FACTS.player_history има запис, свържи хода с него в едно изречение.
 5. Завърши с FACTS.takeaway като правило за запомняне или с един кратък въпрос, който кара играча да погледне дъската.
 Пропусни стъпка, чието поле във FACTS е празно. Обръщай се към играча като "${persp}". Най-много ${n} изречения — това е с предимство пред блока за аудиторията. Само FACTS. Без шахматна нотация. Без JSON. Само естествен език на български.`;
@@ -175,8 +176,8 @@ function explainTask(language: Language, audience: Audience, input: ExplainMoveI
     const persp = own ? "tú" : input.player === "White" ? "Blancas" : "Negras";
     return `TASK: Entrena al jugador sobre esta jugada, en este orden:
 1. Di claramente qué tipo de jugada fue (FACTS.verdict).${tone === "correct" ? " Ningún elogio." : ""}
-2. Explica POR QUÉ con FACTS.why y FACTS.opponent_reply: la consecuencia concreta en el tablero.
-3. Si hay FACTS.better_move, muestra la idea mejor y lo que consigue; menciona una de FACTS.other_good_moves si la hay.
+2. Cuenta qué pasa después de esta jugada según FACTS.if_played: quién hace qué y cómo acaba. Si está vacío, explícalo con FACTS.why.
+3. Si hay FACTS.better_move, cuenta cómo habría seguido la partida con ella, según FACTS.if_better.
 4. Si FACTS.player_history tiene una entrada, conecta la jugada con ella en una frase.
 5. Termina con FACTS.takeaway como regla para recordar, o con una pregunta breve que haga mirar el tablero.
 Omite un paso cuyo campo de FACTS esté vacío. Dirígete al jugador como "${persp}". Como máximo ${n} frases; esto prevalece sobre el bloque de audiencia. Solo FACTS. Sin notación de ajedrez. Sin JSON. Solo lenguaje natural, en español.`;
@@ -189,8 +190,8 @@ Omite un paso cuyo campo de FACTS esté vacío. Dirígete al jugador como "${per
       : `Sprich den Spieler mit "${input.player === "White" ? "Weiß" : "Schwarz"}" an.`;
     return `TASK: Coache den Spieler zu diesem Zug, in dieser Reihenfolge:
 1. Sag klar, was für ein Zug es war (FACTS.verdict).${tone === "correct" ? " Kein Lob." : ""}
-2. Erkläre WARUM mit FACTS.why und FACTS.opponent_reply: die konkrete Folge auf dem Brett.
-3. Wenn FACTS.better_move gesetzt ist, zeig die bessere Idee und was sie erreicht; nenne einen von FACTS.other_good_moves, falls vorhanden.
+2. Erzähl nach FACTS.if_played, was nach diesem Zug passiert: wer was macht und wie es endet. Ist es leer, erkläre es mit FACTS.why.
+3. Wenn FACTS.better_move gesetzt ist, erzähl nach FACTS.if_better, wie das Spiel damit weitergegangen wäre.
 4. Wenn FACTS.player_history einen Eintrag hat, verbinde den Zug in einem Satz damit.
 5. Schließe mit FACTS.takeaway als Merkregel oder mit einer kurzen Frage, die den Spieler aufs Brett schauen lässt.
 Lass einen Schritt aus, wenn sein Feld in FACTS leer ist. ${address} Höchstens ${n} Sätze — das hat Vorrang vor dem Zielgruppen-Block. Nur FACTS. Keine Schachnotation. Kein JSON. Nur natürliche Sprache, auf Deutsch.`;
@@ -199,8 +200,8 @@ Lass einen Schritt aus, wenn sein Feld in FACTS leer ist. ${address} Höchstens 
     const persp = own ? "ты" : input.player === "White" ? "Белые" : "Чёрные";
     return `TASK: Разбери с игроком этот ход как тренер, в таком порядке:
 1. Прямо скажи, что это за ход (FACTS.verdict).${tone === "correct" ? " Никакой похвалы." : ""}
-2. Объясни, ПОЧЕМУ, по FACTS.why и FACTS.opponent_reply — конкретное последствие на доске.
-3. Если есть FACTS.better_move, покажи идею получше и что она даёт; назови один из FACTS.other_good_moves, если он есть.
+2. Расскажи по FACTS.if_played, что происходит после этого хода: кто что делает и чем всё кончается. Если поле пустое, объясни по FACTS.why.
+3. Если есть FACTS.better_move, расскажи по FACTS.if_better, как игра пошла бы с ним.
 4. Если в FACTS.player_history есть запись, свяжи с ней этот ход одним предложением.
 5. Закончи FACTS.takeaway как правилом на будущее или одним коротким вопросом, который заставит посмотреть на доску.
 Пропусти шаг, если его поле в FACTS пустое. Обращайся к игроку как "${persp}", без глаголов прошедшего времени с родом. Не больше ${n} предложений — это важнее блока аудитории. Только FACTS. Без шахматной нотации. Без JSON. Только естественный язык, по-русски.`;
@@ -211,8 +212,8 @@ Lass einen Schritt aus, wenn sein Feld in FACTS leer ist. ${address} Höchstens 
       : `Désignez le joueur par "${input.player === "White" ? "les Blancs" : "les Noirs"}".`;
     return `TASK: Coachez le joueur sur ce coup, dans cet ordre :
 1. Dites clairement quel genre de coup c'était (FACTS.verdict).${tone === "correct" ? " Aucun compliment." : ""}
-2. Expliquez POURQUOI avec FACTS.why et FACTS.opponent_reply : la conséquence concrète sur l'échiquier.
-3. Si FACTS.better_move est renseigné, montrez la meilleure idée et ce qu'elle apporte ; citez l'un des FACTS.other_good_moves s'il y en a.
+2. Racontez, d'après FACTS.if_played, ce qui se passe après ce coup : qui fait quoi et comment cela finit. Si le champ est vide, expliquez avec FACTS.why.
+3. Si FACTS.better_move est renseigné, racontez, d'après FACTS.if_better, comment la partie aurait continué avec lui.
 4. Si FACTS.player_history contient une entrée, reliez ce coup à elle en une phrase.
 5. Terminez par FACTS.takeaway comme règle à retenir, ou par une courte question qui pousse le joueur à regarder l'échiquier.
 Sautez une étape si son champ dans FACTS est vide. ${address} Au plus ${n} phrases — cela prime sur le bloc du public. Uniquement FACTS. Pas de notation d'échecs. Pas de JSON. Uniquement du langage naturel, en français.`;
@@ -221,8 +222,8 @@ Sautez une étape si son champ dans FACTS est vide. ${address} Au plus ${n} phra
     const persp = own ? "ти" : input.player === "White" ? "Білі" : "Чорні";
     return `TASK: Розбери з гравцем цей хід як тренер, у такому порядку:
 1. Прямо скажи, що це за хід (FACTS.verdict).${tone === "correct" ? " Жодної похвали." : ""}
-2. Поясни, ЧОМУ, за FACTS.why та FACTS.opponent_reply — конкретний наслідок на дошці.
-3. Якщо є FACTS.better_move, покажи кращу ідею та що вона дає; назви один із FACTS.other_good_moves, якщо він є.
+2. Розкажи за FACTS.if_played, що відбувається після цього ходу: хто що робить і чим усе закінчується. Якщо поле порожнє, поясни за FACTS.why.
+3. Якщо є FACTS.better_move, розкажи за FACTS.if_better, як гра пішла б із ним.
 4. Якщо у FACTS.player_history є запис, пов’яжи з ним цей хід одним реченням.
 5. Закінчи FACTS.takeaway як правилом на майбутнє або одним коротким запитанням, яке змусить подивитися на дошку.
 Пропусти крок, якщо його поле у FACTS порожнє. Звертайся до гравця як "${persp}", без дієслів минулого часу з родом. Не більше ${n} речень — це важливіше за блок аудиторії. Лише FACTS. Без шахової нотації. Без JSON. Лише природна мова, українською.`;
@@ -231,8 +232,8 @@ Sautez une étape si son champ dans FACTS est vide. ${address} Au plus ${n} phra
     const persp = own ? "أنت" : input.player === "White" ? "الأبيض" : "الأسود";
     return `TASK: درّب اللاعب على هذه النقلة بالترتيب التالي:
 1. وضّح الحكم على النقلة (FACTS.verdict).${tone === "correct" ? " لا تمدحها إطلاقًا." : ""}
-2. اشرح السبب اعتمادًا على FACTS.why وFACTS.opponent_reply والنتيجة على الرقعة.
-3. إذا وُجدت FACTS.better_move، اعرض الفكرة الأفضل وما تحققه واذكر نقلة واحدة من FACTS.other_good_moves إن وجدت.
+2. احكِ اعتمادًا على FACTS.if_played ما يحدث بعد هذه النقلة: من يفعل ماذا وكيف ينتهي الأمر. إذا كان الحقل فارغًا فاشرح بـ FACTS.why.
+3. إذا وُجدت FACTS.better_move، فاحكِ اعتمادًا على FACTS.if_better كيف كانت المباراة ستستمر معها.
 4. إذا وُجدت FACTS.player_history، اربط النقلة بها في جملة واحدة.
 5. اختم بقاعدة من FACTS.takeaway أو بسؤال يدفع اللاعب للنظر إلى الرقعة.
 تخطَّ الخطوات ذات الحقول الفارغة. خاطب اللاعب بصفة "${persp}". الحد الأقصى ${n} جمل ويعلو ذلك على قسم الجمهور. استخدم FACTS فقط. لا ترميز شطرنج ولا JSON. العربية الفصحى فقط.`;
@@ -241,8 +242,8 @@ Sautez une étape si son champ dans FACTS est vide. ${address} Au plus ${n} phra
     const persp = own ? "تو" : input.player === "White" ? "سفید" : "سیاه";
     return `TASK: دربارهٔ این حرکت مثل یک مربی با بازیکن حرف بزن، به این ترتیب:
 1. صریح بگو این چه نوع حرکتی بود (FACTS.verdict).${tone === "correct" ? " هیچ تحسینی نکن." : ""}
-2. با FACTS.why و FACTS.opponent_reply توضیح بده چرا — پیامد مشخص روی صفحه.
-3. اگر FACTS.better_move هست، ایدهٔ بهتر و دستاوردش را نشان بده؛ اگر در FACTS.other_good_moves چیزی هست، یکی را نام ببر.
+2. با FACTS.if_played تعریف کن بعد از این حرکت چه می‌شود: چه کسی چه می‌کند و آخرش چه می‌شود. اگر خالی است، با FACTS.why توضیح بده.
+3. اگر FACTS.better_move هست، با FACTS.if_better تعریف کن بازی با آن چطور ادامه پیدا می‌کرد.
 4. اگر FACTS.player_history موردی دارد، این حرکت را در یک جمله به آن ربط بده.
 5. با FACTS.takeaway به‌عنوان قاعده‌ای برای به خاطر سپردن تمام کن، یا با یک سؤال کوتاه که بازیکن را وادار کند به صفحه نگاه کند.
 هر مرحله‌ای را که فیلدش در FACTS خالی است رد کن. بازیکن را «${persp}» خطاب کن. حداکثر ${n} جمله — این بر بلوک مخاطب مقدم است. فقط FACTS. بدون نمادنویسی شطرنج. بدون JSON. فقط زبان طبیعی، به فارسی.`;
@@ -250,8 +251,8 @@ Sautez une étape si son champ dans FACTS est vide. ${address} Au plus ${n} phra
   const persp = own ? "you" : input.player;
   return `TASK: Coach the player on this move, in this order:
 1. Say plainly what kind of move it was (FACTS.verdict).${tone === "correct" ? " No praise at all." : ""}
-2. Explain WHY, using FACTS.why and FACTS.opponent_reply: the concrete consequence on the board.
-3. If FACTS.better_move is set, show the better idea and what it achieves; mention one of FACTS.other_good_moves if there is one.
+2. Tell what happens after this move, from FACTS.if_played: who does what and how it ends. If it is empty, explain with FACTS.why.
+3. If FACTS.better_move is set, tell how the game would have gone with it, from FACTS.if_better.
 4. If FACTS.player_history has an entry, connect this move to it in one sentence.
 5. Finish with FACTS.takeaway as a rule to remember, or with one short question that makes the player look at the board.
 Skip any step whose FACTS field is empty. Address the player as "${persp}". At most ${n} sentences — this overrides the audience block. Use only FACTS. No chess notation. No JSON. Natural language only, in English.`;
@@ -267,11 +268,13 @@ export function explainMovePrompt(
   coaching: Record<string, unknown> = {},
   correction?: string,
 ): string {
-  const facts = { ...coaching, ...factsForExplain(input, language, audience), ...coaching };
+  const facts: Record<string, unknown> = { ...coaching, ...factsForExplain(input, language, audience), ...coaching };
   const factsJson = JSON.stringify(facts, null, 2);
   const tone = String(coaching.tone ?? "");
   const task = explainTask(language, audience, input, tone);
-  return `FACTS:\n${factsJson}\n\n${task}${correction ? `\n\n${correction}` : ""}`;
+  // The same voice and the same two scenarios as Game Review's report.
+  const scenes = facts.if_played || facts.if_better ? `${scenarios(language, "move")}\n\n` : "";
+  return `FACTS:\n${factsJson}\n\n${task}\n\n${scenes}${VOICE[language]}${correction ? `\n\n${correction}` : ""}`;
 }
 
 /** Sent with a retry when the first answer contradicted the verdict. */

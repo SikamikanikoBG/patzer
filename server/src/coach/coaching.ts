@@ -122,7 +122,7 @@ export function setCoachEngine(e: CoachEngine): CoachEngine {
   return prev;
 }
 
-function uciToSan(fen: string, uci: string): string | null {
+export function uciToSan(fen: string, uci: string): string | null {
   try {
     const c = new Chess(fen);
     return c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined }).san;
@@ -176,7 +176,7 @@ export function naturalLine(fen: string, pv: string[], max: number, lang: Langua
   return out;
 }
 
-function cpForMover(line: EngineLine): number {
+export function cpForMover(line: EngineLine): number {
   return line.mate != null ? (line.mate > 0 ? 10000 : -10000) : (line.cp ?? 0);
 }
 
@@ -699,15 +699,24 @@ export interface ExplainCoachingInput {
   reply_pv?: string[];
   /** The move before this one, so that taking back is not told as a gain. */
   previous?: { fen: string; san: string } | null;
+  /** Engine lines the caller has already searched, for the position before the
+   *  move and the one after it, instead of a search of the coach's own. */
+  engineLines?: (EngineLine[] | null)[];
+  /** The coach plays the other side: the played-out lines say "I". */
+  coachPlays?: boolean;
 }
 
 export function explainRequestCoaching(
-  params: Omit<ExplainCoachingInput, "ownMove" | "userId"> & { user_perspective?: boolean },
+  params: Omit<ExplainCoachingInput, "ownMove" | "userId" | "playerColor" | "best_pv"> & {
+    user_perspective?: boolean; player_color?: "white" | "black" | null; pv_san?: string[];
+  },
   userId: number,
   lang: Language,
   aud: Audience,
 ): Promise<ExplainCoaching> {
-  return explainCoaching({ ...params, userId, ownMove: params.user_perspective ?? false }, lang, aud);
+  return explainCoaching({
+    ...params, userId, ownMove: params.user_perspective ?? false, playerColor: params.player_color, best_pv: params.pv_san,
+  }, lang, aud);
 }
 
 export interface ExplainCoaching {
@@ -758,7 +767,7 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   const wantAfter = fenAfter !== null && !new Chess(fenAfter).isGameOver();
   const reqs = [{ fen: input.fen, n: 3 }];
   if (wantAfter) reqs.push({ fen: fenAfter!, n: 1 });
-  const lines = await evaluateCoachPositions(reqs);
+  const lines = input.engineLines ?? await evaluateCoachPositions(reqs);
   const before = lines[0] ?? null;
   const after = wantAfter ? lines[1] ?? null : null;
 
@@ -775,11 +784,11 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   const mates = !!fenAfter && new Chess(fenAfter).isCheckmate();
   const story = {
     played: replyLine || mates ? tellStory({
-      fen: input.fen, line: [input.played_san, ...(replyLine ?? [])], previous: input.previous, player,
+      fen: input.fen, line: [input.played_san, ...(replyLine ?? [])], previous: input.previous, player, coachPlays: input.coachPlays,
       playerCp: forPlayer(after?.[0] ? -cpForMover(after[0]) : null),
     }, lang, aud) : null,
     better: betterLine && !isBest ? tellStory({
-      fen: input.fen, line: betterLine, previous: input.previous, player, playerCp: forPlayer(bestLine ? cpForMover(bestLine) : null),
+      fen: input.fen, line: betterLine, previous: input.previous, player, coachPlays: input.coachPlays, playerCp: forPlayer(bestLine ? cpForMover(bestLine) : null),
     }, lang, aud) : null,
   };
 

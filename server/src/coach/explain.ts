@@ -28,6 +28,11 @@ export interface ExplainParams {
   pv_san?: string[];
   history?: string[];
   user_perspective?: boolean;
+  /** The player's colour, when the game is theirs. */
+  player_color?: "white" | "black" | null;
+  /** The engine's line after the move, and the move before it. */
+  reply_pv?: string[];
+  previous?: { fen: string; san: string } | null;
 }
 
 export interface CoachAnswer {

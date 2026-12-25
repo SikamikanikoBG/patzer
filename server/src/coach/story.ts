@@ -13,8 +13,10 @@ import { VALUE } from "./tactics.js";
 // the coach is told how it ends: who took what, or mate. The same line is what
 // Game Review plays on the board, so the words and the pieces always agree.
 
-/** The longest line worth showing to a player, in plies. */
+/** The longest line worth showing to a player, in plies … */
 const MAX_PLIES = 6;
+/** … unless pieces are still being taken at that point. */
+const MAX_PLIES_IN_EXCHANGE = 12;
 
 export interface StoryMove {
   san: string;
@@ -38,7 +40,8 @@ export interface Story {
   gain: Record<Color, number>;
 }
 
-type Side = "you" | "opponent" | "white" | "black";
+/** "me" is the coach, when it plays the other side (see tryMove.ts). */
+type Side = "you" | "opponent" | "me" | "white" | "black";
 
 interface StoryText {
   side: Record<Side, string>;
@@ -60,12 +63,13 @@ interface StoryText {
 
 const TEXT: Record<Language, StoryText> = {
   en: {
-    side: { you: "you", opponent: "the opponent", white: "White", black: "Black" },
+    side: { you: "you", opponent: "the opponent", me: "I", white: "White", black: "Black" },
     takes: {
       you: (p) => `you win ${p}`, opponent: (p) => `the opponent wins ${p}`,
+      me: (p) => `I win ${p}`,
       white: (p) => `White wins ${p}`, black: (p) => `Black wins ${p}`,
     },
-    mates: { you: "you give checkmate", opponent: "the opponent gives checkmate", white: "White gives checkmate", black: "Black gives checkmate" },
+    mates: { you: "you give checkmate", me: "I give checkmate", opponent: "the opponent gives checkmate", white: "White gives checkmate", black: "Black gives checkmate" },
     but: ", and in return ", and: " and ",
     even: "the pieces are traded evenly", nothing: "nobody loses a piece right away",
     state: (s) => `your position is then: ${s}`,
@@ -73,12 +77,13 @@ const TEXT: Record<Language, StoryText> = {
     takesBack: (p) => `this takes back: the other side had just captured ${p}`, pawns: (n) => `${n} pawns`,
   },
   bg: {
-    side: { you: "ти", opponent: "противникът", white: "белите", black: "черните" },
+    side: { you: "ти", opponent: "противникът", me: "аз", white: "белите", black: "черните" },
     takes: {
       you: (p) => `ти печелиш ${p}`, opponent: (p) => `противникът ти взема ${p}`,
+      me: (p) => `аз ти вземам ${p}`,
       white: (p) => `белите печелят ${p}`, black: (p) => `черните печелят ${p}`,
     },
-    mates: { you: "ти даваш мат", opponent: "противникът дава мат", white: "белите дават мат", black: "черните дават мат" },
+    mates: { you: "ти даваш мат", me: "аз давам мат", opponent: "противникът дава мат", white: "белите дават мат", black: "черните дават мат" },
     but: ", а в замяна ", and: " и ",
     even: "фигурите се разменят поравно", nothing: "никой не губи фигура веднага",
     state: (s) => `положението за теб е ${s}`,
@@ -86,12 +91,13 @@ const TEXT: Record<Language, StoryText> = {
     takesBack: (p) => `това е взимане обратно: другата страна току-що взе ${p}`, pawns: (n) => `${n} пешки`,
   },
   es: {
-    side: { you: "tú", opponent: "el rival", white: "las blancas", black: "las negras" },
+    side: { you: "tú", opponent: "el rival", me: "yo", white: "las blancas", black: "las negras" },
     takes: {
       you: (p) => `ganas ${p}`, opponent: (p) => `el rival te gana ${p}`,
+      me: (p) => `yo te gano ${p}`,
       white: (p) => `las blancas ganan ${p}`, black: (p) => `las negras ganan ${p}`,
     },
-    mates: { you: "das jaque mate", opponent: "el rival da jaque mate", white: "las blancas dan jaque mate", black: "las negras dan jaque mate" },
+    mates: { you: "das jaque mate", me: "yo doy jaque mate", opponent: "el rival da jaque mate", white: "las blancas dan jaque mate", black: "las negras dan jaque mate" },
     but: ", y a cambio ", and: " y ",
     even: "las piezas se cambian por igual", nothing: "nadie pierde una pieza enseguida",
     state: (s) => `tu posición queda: ${s}`,
@@ -99,12 +105,13 @@ const TEXT: Record<Language, StoryText> = {
     takesBack: (p) => `esto recaptura: el otro bando acababa de capturar ${p}`, pawns: (n) => `${n} peones`,
   },
   de: {
-    side: { you: "du", opponent: "der Gegner", white: "Weiß", black: "Schwarz" },
+    side: { you: "du", opponent: "der Gegner", me: "ich", white: "Weiß", black: "Schwarz" },
     takes: {
       you: (p) => `du gewinnst ${p}`, opponent: (p) => `der Gegner gewinnt ${p}`,
+      me: (p) => `ich gewinne ${p}`,
       white: (p) => `Weiß gewinnt ${p}`, black: (p) => `Schwarz gewinnt ${p}`,
     },
-    mates: { you: "du setzt matt", opponent: "der Gegner setzt matt", white: "Weiß setzt matt", black: "Schwarz setzt matt" },
+    mates: { you: "du setzt matt", me: "ich setze matt", opponent: "der Gegner setzt matt", white: "Weiß setzt matt", black: "Schwarz setzt matt" },
     but: ", und im Gegenzug: ", and: " und ",
     even: "die Figuren werden gleichwertig getauscht", nothing: "niemand verliert sofort eine Figur",
     state: (s) => `deine Stellung ist dann ${s}`,
@@ -112,12 +119,13 @@ const TEXT: Record<Language, StoryText> = {
     takesBack: (p) => `das ist ein Zurückschlagen: Die andere Seite hatte gerade ${p} geschlagen`, pawns: (n) => `${n} Bauern`,
   },
   ru: {
-    side: { you: "ты", opponent: "соперник", white: "белые", black: "чёрные" },
+    side: { you: "ты", opponent: "соперник", me: "я", white: "белые", black: "чёрные" },
     takes: {
       you: (p) => `ты выигрываешь ${p}`, opponent: (p) => `соперник забирает у тебя ${p}`,
+      me: (p) => `я забираю у тебя ${p}`,
       white: (p) => `белые выигрывают ${p}`, black: (p) => `чёрные выигрывают ${p}`,
     },
-    mates: { you: "ты ставишь мат", opponent: "соперник ставит мат", white: "белые ставят мат", black: "чёрные ставят мат" },
+    mates: { you: "ты ставишь мат", me: "я ставлю мат", opponent: "соперник ставит мат", white: "белые ставят мат", black: "чёрные ставят мат" },
     but: ", а взамен ", and: " и ",
     even: "фигуры размениваются поровну", nothing: "никто сразу не теряет фигуру",
     state: (s) => `итог для тебя: ${s}`,
@@ -125,12 +133,13 @@ const TEXT: Record<Language, StoryText> = {
     takesBack: (p) => `это взятие в ответ: другая сторона только что забрала ${p}`, pawns: (n) => `${n} ${ruPlural(n, "пешка", "пешки", "пешек")}`,
   },
   fr: {
-    side: { you: "vous", opponent: "l'adversaire", white: "les Blancs", black: "les Noirs" },
+    side: { you: "vous", opponent: "l'adversaire", me: "moi", white: "les Blancs", black: "les Noirs" },
     takes: {
       you: (p) => `vous gagnez ${p}`, opponent: (p) => `l'adversaire vous prend ${p}`,
+      me: (p) => `je vous prends ${p}`,
       white: (p) => `les Blancs gagnent ${p}`, black: (p) => `les Noirs gagnent ${p}`,
     },
-    mates: { you: "vous faites échec et mat", opponent: "l'adversaire fait échec et mat", white: "les Blancs font échec et mat", black: "les Noirs font échec et mat" },
+    mates: { you: "vous faites échec et mat", me: "je fais échec et mat", opponent: "l'adversaire fait échec et mat", white: "les Blancs font échec et mat", black: "les Noirs font échec et mat" },
     but: ", et en échange ", and: " et ",
     even: "les pièces s'échangent à égalité", nothing: "personne ne perd de pièce tout de suite",
     state: (s) => `bilan pour vous : ${s}`,
@@ -138,12 +147,13 @@ const TEXT: Record<Language, StoryText> = {
     takesBack: (p) => `c'est une reprise : l'autre camp venait de prendre ${p}`, pawns: (n) => `${n} pions`,
   },
   uk: {
-    side: { you: "ти", opponent: "суперник", white: "білі", black: "чорні" },
+    side: { you: "ти", opponent: "суперник", me: "я", white: "білі", black: "чорні" },
     takes: {
       you: (p) => `ти виграєш ${p}`, opponent: (p) => `суперник забирає в тебе ${p}`,
+      me: (p) => `я забираю в тебе ${p}`,
       white: (p) => `білі виграють ${p}`, black: (p) => `чорні виграють ${p}`,
     },
-    mates: { you: "ти ставиш мат", opponent: "суперник ставить мат", white: "білі ставлять мат", black: "чорні ставлять мат" },
+    mates: { you: "ти ставиш мат", me: "я ставлю мат", opponent: "суперник ставить мат", white: "білі ставлять мат", black: "чорні ставлять мат" },
     but: ", а натомість ", and: " і ",
     even: "фігури розмінюються порівну", nothing: "ніхто одразу не втрачає фігуру",
     state: (s) => `підсумок для тебе: ${s}`,
@@ -151,12 +161,13 @@ const TEXT: Record<Language, StoryText> = {
     takesBack: (p) => `це взяття у відповідь: інша сторона щойно забрала ${p}`, pawns: (n) => `${n} ${ukPlural(n, "пішак", "пішаки", "пішаків")}`,
   },
   ar: {
-    side: { you: "أنت", opponent: "الخصم", white: "الأبيض", black: "الأسود" },
+    side: { you: "أنت", opponent: "الخصم", me: "أنا", white: "الأبيض", black: "الأسود" },
     takes: {
       you: (p) => `تكسب أنت ${p}`, opponent: (p) => `يكسب الخصم منك ${p}`,
+      me: (p) => `أكسب أنا منك ${p}`,
       white: (p) => `يكسب الأبيض ${p}`, black: (p) => `يكسب الأسود ${p}`,
     },
-    mates: { you: "تنفذ أنت كش مات", opponent: "ينفذ الخصم كش مات", white: "ينفذ الأبيض كش مات", black: "ينفذ الأسود كش مات" },
+    mates: { you: "تنفذ أنت كش مات", me: "أنفذ أنا كش مات", opponent: "ينفذ الخصم كش مات", white: "ينفذ الأبيض كش مات", black: "ينفذ الأسود كش مات" },
     but: "، وفي المقابل ", and: " و",
     even: "يتم تبادل القطع بالتساوي", nothing: "لا يخسر أحد قطعة فورًا",
     state: (s) => `وضعك بعدها: ${s}`,
@@ -164,12 +175,13 @@ const TEXT: Record<Language, StoryText> = {
     takesBack: (p) => `هذا استرداد: كان الطرف الآخر قد أخذ للتو ${p}`, pawns: (n) => `${n} بيادق`,
   },
   fa: {
-    side: { you: "تو", opponent: "حریف", white: "سفید", black: "سیاه" },
+    side: { you: "تو", opponent: "حریف", me: "من", white: "سفید", black: "سیاه" },
     takes: {
       you: (p) => `تو ${p} می‌بری`, opponent: (p) => `حریف از تو ${p} می‌برد`,
+      me: (p) => `من از تو ${p} می‌برم`,
       white: (p) => `سفید ${p} می‌برد`, black: (p) => `سیاه ${p} می‌برد`,
     },
-    mates: { you: "تو مات می‌کنی", opponent: "حریف مات می‌کند", white: "سفید مات می‌کند", black: "سیاه مات می‌کند" },
+    mates: { you: "تو مات می‌کنی", me: "من مات می‌کنم", opponent: "حریف مات می‌کند", white: "سفید مات می‌کند", black: "سیاه مات می‌کند" },
     but: "، و در عوض ", and: " و ",
     even: "مهره‌ها برابر تعویض می‌شوند", nothing: "هیچ‌کس فوراً مهره‌ای از دست نمی‌دهد",
     state: (s) => `وضعیت تو بعد از آن: ${s}`,
@@ -230,6 +242,8 @@ export interface StoryInput {
   player: Color | null;
   /** Engine score of the line for the player, in centipawns. */
   playerCp?: number | null;
+  /** The coach plays the other side, so it says "I", not "the opponent". */
+  coachPlays?: boolean;
 }
 
 /** Play the line out and say how it ends. Null when nothing in it can be played. */
@@ -241,10 +255,11 @@ export function tellStory(input: StoryInput, lang: Language, aud: Audience): Sto
   } catch {
     return null;
   }
-  const sideOf = (c: Color): Side => (input.player === null ? (c === "w" ? "white" : "black") : c === input.player ? "you" : "opponent");
+  const sideOf = (c: Color): Side => (input.player === null ? (c === "w" ? "white" : "black") : c === input.player ? "you" : input.coachPlays ? "me" : "opponent");
 
   const moves: (StoryMove & { color: Color; captured?: PieceSymbol; settled: boolean })[] = [];
-  for (const san of input.line.slice(0, MAX_PLIES)) {
+  for (const san of input.line.slice(0, MAX_PLIES_IN_EXCHANGE)) {
+    if (moves.length >= MAX_PLIES && moves.at(-1)!.settled && !san.includes("x")) break;
     const before = board.fen();
     try {
       const m = board.move(san, { strict: false });
