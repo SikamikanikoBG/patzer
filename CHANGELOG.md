@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.39.0] — 2026-12-25
+
 ### Changed: a new look for the Classic theme
 
 - **Home, Play and the game screen** are laid out the way online chess players know them: players and clocks beside the board, a panel with the choices on the right, a clear game-over card that leads straight to Game Review. During a game the menu steps aside, and a button brings it back.
