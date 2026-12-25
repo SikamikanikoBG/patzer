@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BOTS, botRates, findBot } from '../src/chess/bots.js';
 import { BASELINE, pickHumanMove, styleBonus } from '../src/scout/model.js';
-import { BOTS as WEB_BOTS } from '../../web/src/lib/bots';
 
 describe('bots with a name', () => {
-  it('are the same on the server and in the web app', () => {
-    expect(WEB_BOTS.map(({ id, name, rating, style }) => ({ id, name, rating, style }))).toEqual(BOTS);
+  it('are the same on the server and in the web app', async () => {
+    // A path in a variable: the web app is outside this project's rootDir.
+    const web = '../../web/src/lib/bots';
+    const { BOTS: webBots } = await import(web) as { BOTS: typeof BOTS };
+    expect(webBots.map(({ id, name, rating, style }) => ({ id, name, rating, style }))).toEqual(BOTS);
   });
 
   it('are found by id only', () => {
