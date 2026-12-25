@@ -182,7 +182,8 @@
       "bot": "Against {{difficulty}}",
       "detail": "{{moves}} moves in, you are {{color}}",
       "action": "Resume",
-      "discard": "Discard"
+      "discard": "Discard",
+      "clone": "Against {{name}}'s clone"
     },
     "reconnecting": "Reconnecting… your game is saved.",
     "subtitle": "Pick a bot or challenge a friend.",
@@ -190,6 +191,14 @@
       "title": "Play from this position",
       "desc": "You play: {{color}}. The game is saved, unrated, and kept out of your opening and Insights statistics.",
       "normal": "Start a normal game instead"
+    },
+    "clone": {
+      "title": "Opponent",
+      "label": "{{name}} (clone)",
+      "desc": "Plays {{name}}'s own moves while the position is in their games. After that it plays their kind of move, but with engine tactics, so expect it to be sharper than their rating.",
+      "normalBot": "Normal bot instead",
+      "book": "{{name}}'s own move here ({{san}}: {{games}}/{{total}} games)",
+      "scout": "Play a clone of a real player"
     }
   },
   "review": {
@@ -1555,7 +1564,8 @@
       "rapid": "Rapid",
       "daily": "Daily"
     },
-    "onlineTitle": "online"
+    "onlineTitle": "online",
+    "scout": "Scout a Chess.com or Lichess player"
   },
   "threat": {
     "title": "What's the threat?",
@@ -1670,6 +1680,104 @@
     "star_collector": {
       "title": "Star Collector",
       "description": "Collected 100 stars in Learn."
+    }
+  },
+  "scout": {
+    "nav": "Scout",
+    "title": "Scout an opponent",
+    "subtitle": "Study a player before you face them: their openings, their habits, where they go wrong — then drill the lines and play a clone of them.",
+    "empty": "Type a Chess.com or Lichess username to scout a player. Pick someone from your list to see what was found.",
+    "loadError": "Couldn't load this player.",
+    "form": {
+      "title": "Scout a player",
+      "username": "Username",
+      "games": "Recent games to read",
+      "submit": "Scout",
+      "fetching": "Reading their games…",
+      "note": "Only public games are read. Large histories take a little while on Chess.com."
+    },
+    "errors": {
+      "user_not_found": "No player with that name on this site.",
+      "too_few_games": "Not enough standard games found ({{n}}); at least 5 are needed.",
+      "upstream_busy": "The site is rate-limiting requests right now. Try again in a minute.",
+      "upstream_error": "Couldn't reach the site. Try again later.",
+      "list_full": "Your list is full. Delete a player to scout another.",
+      "busy": "Already scouting someone — wait for it to finish.",
+      "invalid_username": "That doesn't look like a username."
+    },
+    "list": {
+      "title": "Scouted players",
+      "games": "{{n}} games"
+    },
+    "detail": {
+      "basedOn": "Based on their last {{n}} games",
+      "playWhite": "Play their clone as White",
+      "playBlack": "As Black",
+      "refresh": "Read their latest games again",
+      "delete": "Delete",
+      "confirmDelete": "Delete this player?"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "explorer": "Their tree",
+      "prep": "Preparation"
+    },
+    "overview": {
+      "results": "Results",
+      "asWhite": "As White · {{n}}",
+      "asBlack": "As Black · {{n}}",
+      "record": "+{{w}} ={{d}} −{{l}}",
+      "style": "Style",
+      "typical": "typical {{v}}",
+      "repertoire": "Repertoire",
+      "firstMove": "First move as White",
+      "vsE4": "Against 1.e4",
+      "vsD4": "Against 1.d4",
+      "openings": "Openings they play most",
+      "scores": "scores {{pct}}",
+      "noData": "No games in this line."
+    },
+    "traits": {
+      "captures": "Moves that capture",
+      "checks": "Moves that give check",
+      "earlyQueen": "Games with an early queen move",
+      "castleKingside": "Games castling kingside",
+      "castleQueenside": "Games castling queenside",
+      "length": "Average game length (moves)"
+    },
+    "explorer": {
+      "youWhite": "You play White",
+      "youBlack": "You play Black",
+      "start": "Starting position",
+      "theyPlay": "What they play here",
+      "theyFaced": "What their opponents played here",
+      "outOfBook": "They haven't reached this position in the games read.",
+      "back": "Back",
+      "reset": "Start",
+      "note": "Scores are theirs: how they did after each move. Play moves on the board to follow your own line."
+    },
+    "prep": {
+      "queued": "Waiting for the engine ({{n}} in line)…",
+      "running": "Stockfish is preparing against them…",
+      "runningNote": "This takes a minute or two. You can look around meanwhile.",
+      "failed": "The preparation failed.",
+      "retry": "Try again",
+      "nothing": "Too few games with either colour to prepare against.",
+      "basedOn": "From their {{n}} games with the other colour.",
+      "weaknesses": "Where they go wrong",
+      "noWeaknesses": "No repeated mistakes found in their main lines.",
+      "theyPlay": "They play {{move}} here in {{games}} games ({{pct}}).",
+      "punish": "Punish it with {{move}}",
+      "weapons": "Where they are dangerous",
+      "noWeapons": "No line where they score unusually well.",
+      "weapon": "They score {{pct}} after {{move}} ({{games}} games).",
+      "answer": "Best answer: {{move}}",
+      "lines": "Lines to drill",
+      "linesNote": "Their most played moves, and the reply to learn at each of yours — the engine's, or one just as good that has worked better against them.",
+      "noLines": "Nothing to drill yet.",
+      "lineMeta": "{{games}} games · side lines: {{branches}}",
+      "drill": "Drill",
+      "drillName": "{{line}} (vs {{name}})"
     }
   }
 }

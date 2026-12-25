@@ -182,7 +182,8 @@
       "bot": "Contre {{difficulty}}",
       "detail": "{{moves}} coups joués, vous avez les {{color}}",
       "action": "Reprendre",
-      "discard": "Supprimer"
+      "discard": "Supprimer",
+      "clone": "Contre le clone de {{name}}"
     },
     "reconnecting": "Reconnexion… votre partie est enregistrée.",
     "subtitle": "Choisissez un bot ou défiez un ami.",
@@ -190,6 +191,14 @@
       "title": "Jouer depuis cette position",
       "desc": "Vous jouez : {{color}}. La partie est enregistrée, non classée, et n'entre ni dans vos statistiques d'ouvertures ni dans la page Statistiques.",
       "normal": "Commencer une partie normale à la place"
+    },
+    "clone": {
+      "title": "Adversaire",
+      "label": "{{name}} (clone)",
+      "desc": "Joue les propres coups de {{name}} tant que la position figure dans ses parties. Ensuite, il joue son genre de coups, mais avec la tactique d'un moteur : attendez-vous à plus de mordant que son classement ne le laisse croire.",
+      "normalBot": "Plutôt un bot normal",
+      "book": "Coup de {{name}} lui-même ici ({{san}} : {{games}}/{{total}} parties)",
+      "scout": "Jouer contre le clone d’un vrai joueur"
     }
   },
   "review": {
@@ -1555,7 +1564,8 @@
       "rapid": "Rapide",
       "daily": "Quotidien"
     },
-    "onlineTitle": "en ligne"
+    "onlineTitle": "en ligne",
+    "scout": "Étudier un joueur de Chess.com ou Lichess"
   },
   "threat": {
     "title": "Quelle est la menace ?",
@@ -1670,6 +1680,104 @@
     "star_collector": {
       "title": "Collectionneur d'étoiles",
       "description": "Récolter 100 étoiles dans Apprendre."
+    }
+  },
+  "scout": {
+    "nav": "Éclaireur",
+    "title": "Étudier un adversaire",
+    "subtitle": "Étudiez un joueur avant de l'affronter : ses ouvertures, ses habitudes, ses erreurs — puis entraînez les lignes et jouez contre son clone.",
+    "empty": "Saisissez un pseudo Chess.com ou Lichess pour étudier un joueur. Choisissez quelqu'un dans votre liste pour voir ce qui a été trouvé.",
+    "loadError": "Impossible de charger ce joueur.",
+    "form": {
+      "title": "Étudier un joueur",
+      "username": "Pseudo",
+      "games": "Parties récentes à lire",
+      "submit": "Étudier",
+      "fetching": "Lecture de ses parties…",
+      "note": "Seules les parties publiques sont lues. Un long historique prend un peu de temps sur Chess.com."
+    },
+    "errors": {
+      "user_not_found": "Aucun joueur de ce nom sur ce site.",
+      "too_few_games": "Pas assez de parties standard trouvées ({{n}}) ; il en faut au moins 5.",
+      "upstream_busy": "Le site limite les requêtes en ce moment. Réessayez dans une minute.",
+      "upstream_error": "Impossible de joindre le site. Réessayez plus tard.",
+      "list_full": "Votre liste est pleine. Supprimez un joueur pour en étudier un autre.",
+      "busy": "Une étude est déjà en cours — attendez qu'elle se termine.",
+      "invalid_username": "Ce n'est pas un pseudo valide."
+    },
+    "list": {
+      "title": "Joueurs étudiés",
+      "games": "{{n}} parties"
+    },
+    "detail": {
+      "basedOn": "D'après ses {{n}} dernières parties",
+      "playWhite": "Jouer son clone avec les Blancs",
+      "playBlack": "Avec les Noirs",
+      "refresh": "Relire ses dernières parties",
+      "delete": "Supprimer",
+      "confirmDelete": "Supprimer ce joueur ?"
+    },
+    "tabs": {
+      "overview": "Aperçu",
+      "explorer": "Son arbre",
+      "prep": "Préparation"
+    },
+    "overview": {
+      "results": "Résultats",
+      "asWhite": "Avec les Blancs · {{n}}",
+      "asBlack": "Avec les Noirs · {{n}}",
+      "record": "+{{w}} ={{d}} −{{l}}",
+      "style": "Style",
+      "typical": "habituel {{v}}",
+      "repertoire": "Répertoire",
+      "firstMove": "Premier coup avec les Blancs",
+      "vsE4": "Contre 1.e4",
+      "vsD4": "Contre 1.d4",
+      "openings": "Ses ouvertures les plus jouées",
+      "scores": "marque {{pct}}",
+      "noData": "Aucune partie dans cette ligne."
+    },
+    "traits": {
+      "captures": "Coups qui prennent",
+      "checks": "Coups qui font échec",
+      "earlyQueen": "Parties avec une sortie de dame précoce",
+      "castleKingside": "Parties avec petit roque",
+      "castleQueenside": "Parties avec grand roque",
+      "length": "Longueur moyenne d'une partie (coups)"
+    },
+    "explorer": {
+      "youWhite": "Vous jouez les Blancs",
+      "youBlack": "Vous jouez les Noirs",
+      "start": "Position initiale",
+      "theyPlay": "Ce qu'il joue ici",
+      "theyFaced": "Ce que ses adversaires ont joué ici",
+      "outOfBook": "Il n'a pas atteint cette position dans les parties lues.",
+      "back": "Retour",
+      "reset": "Début",
+      "note": "Les scores sont les siens : son résultat après chaque coup. Jouez sur l'échiquier pour suivre votre propre ligne."
+    },
+    "prep": {
+      "queued": "En attente du moteur ({{n}} dans la file)…",
+      "running": "Stockfish se prépare contre lui…",
+      "runningNote": "Cela prend une ou deux minutes. Vous pouvez regarder le reste en attendant.",
+      "failed": "La préparation a échoué.",
+      "retry": "Réessayer",
+      "nothing": "Trop peu de parties avec chaque couleur pour se préparer.",
+      "basedOn": "D'après ses {{n}} parties avec l'autre couleur.",
+      "weaknesses": "Là où il se trompe",
+      "noWeaknesses": "Aucune erreur répétée dans ses lignes principales.",
+      "theyPlay": "Il joue {{move}} ici dans {{games}} parties ({{pct}}).",
+      "punish": "Punissez-le avec {{move}}",
+      "weapons": "Là où il est dangereux",
+      "noWeapons": "Aucune ligne où il marque particulièrement bien.",
+      "weapon": "Il marque {{pct}} après {{move}} ({{games}} parties).",
+      "answer": "Meilleure réponse : {{move}}",
+      "lines": "Lignes à entraîner",
+      "linesNote": "Ses coups les plus joués et, à chacun de vos coups, la réponse à apprendre — celle du moteur, ou une aussi bonne qui a mieux marché contre lui.",
+      "noLines": "Rien à entraîner pour l'instant.",
+      "lineMeta": "{{games}} parties · variantes : {{branches}}",
+      "drill": "S'entraîner",
+      "drillName": "{{line}} (contre {{name}})"
     }
   }
 }
