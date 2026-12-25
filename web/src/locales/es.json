@@ -176,13 +176,22 @@
       "bot": "Contra {{difficulty}}",
       "detail": "{{moves}} jugadas, juegas con {{color}}",
       "action": "Reanudar",
-      "discard": "Descartar"
+      "discard": "Descartar",
+      "clone": "Contra el clon de {{name}}"
     },
     "reconnecting": "Reconectando… tu partida está guardada.",
     "fromPosition": {
       "title": "Jugar desde esta posición",
       "desc": "Juegas con: {{color}}. La partida se guarda, sin puntuación, y queda fuera de tus estadísticas de aperturas e Insights.",
       "normal": "Mejor una partida normal"
+    },
+    "clone": {
+      "title": "Rival",
+      "label": "{{name}} (clon)",
+      "desc": "Juega las propias jugadas de {{name}} mientras la posición esté en sus partidas. Después elige jugadas de su estilo, pero con la táctica del motor, así que espera que sea más fuerte que su puntuación.",
+      "normalBot": "Mejor un bot normal",
+      "book": "Jugada propia de {{name}} aquí ({{san}}: {{games}}/{{total}} partidas)",
+      "scout": "Juega contra el clon de un jugador real"
     }
   },
   "review": {
@@ -1082,7 +1091,8 @@
       "blitz": "Blitz",
       "rapid": "Rápidas",
       "daily": "Diarias"
-    }
+    },
+    "scout": "Estudia a un jugador de Chess.com o Lichess"
   },
   "threat": {
     "title": "¿Cuál es la amenaza?",
@@ -1140,5 +1150,103 @@
     "thanks": "¡Gracias por la estrella!",
     "starTitle": "Dale una estrella a Patzer en GitHub — es el único agradecimiento que el proyecto pide",
     "changelogCta": "Patzer es gratuito y lo alojas tú."
+  },
+  "scout": {
+    "nav": "Explorar rival",
+    "title": "Estudia a un rival",
+    "subtitle": "Estudia a un jugador antes de enfrentarte a él: sus aperturas, sus costumbres, dónde falla. Luego practica las líneas y juega contra un clon suyo.",
+    "empty": "Escribe un usuario de Chess.com o Lichess para estudiar a un jugador. Elige a alguien de tu lista para ver lo que se encontró.",
+    "loadError": "No se pudo cargar este jugador.",
+    "form": {
+      "title": "Estudiar a un jugador",
+      "username": "Usuario",
+      "games": "Partidas recientes que leer",
+      "submit": "Estudiar",
+      "fetching": "Leyendo sus partidas…",
+      "note": "Solo se leen partidas públicas. Un historial largo tarda un poco en Chess.com."
+    },
+    "errors": {
+      "user_not_found": "No hay ningún jugador con ese nombre en este sitio.",
+      "too_few_games": "No hay suficientes partidas estándar ({{n}}); hacen falta al menos 5.",
+      "upstream_busy": "El sitio está limitando las peticiones. Inténtalo de nuevo en un minuto.",
+      "upstream_error": "No se pudo conectar con el sitio. Inténtalo más tarde.",
+      "list_full": "Tu lista está llena. Borra a un jugador para estudiar a otro.",
+      "busy": "Ya se está estudiando a alguien. Espera a que termine.",
+      "invalid_username": "Eso no parece un nombre de usuario."
+    },
+    "list": {
+      "title": "Jugadores estudiados",
+      "games": "{{n}} partidas"
+    },
+    "detail": {
+      "basedOn": "Según sus últimas {{n}} partidas",
+      "playWhite": "Juega contra su clon con blancas",
+      "playBlack": "Con negras",
+      "refresh": "Leer otra vez sus últimas partidas",
+      "delete": "Borrar",
+      "confirmDelete": "¿Borrar a este jugador?"
+    },
+    "tabs": {
+      "overview": "Resumen",
+      "explorer": "Su árbol",
+      "prep": "Preparación"
+    },
+    "overview": {
+      "results": "Resultados",
+      "asWhite": "Con blancas · {{n}}",
+      "asBlack": "Con negras · {{n}}",
+      "record": "+{{w}} ={{d}} −{{l}}",
+      "style": "Estilo",
+      "typical": "típico {{v}}",
+      "repertoire": "Repertorio",
+      "firstMove": "Primera jugada con blancas",
+      "vsE4": "Contra 1.e4",
+      "vsD4": "Contra 1.d4",
+      "openings": "Las aperturas que más juega",
+      "scores": "puntúa {{pct}}",
+      "noData": "No hay partidas en esta línea."
+    },
+    "traits": {
+      "captures": "Jugadas que capturan",
+      "checks": "Jugadas que dan jaque",
+      "earlyQueen": "Partidas con salida temprana de la dama",
+      "castleKingside": "Partidas con enroque corto",
+      "castleQueenside": "Partidas con enroque largo",
+      "length": "Duración media de la partida (jugadas)"
+    },
+    "explorer": {
+      "youWhite": "Juegas con blancas",
+      "youBlack": "Juegas con negras",
+      "start": "Posición inicial",
+      "theyPlay": "Lo que juega aquí",
+      "theyFaced": "Lo que jugaron aquí sus rivales",
+      "outOfBook": "No ha llegado a esta posición en las partidas leídas.",
+      "back": "Atrás",
+      "reset": "Inicio",
+      "note": "Las puntuaciones son suyas: cómo le fue tras cada jugada. Mueve en el tablero para seguir tu propia línea."
+    },
+    "prep": {
+      "queued": "Esperando al motor ({{n}} en cola)…",
+      "running": "Stockfish está preparando la partida contra este rival…",
+      "runningNote": "Tarda uno o dos minutos. Mientras tanto puedes mirar lo demás.",
+      "failed": "La preparación ha fallado.",
+      "retry": "Reintentar",
+      "nothing": "Hay muy pocas partidas con ambos colores para preparar algo.",
+      "basedOn": "Según sus {{n}} partidas con el otro color.",
+      "weaknesses": "Dónde falla",
+      "noWeaknesses": "No hay errores repetidos en sus líneas principales.",
+      "theyPlay": "Aquí juega {{move}} en {{games}} partidas ({{pct}}).",
+      "punish": "Castígalo con {{move}}",
+      "weapons": "Dónde es peligroso",
+      "noWeapons": "Ninguna línea en la que puntúe especialmente bien.",
+      "weapon": "Puntúa {{pct}} tras {{move}} ({{games}} partidas).",
+      "answer": "Mejor respuesta: {{move}}",
+      "lines": "Líneas para practicar",
+      "linesNote": "Sus jugadas más frecuentes y la respuesta que aprender en cada una de las tuyas: la del motor, o una igual de buena que ha funcionado mejor contra este rival.",
+      "noLines": "Todavía no hay nada que practicar.",
+      "lineMeta": "{{games}} partidas · variantes: {{branches}}",
+      "drill": "Practicar",
+      "drillName": "{{line}} (contra {{name}})"
+    }
   }
 }

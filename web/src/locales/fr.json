@@ -197,7 +197,8 @@
       "label": "{{name}} (clone)",
       "desc": "Joue les propres coups de {{name}} tant que la position figure dans ses parties. Ensuite, il joue son genre de coups, mais avec la tactique d'un moteur : attendez-vous à plus de mordant que son classement ne le laisse croire.",
       "normalBot": "Plutôt un bot normal",
-      "book": "Coup de {{name}} lui-même ici ({{san}} : {{games}}/{{total}} parties)"
+      "book": "Coup de {{name}} lui-même ici ({{san}} : {{games}}/{{total}} parties)",
+      "scout": "Jouer contre le clone d’un vrai joueur"
     }
   },
   "review": {
@@ -1563,7 +1564,8 @@
       "rapid": "Rapide",
       "daily": "Quotidien"
     },
-    "onlineTitle": "en ligne"
+    "onlineTitle": "en ligne",
+    "scout": "Étudier un joueur de Chess.com ou Lichess"
   },
   "threat": {
     "title": "Quelle est la menace ?",

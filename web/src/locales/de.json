@@ -197,7 +197,8 @@
       "label": "{{name}} (Klon)",
       "desc": "Spielt die eigenen Züge von {{name}}, solange die Stellung in seinen Partien vorkam. Danach spielt er seine Art von Zügen, aber mit Engine-Taktik – rechne also mit mehr Schärfe, als seine Wertung erwarten lässt.",
       "normalBot": "Lieber normaler Bot",
-      "book": "Eigener Zug von {{name}} hier ({{san}}: {{games}}/{{total}} Partien)"
+      "book": "Eigener Zug von {{name}} hier ({{san}}: {{games}}/{{total}} Partien)",
+      "scout": "Gegen den Klon eines echten Spielers spielen"
     }
   },
   "review": {
@@ -1563,7 +1564,8 @@
       "rapid": "Schnellschach",
       "daily": "Täglich"
     },
-    "onlineTitle": "online"
+    "onlineTitle": "online",
+    "scout": "Einen Chess.com- oder Lichess-Spieler ausspähen"
   },
   "threat": {
     "title": "Was droht?",

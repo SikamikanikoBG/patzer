@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LogOut, Home, Swords, BookOpen, Settings as SettingsIcon, Users, Server, Menu, X, BarChart3, Target, Search, Keyboard, BookMarked, ListChecks, Microscope, GraduationCap, MoreHorizontal, ChevronLeft, ScanSearch } from 'lucide-react';
+import { LogOut, Home, Swords, BookOpen, Settings as SettingsIcon, Users, Server, Menu, X, BarChart3, Target, Search, Keyboard, BookMarked, ListChecks, Microscope, GraduationCap, MoreHorizontal, ChevronLeft } from 'lucide-react';
 import { api } from '../api';
 import UpdateNotice from './UpdateNotice';
 import { useAuth } from '../state/auth';
@@ -105,7 +105,6 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
     { to: '/openings', icon: BookMarked, label: t('openings.nav', { defaultValue: 'Openings' }) },
     { to: '/plan', icon: ListChecks, label: t('plan.nav', { defaultValue: 'Plan' }) },
     { to: '/players', icon: Users, label: t('players.nav', { defaultValue: 'Players' }) },
-    { to: '/scout', icon: ScanSearch, label: t('scout.nav') },
     { to: '/lab', icon: Microscope, label: t('lab.nav', { defaultValue: 'Lab' }) },
   ];
 
@@ -249,7 +248,6 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               <MobileNavItem to="/openings" icon={BookMarked} label={t('openings.nav', { defaultValue: 'Openings' })} />
               <MobileNavItem to="/plan" icon={ListChecks} label={t('plan.nav', { defaultValue: 'Plan' })} />
               <MobileNavItem to="/players" icon={Users} label={t('players.nav', { defaultValue: 'Players' })} />
-              <MobileNavItem to="/scout" icon={ScanSearch} label={t('scout.nav')} />
               <MobileNavItem to="/lab" icon={Microscope} label={t('lab.nav', { defaultValue: 'Lab' })} />
               <MobileNavItem to="/settings" icon={SettingsIcon} label={t('common.settings')} />
               {user?.role === 'admin' && (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw, ScanSearch } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from 'framer-motion';
 import { Chess } from 'chess.js';
@@ -991,6 +991,11 @@ export default function Play() {
                   </button>
                 ))}
               </div>
+              {!fromPos && (
+                <Link to="/scout" className="btn-ghost mt-2 text-xs">
+                  <ScanSearch className="h-4 w-4" /> {t('play.clone.scout')}
+                </Link>
+              )}
             </div>
             )}
             <div>

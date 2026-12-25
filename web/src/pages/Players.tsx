@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Search, Trophy, Swords, ChevronRight, Crown, Inbox, Clock } from 'lucide-react';
+import { Search, Trophy, Swords, ChevronRight, Crown, Inbox, Clock, ScanSearch } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
 import { cn } from '../lib/utils';
@@ -102,6 +102,9 @@ export default function Players() {
             })}
           </p>
         </div>
+        <Link to="/scout" className="btn-secondary text-sm">
+          <ScanSearch className="h-4 w-4" /> {t('players.scout')}
+        </Link>
       </motion.div>
 
       {/* Missed invitations */}

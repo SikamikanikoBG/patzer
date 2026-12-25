@@ -42,7 +42,7 @@ describe('desktop navigation labels', () => {
       const review = within(nav).getByRole('link', { name: i18n.t('home.reviewTitle') });
       expect(review.querySelector('span')?.textContent).toBe(i18n.t('home.reviewTitle'));
       const labels = [...nav.querySelectorAll('a > span')];
-      expect(labels).toHaveLength(11);
+      expect(labels).toHaveLength(10);
       for (const label of labels) {
         // No stylesheet is loaded here, so getComputedStyle can't see a
         // Tailwind `hidden`; the class list is what the old icon-only mode set.
