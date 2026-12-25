@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play, RotateCcw, Trophy } from 'lucide-react';
 import { randomSquare, squaresFor } from '../lib/notation';
+import BoardLayout from './BoardLayout';
 import { cn } from '../lib/utils';
 
 type Mode = 'find' | 'name';
@@ -109,9 +110,9 @@ export default function CoordinateTrainer() {
   );
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row">
-      <div className="mx-auto w-full lg:max-w-[560px] lg:flex-1">
-        {/* Files a–h always run left to right, whatever the page's direction. */}
+    <BoardLayout
+      // Files a–h always run left to right, whatever the page's direction.
+      board={(
         <div className="relative grid aspect-square w-full grid-cols-8 overflow-hidden rounded-md shadow-board" dir="ltr">
           {squares.map((sq, i) => {
             const dark = ((i % 8) + Math.floor(i / 8)) % 2 === 1;
@@ -163,55 +164,54 @@ export default function CoordinateTrainer() {
             </div>
           )}
         </div>
+      )}
+    >
+      <div className="card p-4">
+        <div className="text-[11px] uppercase tracking-wider text-chesscom-500">
+          {mode === 'find' ? t('train.coords.taskFind') : t('train.coords.taskName')}
+        </div>
+        {mode === 'find' ? (
+          <div className="mt-1 font-mono text-4xl font-bold tabular-nums" dir="ltr">{running ? target : '–'}</div>
+        ) : (
+          <input
+            ref={inputRef}
+            value={typed}
+            onChange={(e) => onType(e.target.value)}
+            disabled={!running}
+            maxLength={2}
+            dir="ltr"
+            autoCapitalize="off"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={t('train.coords.inputPlaceholder')}
+            className="input mt-2 font-mono text-2xl"
+          />
+        )}
+        <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+          <Stat label={t('train.coords.time')} value={`${Math.max(0, timeLeft)}s`} tone={running && timeLeft <= 5 ? 'text-mistake' : undefined} />
+          <Stat label={t('train.coords.score')} value={score} tone="text-board-dark" />
+          <Stat label={t('train.coords.mistakes')} value={mistakes} />
+          <Stat label={t('train.coords.best')} value={best} />
+        </div>
       </div>
 
-      <aside className="space-y-3 lg:w-[340px]">
-        <div className="card p-4">
-          <div className="text-[11px] uppercase tracking-wider text-chesscom-500">
-            {mode === 'find' ? t('train.coords.taskFind') : t('train.coords.taskName')}
-          </div>
-          {mode === 'find' ? (
-            <div className="mt-1 font-mono text-4xl font-bold tabular-nums" dir="ltr">{running ? target : '–'}</div>
-          ) : (
-            <input
-              ref={inputRef}
-              value={typed}
-              onChange={(e) => onType(e.target.value)}
-              disabled={!running}
-              maxLength={2}
-              dir="ltr"
-              autoCapitalize="off"
-              autoCorrect="off"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={t('train.coords.inputPlaceholder')}
-              className="input mt-2 font-mono text-2xl"
-            />
-          )}
-          <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-            <Stat label={t('train.coords.time')} value={`${Math.max(0, timeLeft)}s`} tone={running && timeLeft <= 5 ? 'text-mistake' : undefined} />
-            <Stat label={t('train.coords.score')} value={score} tone="text-board-dark" />
-            <Stat label={t('train.coords.mistakes')} value={mistakes} />
-            <Stat label={t('train.coords.best')} value={best} />
-          </div>
+      <div className="card space-y-3 p-4">
+        <div className="flex flex-wrap gap-1">
+          <button onClick={() => changeMode('find')} className={pill(mode === 'find')}>{t('train.coords.modeFind')}</button>
+          <button onClick={() => changeMode('name')} className={pill(mode === 'name')}>{t('train.coords.modeName')}</button>
         </div>
-
-        <div className="card space-y-3 p-4">
-          <div className="flex flex-wrap gap-1">
-            <button onClick={() => changeMode('find')} className={pill(mode === 'find')}>{t('train.coords.modeFind')}</button>
-            <button onClick={() => changeMode('name')} className={pill(mode === 'name')}>{t('train.coords.modeName')}</button>
-          </div>
-          <div className="flex flex-wrap gap-1">
-            <button onClick={() => setSide('white')} className={pill(side === 'white')}>{t('train.coords.sideWhite')}</button>
-            <button onClick={() => setSide('black')} className={pill(side === 'black')}>{t('train.coords.sideBlack')}</button>
-          </div>
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-chesscom-600 dark:text-chesscom-300">
-            <input type="checkbox" checked={showCoords} onChange={(e) => setShowCoords(e.target.checked)} />
-            {t('train.coords.showCoords')}
-          </label>
+        <div className="flex flex-wrap gap-1">
+          <button onClick={() => setSide('white')} className={pill(side === 'white')}>{t('train.coords.sideWhite')}</button>
+          <button onClick={() => setSide('black')} className={pill(side === 'black')}>{t('train.coords.sideBlack')}</button>
         </div>
-      </aside>
-    </div>
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-chesscom-600 dark:text-chesscom-300">
+          <input type="checkbox" checked={showCoords} onChange={(e) => setShowCoords(e.target.checked)} />
+          {t('train.coords.showCoords')}
+        </label>
+      </div>
+      <p className="px-1 text-xs leading-relaxed text-chesscom-500">{t('train.coords.intro')}</p>
+    </BoardLayout>
   );
 }
 

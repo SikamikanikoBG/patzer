@@ -14,7 +14,9 @@ import GameReportCard, { type MovePick } from '../components/GameReportCard';
 import MoveExplanation from '../components/MoveExplanation';
 import GameReportPanel, { type GameReviewProse } from '../components/GameReportPanel';
 import KeyMomentsList from '../components/KeyMomentsList';
-import ReviewTeacher, { type Demo } from '../components/ReviewTeacher';
+import ReviewTeacher from '../components/ReviewTeacher';
+import { useDemo } from '../lib/useDemo';
+import { tryStart, useTryMoves } from '../lib/useTryMoves';
 import type { CoachMood } from '../components/CoachCharacter';
 import { PHONE_QUERY, REVIEW_THREE_COLUMN_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { cn } from '../lib/utils';
@@ -188,6 +190,11 @@ export default function GameAnalyzer() {
 
   useEffect(() => { setPly(initialPly); /* eslint-disable-line react-hooks/exhaustive-deps */ }, [gameId]);
 
+  // The coach on the board: a scenario played move by move, and your own moves
+  // against it ("Try it yourself").
+  const { demo, show: showDemo, board: demoBoard } = useDemo();
+  const { tryout, begin: beginTrying, stop: stopTrying } = useTryMoves();
+
   // Fast-forward / rewind: the teacher's key-moment buttons walk the board
   // through every move in between instead of jumping, so you see how the game
   // got there. Any manual navigation stops it where it is.
@@ -230,21 +237,10 @@ export default function GameAnalyzer() {
     step();
   }, [stopTravel, reduceMotion]);
   /** Manual navigation: stops a fast-forward in progress. */
-  const nav = useCallback((v: number | ((p: number) => number)) => { stopTravel(); setDemo(null); setPly(v); }, [stopTravel]);
+  const nav = useCallback((v: number | ((p: number) => number)) => { stopTravel(); showDemo(null); stopTrying(); setPly(v); }, [stopTravel, showDemo, stopTrying]);
 
-  // A scenario from the coach: the board plays it move by move from the
-  // position before the key moment. Going to any other move ends it.
-  const [demo, setDemo] = useState<Demo | null>(null);
-  useEffect(() => { setDemo(null); }, [ply, gameId]);
-  useEffect(() => {
-    if (!demo || demo.step >= demo.story.moves.length) return;
-    const id = window.setTimeout(() => {
-      const next = demo.story.moves[demo.step]!;
-      soundForMove(inferMoveFlagsFromSan(next.san));
-      setDemo({ ...demo, step: demo.step + 1 });
-    }, demo.step === 0 ? 700 : 1500);
-    return () => window.clearTimeout(id);
-  }, [demo]);
+  // Going to any other move ends what the coach is showing, and trying moves.
+  useEffect(() => { showDemo(null); stopTrying(); }, [ply, gameId, showDemo, stopTrying]);
 
   // Keep ?ply= in the URL so refresh + share work. Replace, don't push.
   useEffect(() => {
@@ -411,6 +407,10 @@ export default function GameAnalyzer() {
       // Your own moves get "you" and your history (past mistakes of the same
       // kind, weakest phase, the opening trainer); the opponent's get neither.
       user_perspective: !!data.game.user_color && (ply % 2 === 1 ? 'white' : 'black') === data.game.user_color,
+      // The same surroundings the teacher gets, so the coach tells the same story.
+      player_color: data.game.user_color,
+      reply_pv: (analysis?.moves[ply]?.best_pv ?? []).slice(0, 20),
+      previous: ply > 1 && analysis?.moves[ply - 2] ? { fen: analysis.moves[ply - 2]!.fen_before, san: analysis.moves[ply - 2]!.san } : null,
     },
   }) : null;
 
@@ -475,8 +475,24 @@ export default function GameAnalyzer() {
     progress: analyzeProgress ? String(analyzeProgress.percent) : '…',
   });
 
-  const demoMove = demo ? demo.story.moves[demo.step - 1] : undefined;
-  const demoFen = demo ? demoMove?.fen ?? demo.story.fen : undefined;
+  // What the board shows: the coach's scenario, the moves you are trying, or the game.
+  const offGame = demoBoard ?? tryout;
+  const boardFen = offGame?.fen ?? pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const boardLastMove = offGame ? offGame.lastMove : pos?.from && pos?.to ? [pos.from, pos.to] : undefined;
+  const boardProps = {
+    fen: boardFen,
+    orientation,
+    lastMove: boardLastMove as never,
+    arrows: (offGame ? [] : arrow) as never[],
+    ...(tryout && !demo ? { movable: tryout.yourTurn, turnColor: tryout.turn, onMove: tryout.move, resetKey: tryout.resetKey } : {}),
+  };
+  // The mark on the square: the game's move, or the one you have just tried.
+  const tried = tryout?.last && !tryout.thinking && !(tryout.replied && tryout.last.reply) ? tryout.last : null;
+  const boardBadge = demo ? null
+    : tryout ? (tried && { classification: tried.classification, square: tried.move.to })
+      : move && pos?.to ? { classification: move.classification, square: pos.to } : null;
+  const shownEvalCp = tryout?.last ? tryout.last.eval_cp : currentEvalCp;
+  const start = analysis ? tryStart(positions, ply, data.game.user_color) : null;
 
   const teacherProps = analysis ? {
     headline: headline,
@@ -488,7 +504,10 @@ export default function GameAnalyzer() {
                   context: { previous: analysis.moves[ply - 2], next: analysis.moves[ply], playerColor: data.game.user_color },
                 } : null,
     demo,
-    onDemo: (d: { kind: Demo['kind']; story: Demo['story'] } | null) => setDemo(d && { ...d, step: 0 }),
+    onDemo: showDemo,
+    tryout,
+    onTry: start && (() => { stopTravel(); showDemo(null); beginTrying(start); }),
+    onTryEnd: () => { showDemo(null); stopTrying(); },
     momentIndex: momentPlies.indexOf(ply),
     momentCount: momentPlies.length,
     travelling: travel ? { to: analysis.moves[travel.target - 1] ?? null, dir: travel.dir } : null,
@@ -533,6 +552,7 @@ export default function GameAnalyzer() {
                     coachConfigured={coachConfigured}
                     coachRequest={coachReq}
                     playFrom={playOn ?? undefined}
+                    context={{ previous: analysis.moves[ply - 2], next: analysis.moves[ply], playerColor: data.game.user_color }}
                   />
                 </div>
               )}
@@ -723,20 +743,15 @@ export default function GameAnalyzer() {
                 accuracy={orientation === 'white' ? analysis?.accuracy_black : analysis?.accuracy_white}
                 elo={orientation === 'white' ? analysis?.estimated_elo_black : analysis?.estimated_elo_white}
                 side={orientation === 'white' ? 'black' : 'white'}
-                fen={pos?.fen ?? ''}
+                fen={boardFen}
               />
             </div>
             <div className="my-0.5 flex items-stretch gap-1">
-              <EvalBar cp={currentEvalCp} orientation={orientation} />
+              <EvalBar cp={shownEvalCp} orientation={orientation} />
               <div className={`relative aspect-square min-w-0 flex-1 board-theme-${user?.profile.board_theme ?? 'green'}`}>
-                <ChessBoard
-                  fen={demoFen ?? pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
-                  orientation={orientation}
-                  lastMove={demo ? (demoMove ? [demoMove.from as never, demoMove.to as never] : undefined) : pos?.from && pos?.to ? [pos.from as never, pos.to as never] : undefined}
-                  arrows={(demo ? [] : arrow) as never[]}
-                />
-                {move && pos?.to && !demo && (
-                  <ClassificationBadge classification={move.classification} square={pos.to} orientation={orientation} />
+                <ChessBoard {...boardProps} />
+                {boardBadge && (
+                  <ClassificationBadge {...boardBadge} orientation={orientation} />
                 )}
               </div>
             </div>
@@ -746,7 +761,7 @@ export default function GameAnalyzer() {
                 accuracy={orientation === 'white' ? analysis?.accuracy_white : analysis?.accuracy_black}
                 elo={orientation === 'white' ? analysis?.estimated_elo_white : analysis?.estimated_elo_black}
                 side={orientation}
-                fen={pos?.fen ?? ''}
+                fen={boardFen}
               />
             </div>
           </div>
@@ -868,7 +883,7 @@ export default function GameAnalyzer() {
       accuracy={orientation === 'white' ? analysis?.accuracy_black : analysis?.accuracy_white}
       elo={orientation === 'white' ? analysis?.estimated_elo_black : analysis?.estimated_elo_white}
       side={orientation === 'white' ? 'black' : 'white'}
-      fen={pos?.fen ?? ''}
+      fen={boardFen}
     />
   );
   const bottomPlayer = (
@@ -877,7 +892,7 @@ export default function GameAnalyzer() {
       accuracy={orientation === 'white' ? analysis?.accuracy_white : analysis?.accuracy_black}
       elo={orientation === 'white' ? analysis?.estimated_elo_white : analysis?.estimated_elo_black}
       side={orientation}
-      fen={pos?.fen ?? ''}
+      fen={boardFen}
       highlighted
     />
   );
@@ -949,18 +964,13 @@ export default function GameAnalyzer() {
           the side columns allow (`aspect-square` keeps it square). */}
       <div className="flex min-w-0 flex-1 items-start justify-center">
         <div className="relative flex w-full items-stretch justify-center gap-2">
-          <EvalBar cp={currentEvalCp} orientation={orientation} />
+          <EvalBar cp={shownEvalCp} orientation={orientation} />
           <div
             className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} max-w-[calc(100vh-5.5rem)]`}
           >
-            <ChessBoard
-              fen={demoFen ?? pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
-              orientation={orientation}
-              lastMove={demo ? (demoMove ? [demoMove.from as never, demoMove.to as never] : undefined) : pos?.from && pos?.to ? [pos.from as never, pos.to as never] : undefined}
-              arrows={(demo ? [] : arrow) as never[]}
-            />
-            {move && pos?.to && !demo && (
-              <ClassificationBadge classification={move.classification} square={pos.to} orientation={orientation} />
+            <ChessBoard {...boardProps} />
+            {boardBadge && (
+              <ClassificationBadge {...boardBadge} orientation={orientation} />
             )}
           </div>
         </div>

@@ -59,3 +59,14 @@ describe('netCaptures', () => {
     expect(netCaptures(['r'], ['b', 'p'])).toEqual([['r'], ['b', 'p']]);
   });
 });
+
+describe('an exchange that is still going on', () => {
+  it('is followed to its end instead of being cut at six moves', () => {
+    // The Elephant trap: after six plies the queen is still "won"; the king takes it back next.
+    const fen = 'r1bqkb1r/pppn1ppp/5n2/3p2B1/3P4/2N5/PP2PPPP/R2QKBNR w KQkq - 0 6';
+    const s = tellStory({ fen, line: ['Nxd5', 'Nxd5', 'Bxd8', 'Bb4+', 'Qd2', 'Bxd2+', 'Kxd2', 'Kxd8'], player: 'w', coachPlays: true }, 'en', 'beginner')!;
+    expect(s.moves).toHaveLength(8);
+    expect(s.gain.w).toBeLessThan(0);
+    expect(s.result).toMatch(/^I win/);
+  });
+});

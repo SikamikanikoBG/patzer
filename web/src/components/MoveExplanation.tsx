@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom';
 import { Swords } from 'lucide-react';
 import { CLASS_STYLE, MoveGlyph } from '../lib/classification';
 import CoachPanel from './CoachPanel';
-import { usePlainExplanation } from '../lib/usePlainExplanation';
+import { usePlainExplanation, type MoveContext } from '../lib/usePlainExplanation';
 import type { AnalyzedMove } from '../types';
 
 /** Lichess win-chance curve (same as the server's cpToWinPct), 0..100 for White. */
@@ -39,9 +39,11 @@ interface Props {
   /** "Play from here" link for the position after this move (the one on the
    *  board): play on against Patzer. Absent once the game is over. */
   playFrom?: string;
+  /** The moves around it, for the coach's played-out line. */
+  context?: MoveContext;
 }
 
-export default function MoveExplanation({ move, userColor, coachConfigured, coachRequest, playFrom }: Props) {
+export default function MoveExplanation({ move, userColor, coachConfigured, coachRequest, playFrom, context }: Props) {
   const { t } = useTranslation();
   const s = CLASS_STYLE[move.classification];
   const side = move.ply % 2 === 1 ? 'white' : 'black';
@@ -52,7 +54,7 @@ export default function MoveExplanation({ move, userColor, coachConfigured, coac
   const reason = t(`review.why.${move.classification}`);
   // With no AI coach the plain-words facts are the explanation; with one, the
   // coach below says the same thing better and this would only repeat it.
-  const plain = usePlainExplanation(move, userColor != null && side === userColor, !coachConfigured);
+  const plain = usePlainExplanation(move, userColor != null && side === userColor, !coachConfigured, context);
   const showBest = !!move.best_move_san && move.best_move_san !== move.san;
   const line = move.best_pv?.slice(0, 6).join(' ');
   const num = `${Math.ceil(move.ply / 2)}${side === 'white' ? '.' : '…'}`;
@@ -75,7 +77,7 @@ export default function MoveExplanation({ move, userColor, coachConfigured, coac
         </div>
       </div>
 
-      <p className="mt-2 text-sm text-chesscom-800 dark:text-chesscom-100">{reason}{plain.text && <> {plain.text}</>}</p>
+      <p className="mt-2 text-sm text-chesscom-800 dark:text-chesscom-100">{plain.text ?? reason}</p>
 
       {showBest && (
         <div className="mt-2 rounded-md bg-white px-2.5 py-1.5 text-xs dark:bg-chesscom-800">
@@ -102,6 +104,7 @@ export default function MoveExplanation({ move, userColor, coachConfigured, coac
           triggerKey={move.ply}
           debounceMs={700}
           compact
+          avatar={false}
         />
       </div>
     </div>

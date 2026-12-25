@@ -6,6 +6,7 @@ import { requireAuth } from '../auth/middleware.js';
 import { llmConfigured } from '../coach/llm.js';
 import { coachAdviceFollowup, coachExplain, coachFollowup, coachHint, coachHintFollowup } from '../coach/explain.js';
 import { explainCoaching, fallbackText } from '../coach/coaching.js';
+import { tryMove } from '../coach/tryMove.js';
 import { replayHintLine } from '../coach/followup.js';
 import { coachTraceMessages, exportCoachTraces, traceCoachReply, withCoachTrace } from '../coach/traces.js';
 import { LANGUAGES, type Audience, type Classification, type Language } from '../types.js';
@@ -41,6 +42,11 @@ const explainSchema = z.object({
   pv_san: z.array(z.string()).optional(),
   history: z.array(z.string()).optional(),
   user_perspective: z.boolean().optional(),
+  // What Game Review knows about the move's surroundings: whose game it is, the
+  // engine's line after the move and the move before (a trade is not a gain).
+  player_color: z.enum(['white', 'black']).nullable().optional(),
+  reply_pv: z.array(z.string().max(12)).max(40).optional(),
+  previous: z.object({ fen: z.string().max(128), san: z.string().max(12) }).nullable().optional(),
   language: z.enum(LANGUAGES).optional(),
   audience: z.enum(['kid', 'beginner', 'intermediate', 'advanced']).optional(),
 });
@@ -206,6 +212,29 @@ router.post('/plain', async (c) => {
     return c.json({ text: fallbackText(facts, lang, { verdict: false }), actions: own ? r.actions : [], story: r.story });
   } catch {
     return c.json({ error: 'invalid_move' }, 400);
+  }
+});
+
+// "Try it yourself": the player tries a move from any position and the coach,
+// playing the other side, comments on it and answers. No model involved.
+const trySchema = z.object({
+  fen: z.string().max(128).refine((fen) => validateFen(fen).ok),
+  uci: z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/),
+  previous: plainSchema.shape.previous,
+  language: z.enum(LANGUAGES).optional(),
+  audience: z.enum(['kid', 'beginner', 'intermediate', 'advanced']).optional(),
+});
+
+router.post('/try', async (c) => {
+  const user = c.get('user');
+  const parsed = trySchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: 'invalid_input' }, 400);
+  const { language, audience, ...input } = parsed.data;
+  try {
+    const result = await tryMove({ ...input, userId: user.id }, language ?? user.profile.language, audience ?? user.profile.audience);
+    return result ? c.json(result) : c.json({ error: 'invalid_move' }, 400);
+  } catch {
+    return c.json({ error: 'engine_unavailable' }, 503);
   }
 });
 

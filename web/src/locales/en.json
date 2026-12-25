@@ -382,6 +382,15 @@
         "played": "What happens next",
         "better": "The better move",
         "back": "Back to the game"
+      },
+      "try": {
+        "button": "Try it yourself",
+        "title": "Your move against the coach",
+        "intro": "Your turn: play any move you like. I'll tell you what I think of it, and answer.",
+        "thinking": "Let me see …",
+        "failed": "I couldn't look at that move. Try again!",
+        "takeBack": "Take back",
+        "continue": "Play on"
       }
     },
     "importLimit": "Chess.com import history",
@@ -1013,6 +1022,10 @@
       "legendCastle": "O-O is castling short, O-O-O is castling long.",
       "legendPromo": "=Q is a promotion: e8=Q.",
       "legendDisambig": "When two of the same piece could go there, add the file or rank it came from: Nbd2, R1e2."
+    },
+    "coach": {
+      "notEnough": "Not a bad move, but there is something stronger here. Look again!",
+      "back": "Back to the puzzle"
     }
   },
   "learn": {

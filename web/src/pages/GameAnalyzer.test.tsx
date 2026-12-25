@@ -24,8 +24,9 @@ vi.mock('framer-motion', () => ({
   useDragControls: () => ({ start: () => undefined }),
 }));
 
+let board: { fen: string; movable?: boolean; onMove?: (uci: string) => void };
 vi.mock('../components/ChessBoard', () => ({
-  default: () => <div data-testid="chess-board" />,
+  default: (p: typeof board) => { board = p; return <div data-testid="chess-board" />; },
 }));
 
 import i18n from '../i18n';
@@ -336,6 +337,50 @@ describe('GameAnalyzer → the teacher', () => {
     fireEvent.click(screen.getByRole('button', { name: /next key moment/i }));
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(teacher()).toBe('Left unprotected after this move: knight on f7. Better: the knight takes on d4.');
+    post.mockReset();
+  });
+
+  it('lets you try your own move against the coach, take it back, and return to the game', async () => {
+    mockGame();
+    renderAnalyzer();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    fireEvent.click(screen.getByRole('button', { name: /start review/i }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    fireEvent.click(screen.getByRole('button', { name: /next key moment/i }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    const inGame = board.fen;
+    expect(board.movable).toBeFalsy();
+
+    // 5.Nxf7 is on the board: you try something else instead of it.
+    fireEvent.click(screen.getByRole('button', { name: 'Try it yourself' }));
+    expect(teacher()).toMatch(/^Your turn/);
+    const before = board.fen;
+    expect(before).not.toBe(inGame);
+    expect(before.split(' ')[1]).toBe('w');
+    expect(board.movable).toBe(true);
+
+    const c = new Chess(before);
+    const mine = c.move('a3'); const afterMine = c.fen();
+    const his = c.move('Qxe5'); const afterHis = c.fen();
+    post.mockImplementation(async (path: string) => (path === '/api/coach/try' ? {
+      move: { san: mine.san, from: mine.from, to: mine.to, fen: afterMine }, classification: 'blunder',
+      text: 'Ouch! I play: the queen takes the knight on e5.',
+      reply: { san: his.san, from: his.from, to: his.to, fen: afterHis },
+      over: null, eval_cp: -500, mate: null, best_san: 'Nxd4', story: { played: null, better: null },
+    } : {}));
+    act(() => board.onMove!('a2a3'));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(teacher()).toMatch(/^Ouch! I play/);
+    expect(board.fen).toBe(afterMine);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
+    expect(board.fen).toBe(afterHis);
+    expect(board.movable).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Take back' }));
+    expect(board.fen).toBe(before);
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the game' }));
+    expect(board.fen).toBe(inGame);
+    expect(board.movable).toBeFalsy();
     post.mockReset();
   });
 

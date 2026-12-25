@@ -382,6 +382,15 @@
         "played": "La suite",
         "better": "Le meilleur coup",
         "back": "Retour"
+      },
+      "try": {
+        "button": "Essayez vous-même",
+        "title": "Votre coup contre l'entraîneur",
+        "intro": "À vous : jouez ce que vous voulez. Je vous dirai ce que j'en pense, et je répondrai.",
+        "thinking": "Voyons voir …",
+        "failed": "Je n'ai pas pu regarder ce coup. Réessayez !",
+        "takeBack": "Reprendre",
+        "continue": "Continuer"
       }
     },
     "importLimit": "Historique d’importation Chess.com",
@@ -1013,6 +1022,10 @@
       "legendCastle": "O-O est le petit roque, O-O-O le grand roque.",
       "legendPromo": "=Q est une promotion : e8=Q.",
       "legendDisambig": "Si deux pièces identiques peuvent aller sur la case, on ajoute la colonne ou la rangée de départ : Nbd2, R1e2."
+    },
+    "coach": {
+      "notEnough": "Ce n'est pas un mauvais coup, mais il y a plus fort ici. Regardez encore !",
+      "back": "Retour au problème"
     }
   },
   "learn": {

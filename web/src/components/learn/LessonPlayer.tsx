@@ -14,8 +14,9 @@ import type { Key } from 'chessground/types';
 import {
   ArrowLeft, ArrowRight, BookMarked, BookOpen, Check, Lightbulb, RotateCcw, SkipForward, Star, Volume2, X, Eye, Trophy, List,
 } from 'lucide-react';
+import { useBoardFit } from '../../lib/useBoardFit';
+import CoachCharacter from '../CoachCharacter';
 import LessonBoard, { type Flash } from './LessonBoard';
-import { LogoMark } from '../Logo';
 import LessonIcon, { PieceIcon } from './LessonIcon';
 import { api } from '../../api';
 import { useAuth } from '../../state/auth';
@@ -80,9 +81,10 @@ function Frame({ board, text, tone = 'neutral', note, actions, extra, choices }:
 }) {
   const { header, next, speakText } = useContext(FrameContext);
   const { user } = useAuth();
+  const fitRef = useBoardFit();
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,600px)_minmax(300px,380px)] lg:grid-rows-[auto_1fr] lg:justify-center lg:gap-x-5 lg:gap-y-3">
-      <div className="order-2 mx-auto w-full max-w-[600px] lg:order-1 lg:row-span-2">
+    <div ref={fitRef} className="grid gap-3 lg:grid-cols-[minmax(0,var(--board-max))_minmax(300px,380px)] lg:grid-rows-[auto_1fr] lg:justify-center lg:gap-x-5 lg:gap-y-3">
+      <div className="order-2 mx-auto w-full max-w-[var(--board-max)] lg:order-1 lg:row-span-2">
         <div className={`board-theme-${user?.profile.board_theme ?? 'green'}`}>{board}</div>
       </div>
       <div className="order-1 space-y-3 lg:order-2">
@@ -109,9 +111,8 @@ function CoachBubble({ text, tone, note, onSpeak }: { text: string; tone: Tone; 
   }[tone];
   return (
     <div className="flex items-start gap-3">
-      <div className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-chesscom-900 shadow-soft ring-2 ring-gold-500/60">
-        <LogoMark size={30} />
-      </div>
+      {/* The same teacher as in Game Review and the puzzles. */}
+      <CoachCharacter size={60} mood={tone === 'good' ? 'happy' : tone === 'bad' ? 'worried' : 'neutral'} pointing={tone === 'neutral'} className="shrink-0 self-end" />
       <motion.div
         key={text}
         initial={{ opacity: 0, y: 6 }}

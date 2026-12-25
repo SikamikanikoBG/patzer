@@ -16,6 +16,7 @@ import Spinner from '../components/Spinner';
 import { useAuth } from '../state/auth';
 import { useLobby, useLobbyRefresh } from '../state/lobby';
 import { fmtClock } from '../lib/utils';
+import { PHONE_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { api } from '../api';
 import { ReconnectingSocket, type SocketLike } from '../lib/reconnectingSocket';
 import { soundForMove, inferMoveFlagsFromSan, playSound } from '../lib/sounds';
@@ -158,6 +159,7 @@ interface BlunderPreview { uci: string; classification: Classification; cp_loss:
 
 export default function Play() {
   const { t } = useTranslation();
+  const isDesktop = !useMediaQuery(PHONE_QUERY);
   const { user } = useAuth();
   const nav = useNavigate();
   const [params] = useSearchParams();
@@ -1104,58 +1106,80 @@ export default function Play() {
     : turn === userColor ? <span className="font-medium text-accent-600">{t('play.yourTurn')}</span>
     : <span className="text-ink-500">{t('play.thinking')}</span>;
 
+  const noticesNode = (
+    <>
+      {/* Say it plainly rather than letting a dead socket look like a live
+          game. The clock is frozen behind this and the game is safe on the
+          server — which is the reassurance worth giving. */}
+      {!connected && phase === 'playing' && (
+        <div className="mb-2 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+          {t('play.reconnecting', { defaultValue: 'Reconnecting… your game is saved.' })}
+        </div>
+      )}
+      {oppDisconnected && (
+        <div className="mb-2 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+          <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-amber-500" />
+          {opponent?.display_name} disconnected — waiting for them to come back…
+        </div>
+      )}
+      {isPvP && (drawOffer === 'them' || takeback === 'them' || (rematch === 'them' && phase === 'over')) && (
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent-500/40 bg-accent-500/10 px-3 py-2 text-sm">
+          <span className="min-w-0 flex-1">
+            {drawOffer === 'them' ? t('play.drawOfferedBy', { name: oppLabel })
+              : takeback === 'them' ? t('play.takebackRequestedBy', { name: oppLabel })
+              : t('play.rematchOfferedBy', { name: oppLabel })}
+          </span>
+          <button onClick={drawOffer === 'them' ? acceptDraw : takeback === 'them' ? acceptTakeback : acceptRematch} className="btn-primary h-9 px-3 text-sm"><Check className="h-4 w-4" />{t('challenge.accept')}</button>
+          <button onClick={drawOffer === 'them' ? declineDraw : takeback === 'them' ? declineTakeback : declineRematch} className="btn-secondary h-9 px-3 text-sm"><X className="h-4 w-4" />{t('challenge.decline')}</button>
+        </div>
+      )}
+      {isPvP && phase === 'playing' && (drawOffer === 'me' || takeback === 'me') && (
+        <div className="mb-2 flex items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 px-3 py-2 text-sm text-ink-500 dark:border-ink-700 dark:bg-ink-800/60">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          {drawOffer === 'me' ? t('play.drawOffered') : t('play.takebackRequested')}
+        </div>
+      )}
+    </>
+  );
+  const premovesNode = (
+    <>
+      {phase === 'playing' && clone && bookNote && (
+        <div className="mt-2 text-center text-xs text-chesscom-500">
+          {t('play.clone.book', { name: clone.username, san: bookNote.san, games: bookNote.games, total: bookNote.total })}
+        </div>
+      )}
+
+      {premoves.length > 0 && (
+        <div className="mt-2 flex items-center justify-center gap-2">
+          <button
+            onClick={() => { clearPremoves(); forceBoardSync(); }}
+            className="flex items-center gap-2 rounded-full border border-gold-500/50 bg-gold-500/15 px-3 py-1 text-xs font-medium text-chesscom-800 hover:bg-gold-500/25 dark:text-chesscom-100"
+            title={t('play.premoveClear', { defaultValue: 'Cancel premoves (Esc)' })}
+          >
+            <span className="font-mono">{premoves.map((p) => p.san).join(' → ')}</span>
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+    </>
+  );
+  const topClock = <ClockBar timeMs={userColor === 'white' ? blackMs : whiteMs} active={turn !== userColor} label={oppLabel} flip />;
+  const bottomClock = <ClockBar timeMs={userColor === 'white' ? whiteMs : blackMs} active={turn === userColor} label={user?.profile.display_name ?? (userColor === 'white' ? t('play.white') : t('play.black'))} />;
+  const topCaptured = <div className="my-1"><CapturedPieces fen={fen} side={userColor === 'white' ? 'black' : 'white'} /></div>;
+  const bottomCaptured = <div className="my-1"><CapturedPieces fen={fen} side={userColor} /></div>;
+
   return (
-    <div className="mx-auto max-w-7xl pb-24 lg:pb-0">
-      <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
-        {/* BOARD COLUMN — full width on lg+ (max 760px). The BOARD ELEMENT
-            below uses aspect-square + a viewport-height-aware max-width so the
-            board shrinks vertically on short screens without making the
-            column itself narrow. */}
-        <div className="mx-auto w-full lg:mx-0 lg:flex-1 lg:max-w-[760px]">
-          <ClockBar timeMs={userColor === 'white' ? blackMs : whiteMs} active={turn !== userColor} label={oppLabel} flip />
-          {/* Say it plainly rather than letting a dead socket look like a live
-              game. The clock is frozen behind this and the game is safe on the
-              server — which is the reassurance worth giving. */}
-          {!connected && phase === 'playing' && (
-            <div className="mb-2 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
-              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-              {t('play.reconnecting', { defaultValue: 'Reconnecting… your game is saved.' })}
-            </div>
-          )}
-          {oppDisconnected && (
-            <div className="mb-2 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
-              <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-amber-500" />
-              {opponent?.display_name} disconnected — waiting for them to come back…
-            </div>
-          )}
-          {isPvP && (drawOffer === 'them' || takeback === 'them' || (rematch === 'them' && phase === 'over')) && (
-            <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent-500/40 bg-accent-500/10 px-3 py-2 text-sm">
-              <span className="min-w-0 flex-1">
-                {drawOffer === 'them' ? t('play.drawOfferedBy', { name: oppLabel })
-                  : takeback === 'them' ? t('play.takebackRequestedBy', { name: oppLabel })
-                  : t('play.rematchOfferedBy', { name: oppLabel })}
-              </span>
-              <button onClick={drawOffer === 'them' ? acceptDraw : takeback === 'them' ? acceptTakeback : acceptRematch} className="btn-primary h-9 px-3 text-sm"><Check className="h-4 w-4" />{t('challenge.accept')}</button>
-              <button onClick={drawOffer === 'them' ? declineDraw : takeback === 'them' ? declineTakeback : declineRematch} className="btn-secondary h-9 px-3 text-sm"><X className="h-4 w-4" />{t('challenge.decline')}</button>
-            </div>
-          )}
-          {isPvP && phase === 'playing' && (drawOffer === 'me' || takeback === 'me') && (
-            <div className="mb-2 flex items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 px-3 py-2 text-sm text-ink-500 dark:border-ink-700 dark:bg-ink-800/60">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              {drawOffer === 'me' ? t('play.drawOffered') : t('play.takebackRequested')}
-            </div>
-          )}
-          <div className="my-1 flex items-center justify-between gap-2">
-            <CapturedPieces fen={fen} side={userColor === 'white' ? 'black' : 'white'} />
-          </div>
-          <div className="my-2 flex justify-center">
-            {/* `aspect-square` + `lg:max-w-[calc(100vh-26rem)]` shrinks the
-                board to fit the viewport height (chrome ≈ 17rem inside column
-                + ≈ 9rem outside) without narrowing the surrounding column.
-                Position:relative here so the badge children are anchored to
-                the board, not the outer flex container. */}
+    <div className="pb-24 lg:pb-0">
+      {/* On lg+ the board is as large as in Game Review: the height of the
+          window, with the clocks, coach, moves and buttons in the rail beside it.
+          On a phone the clocks sit above and below a full-width board. */}
+      <div className="flex flex-col gap-4 lg:h-[calc(100vh-5.5rem)] lg:min-h-[26rem] lg:flex-row">
+        <div className="w-full min-w-0 lg:flex-1">
+          {!isDesktop && <>{topClock}{noticesNode}{topCaptured}</>}
+          <div className="my-2 flex justify-center lg:my-0">
             <div
-              className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'wood'} lg:max-w-[calc(100vh-26rem)]`}
+              className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'wood'} lg:max-w-[calc(100vh-5.5rem)]`}
             >
               <ChessBoard
                 fen={displayedFen}
@@ -1192,80 +1216,22 @@ export default function Play() {
               )}
             </div>
           </div>
-          <div className="my-1 flex items-center justify-between gap-2">
-            <CapturedPieces fen={fen} side={userColor} />
-          </div>
-          <ClockBar timeMs={userColor === 'white' ? whiteMs : blackMs} active={turn === userColor} label={user?.profile.display_name ?? (userColor === 'white' ? t('play.white') : t('play.black'))} />
-
-          {/* Rewind nav — visible once at least one move has been played */}
-          {phase !== 'setup' && positions.length > 1 && (
-            <div className="mt-3 hidden items-center justify-center gap-1.5 sm:gap-2 lg:flex" dir="ltr">
-              <button onClick={() => browseTo(0)} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindFirst')}><ChevronsLeft className="h-5 w-5" /></button>
-              <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
-              <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-ink-100 px-3 font-mono text-sm tabular-nums dark:bg-ink-800 sm:h-11 sm:min-w-[5.5rem]">
-                {(browseIndex ?? liveIndex)} / {liveIndex}
-              </div>
-              <button onClick={stepForward} disabled={!isBrowsing} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindNext')}><ChevronRight className="h-5 w-5" /></button>
-              <button onClick={goToLive} disabled={!isBrowsing} className={`h-10 px-3 text-sm sm:h-11 sm:px-4 ${isBrowsing ? 'btn-primary' : 'btn-secondary'}`} title={t('play.rewindLive')}>
-                {isBrowsing ? <><Radio className="h-4 w-4" />{t('play.rewindLive')}</> : <ChevronsRight className="h-5 w-5" />}
-              </button>
-            </div>
-          )}
-
-          {phase === 'playing' && (
-            <div className="mt-3 hidden flex-wrap items-center justify-between gap-2 lg:flex">
-              {/* Resign sits on the far left, away from Hint, which gets pressed constantly. */}
-              <div className="flex items-center gap-3">
-                <button onClick={handleResignClick} className="btn-danger h-11 px-3 text-sm sm:px-4" aria-live="polite"><Flag className="h-4 w-4" />{resignLabel}</button>
-                <div className="text-sm">{statusNode}</div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.flip', { defaultValue: 'Flip board' })}>
-                  <FlipVertical2 className="h-4 w-4" />
-                </button>
-                {isPvP && (
-                  <>
-                    <button onClick={offerDraw} disabled={drawOffer !== null} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.offerDraw')}>
-                      <Handshake className="h-4 w-4" />{t('play.offerDraw')}
-                    </button>
-                    <button onClick={requestTakeback} disabled={takeback !== null || moves.length === 0} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.takeback')}>
-                      <Undo2 className="h-4 w-4" />{t('play.takeback')}
-                    </button>
-                  </>
-                )}
-                <button onClick={requestHint} disabled={hintDisabled} aria-busy={hintLoading} className="btn-secondary h-11 px-3 text-sm sm:px-4">
-                  {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
-                  {t('play.hint')}
-                </button>
-              </div>
-            </div>
-          )}
-          {!isPvP && phase === 'playing' && <div className="mt-2 hidden flex-wrap items-center justify-end gap-x-2 text-sm lg:flex">{hintSummary}</div>}
-          {/* Phone: one-line status under the board; everything else lives in the sticky bar. */}
-          {phase === 'playing' && <div className="mt-2 text-center text-sm lg:hidden">{statusNode}</div>}
-          {phase === 'playing' && clone && bookNote && (
-            <div className="mt-2 text-center text-xs text-chesscom-500">
-              {t('play.clone.book', { name: clone.username, san: bookNote.san, games: bookNote.games, total: bookNote.total })}
-            </div>
-          )}
-
-          {premoves.length > 0 && (
-            <div className="mt-2 flex items-center justify-center gap-2">
-              <button
-                onClick={() => { clearPremoves(); forceBoardSync(); }}
-                className="flex items-center gap-2 rounded-full border border-gold-500/50 bg-gold-500/15 px-3 py-1 text-xs font-medium text-chesscom-800 hover:bg-gold-500/25 dark:text-chesscom-100"
-                title={t('play.premoveClear', { defaultValue: 'Cancel premoves (Esc)' })}
-              >
-                <span className="font-mono">{premoves.map((p) => p.san).join(' → ')}</span>
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
+          {!isDesktop && (
+            <>
+              {bottomCaptured}
+              {bottomClock}
+              {/* One-line status under the board; everything else lives in the sticky bar. */}
+              {phase === 'playing' && <div className="mt-2 text-center text-sm">{statusNode}</div>}
+              {premovesNode}
+            </>
           )}
         </div>
 
         {/* SIDE PANEL — on phones the move list moves into the bottom sheet;
             the coach and the post-game pill stay in the flow. */}
-        <div className="flex-1 space-y-3 lg:w-[360px] lg:flex-initial lg:max-w-md">
+        <div className="flex min-h-0 flex-col gap-3 lg:w-[380px] lg:shrink-0 lg:overflow-y-auto lg:pr-1">
+          {isDesktop && <div className="shrink-0">{topClock}{topCaptured}{noticesNode}</div>}
+
           {(autoCoach || activeHintDraft) && (
             <CoachPanel
               systemConfigured={coachConfigured}
@@ -1278,10 +1244,12 @@ export default function Play() {
             />
           )}
 
-          <div className="card hidden max-h-72 overflow-auto p-4 lg:block">
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-chesscom-500">{t('review.moves')}</h3>
-            <MovesList moves={moves} />
-          </div>
+          {isDesktop && (
+            <div className="card min-h-[7rem] flex-1 overflow-auto p-4">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-chesscom-500">{t('review.moves')}</h3>
+              <MovesList moves={moves} />
+            </div>
+          )}
 
           {/* Compact pill in side panel after the user dismisses the modal — lets
               them re-open it later without having to leave the page. */}
@@ -1303,6 +1271,56 @@ export default function Play() {
               </motion.button>
             )}
           </AnimatePresence>
+
+          {isDesktop && (
+            <div className="shrink-0 space-y-2">
+              {premovesNode}
+              {/* Rewind nav — visible once at least one move has been played */}
+              {phase !== 'setup' && positions.length > 1 && (
+                <div className="flex items-center justify-center gap-1.5 sm:gap-2" dir="ltr">
+                  <button onClick={() => browseTo(0)} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindFirst')}><ChevronsLeft className="h-5 w-5" /></button>
+                  <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
+                  <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-ink-100 px-3 font-mono text-sm tabular-nums dark:bg-ink-800 sm:h-11 sm:min-w-[5.5rem]">
+                    {(browseIndex ?? liveIndex)} / {liveIndex}
+                  </div>
+                  <button onClick={stepForward} disabled={!isBrowsing} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindNext')}><ChevronRight className="h-5 w-5" /></button>
+                  <button onClick={goToLive} disabled={!isBrowsing} className={`h-10 px-3 text-sm sm:h-11 sm:px-4 ${isBrowsing ? 'btn-primary' : 'btn-secondary'}`} title={t('play.rewindLive')}>
+                    {isBrowsing ? <><Radio className="h-4 w-4" />{t('play.rewindLive')}</> : <ChevronsRight className="h-5 w-5" />}
+                  </button>
+                </div>
+              )}
+              {phase === 'playing' && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {/* Resign sits on the far left, away from Hint, which gets pressed constantly. */}
+                  <div className="flex items-center gap-3">
+                    <button onClick={handleResignClick} className="btn-danger h-11 px-3 text-sm sm:px-4" aria-live="polite"><Flag className="h-4 w-4" />{resignLabel}</button>
+                    <div className="text-sm">{statusNode}</div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.flip', { defaultValue: 'Flip board' })}>
+                      <FlipVertical2 className="h-4 w-4" />
+                    </button>
+                    {isPvP && (
+                      <>
+                        <button onClick={offerDraw} disabled={drawOffer !== null} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.offerDraw')}>
+                          <Handshake className="h-4 w-4" />{t('play.offerDraw')}
+                        </button>
+                        <button onClick={requestTakeback} disabled={takeback !== null || moves.length === 0} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.takeback')}>
+                          <Undo2 className="h-4 w-4" />{t('play.takeback')}
+                        </button>
+                      </>
+                    )}
+                    <button onClick={requestHint} disabled={hintDisabled} aria-busy={hintLoading} className="btn-secondary h-11 px-3 text-sm sm:px-4">
+                      {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
+                      {t('play.hint')}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {!isPvP && phase === 'playing' && <div className="flex flex-wrap items-center justify-end gap-x-2 text-sm">{hintSummary}</div>}
+              <div>{bottomCaptured}{bottomClock}</div>
+            </div>
+          )}
         </div>
       </div>
 

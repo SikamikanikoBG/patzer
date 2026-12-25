@@ -6,6 +6,8 @@ import { useAuth } from '../state/auth';
 import { speak, cancel as cancelSpeak } from '../lib/tts';
 import { renderMarkdown, stripReasoning } from '../lib/markdown';
 import { CoachStreamError, readCoachStream, type CoachAction } from '../lib/coachStream';
+import { moodFor } from './CoachBubble';
+import CoachCharacter from './CoachCharacter';
 import CoachFollowups, { type CoachHintDraft } from './CoachFollowups';
 import { ThinkingDots } from './Spinner';
 
@@ -26,6 +28,8 @@ interface Props {
   /** Compact rendering for tight spaces. */
   compact?: boolean;
   hintDraft?: CoachHintDraft | null;
+  /** The coach itself next to its name. Off where it is on the screen already. */
+  avatar?: boolean;
   /** Keep the Play composer visible while the conversation scrolls. */
   fitViewport?: boolean;
 }
@@ -41,13 +45,14 @@ export default function CoachPanel({ systemConfigured, request, triggerKey, ...p
   return <CoachExplanation key={JSON.stringify([triggerKey, context])} request={context} {...props} />;
 }
 
-function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDraft, fitViewport }: {
+function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDraft, fitViewport, avatar = true }: {
   request: CoachRequest | null;
   autoPlay?: boolean;
   debounceMs?: number;
   compact?: boolean;
   hintDraft?: CoachHintDraft | null;
   fitViewport?: boolean;
+  avatar?: boolean;
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -166,7 +171,8 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
       {!muted && busy && !text && <ThinkingDots label={t('coach.thinking')} />}
       {!muted && text && (
         <div
-          className="coach-md min-w-0 break-words text-sm text-ink-800 dark:text-ink-100"
+          // The coach's white speech bubble, as in Game Review.
+          className="coach-md min-w-0 break-words rounded-lg bg-white p-3 text-[15px] leading-relaxed text-[#312e2b] shadow-soft ring-1 ring-black/5"
           style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}
           dangerouslySetInnerHTML={{ __html: renderMarkdown(stripReasoning(text)) }}
         />
@@ -194,11 +200,18 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
 
   return (
     <div className={`card overflow-hidden ${compact ? 'p-3' : 'p-4'} ${fitViewport
-      ? 'flex max-h-[calc(100dvh-12rem)] flex-col lg:max-h-[calc(100dvh-3rem)]'
+      ? 'flex max-h-[calc(100dvh-12rem)] flex-col lg:max-h-[max(16rem,calc(100dvh-30rem))] lg:shrink-0'
       : ''}`}>
       <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 font-semibold">
-          <Sparkles className="h-4 w-4 shrink-0 text-accent-500" />
+          {avatar ? (
+            <CoachCharacter
+              size={48}
+              mood={moodFor(answerReady ? String(request?.body.classification ?? '') : '')}
+              talking={!muted && (speaking || (busy && !!text))}
+              busy={!muted && busy && !text}
+            />
+          ) : <Sparkles className="h-4 w-4 shrink-0 text-accent-500" />}
           <span className="truncate">{t('coach.title')}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
