@@ -24,7 +24,7 @@ describe('piece sets', () => {
     for (const color of ['white', 'black'] as const) {
       for (const p of Object.keys(PIECE_NAMES) as PieceKey[]) expect(pieceUrl(id, color, p), `${color} ${p}`).toBeTruthy();
     }
-    expect(piecesCss(id).split('\n')).toHaveLength(12);
+    expect(piecesCss(id).match(/background-size: contain/g)).toHaveLength(12);
   });
   it('leaves the default set to the stylesheet', () => {
     expect(piecesCss(DEFAULT_PIECES)).toBe('');

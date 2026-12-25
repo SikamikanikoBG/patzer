@@ -352,7 +352,7 @@ function DetailCard({ node, onPractice }: { node: TreeNode | null; onPractice: (
             </span>
           )}
           <div className="truncate text-sm font-semibold text-chesscom-900 dark:text-chesscom-100">
-            {node.opening_name || t('openings.unknownLine', { defaultValue: 'Untheorized line' })}
+            {node.ply === 0 ? t('openings.startPosition') : node.opening_name || t('openings.unknownLine', { defaultValue: 'Untheorized line' })}
           </div>
         </div>
         {node.ply > 0 && (
