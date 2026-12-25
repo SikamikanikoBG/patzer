@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw, ScanSearch } from 'lucide-react';
+import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw, ScanSearch, Star, Menu } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from 'framer-motion';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
@@ -13,6 +13,7 @@ import type { CoachHintDraft } from '../components/CoachFollowups';
 import CapturedPieces from '../components/CapturedPieces';
 import PieceEmotionsOverlay from '../components/PieceEmotionsOverlay';
 import Spinner from '../components/Spinner';
+import CoachCharacter from '../components/CoachCharacter';
 import { useAuth } from '../state/auth';
 import { useLobby, useLobbyRefresh } from '../state/lobby';
 import { fmtClock } from '../lib/utils';
@@ -22,7 +23,7 @@ import { ReconnectingSocket, type SocketLike } from '../lib/reconnectingSocket';
 import { soundForMove, inferMoveFlagsFromSan, playSound } from '../lib/sounds';
 import type { Difficulty, Classification } from '../types';
 import { parseFromPosition } from '../lib/fromPosition';
-import { useImmersive } from '../state/immersive';
+import { useFocusMode, useImmersive } from '../state/immersive';
 
 const DIFFICULTIES: Difficulty[] = ['kid','beginner','easy','medium','hard','master','stockfish'];
 const TIME_CONTROLS = ['untimed','bullet','blitz','rapid','classical'] as const;
@@ -172,7 +173,10 @@ export default function Play() {
   const [phase, setPhase] = useState<'setup' | 'playing' | 'over'>('setup');
   // During a game the phone's action bar replaces the app's tab bar.
   useImmersive(phase !== 'setup');
-  const [setupTab, setSetupTab] = useState<'bot' | 'friend'>('bot');
+  // On a computer a game hides the sidebar; the button by the board brings it back.
+  const [showSidebar, setShowSidebar] = useState(false);
+  useFocusMode(phase !== 'setup' && !showSidebar);
+  const [setupTab, setSetupTab] = useState<'bot' | 'friend'>(params.get('tab') === 'friend' ? 'friend' : 'bot');
 
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [color, setColor] = useState<'white' | 'black' | 'random'>(
@@ -184,7 +188,8 @@ export default function Play() {
   // From a position the link suggests your colour; you can still switch it.
   const [fromColor, setFromColor] = useState<'white' | 'black'>('white');
   useEffect(() => { if (fromPos) setFromColor(fromPos.color); }, [fromPos]);
-  const [tc, setTc] = useState<typeof TIME_CONTROLS[number]>('untimed');
+  const [tc, setTc] = useState<typeof TIME_CONTROLS[number]>(
+    TIME_CONTROLS.find((k) => k === params.get('tc')) ?? 'untimed');
 
   const [fen, setFen] = useState(START_FEN);
   const [moves, setMoves] = useState<Move[]>([]);
@@ -416,6 +421,7 @@ export default function Play() {
 
   /** Walk back into the bot game the server kept for us. */
   function resumeBot(from: ResumableBot) {
+    setDifficulty(from.difficulty);
     setUserColor(from.user_color);
     userColorRef.current = from.user_color;
     resetGameState();
@@ -885,16 +891,35 @@ export default function Play() {
   // ---- SETUP screen ----
   if (phase === 'setup' && !pvpGameId) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
-        <header>
+      <div className="flex justify-center gap-6 lg:h-[calc(100vh-5.5rem)] lg:min-h-[26rem]">
+        {/* As on chess.com: the board you are about to play on, and the choices beside it. */}
+        {isDesktop && (
+          <div className="flex min-w-0 max-w-[calc(100vh-11rem)] flex-1 flex-col justify-center">
+            <SetupPlayer name={cloneSetup && !fromPos ? cloneSetup.username : setupTab === 'friend' ? t('play.tabFriend') : t(`play.diff.${difficulty}`)}>
+              {setupTab === 'friend' ? <UsersIcon className="h-5 w-5" /> : <Bot className="h-5 w-5" />}
+            </SetupPlayer>
+            <div className={`board-theme-${user?.profile.board_theme ?? 'green'}`} data-testid="setup-board">
+              <ChessBoard fen={fromPos?.at ?? START_FEN} orientation={fromPos ? fromColor : color === 'black' ? 'black' : 'white'} movable={false} />
+            </div>
+            <SetupPlayer name={user?.profile.display_name ?? ''}>{user?.profile.avatar_emoji ?? '♟'}</SetupPlayer>
+          </div>
+        )}
+        <div className="flex w-full max-w-3xl flex-col gap-4 lg:max-w-[460px] lg:shrink-0 lg:gap-0 lg:overflow-hidden lg:rounded-lg lg:bg-white lg:shadow-soft lg:dark:bg-chesscom-800 lg:dark:shadow-none">
+        <header className="lg:hidden">
           <h1 className="page-h1">{t('play.newGame')}</h1>
           <p className="page-sub">{t('play.subtitle')}</p>
         </header>
+        <div className="grid shrink-0 grid-cols-3 gap-2 lg:gap-0">
+          <TabButton active={setupTab === 'bot'} onClick={() => setSetupTab('bot')} icon={Bot}>{t('play.tabBot')}</TabButton>
+          <TabButton active={setupTab === 'friend'} onClick={() => setSetupTab('friend')} icon={UsersIcon}>{t('play.tabFriend')}</TabButton>
+          <TabButton active={false} onClick={() => nav('/scout')} icon={ScanSearch}>Scout</TabButton>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 lg:overflow-y-auto lg:p-4">
         {/* Games you walked away from. Before v7.14.0 there was no way back into
             one at all — a bot game was simply destroyed, and a friend game could
             only be reached if you still had its URL. */}
         {live && (live.bot || live.pvp.length > 0) && (
-          <div className="card space-y-3 p-4 sm:p-5">
+          <div className="card space-y-3 p-4 sm:p-5 lg:bg-chesscom-100 lg:p-3 lg:dark:bg-chesscom-900/60">
             <div className="label">{t('play.resume.title', { defaultValue: 'Continue where you left off' })}</div>
             {live.bot && (
               <div className="flex flex-wrap items-center gap-3">
@@ -945,14 +970,9 @@ export default function Play() {
           </div>
         )}
 
-        <div className="flex gap-2">
-          <TabButton active={setupTab === 'bot'} onClick={() => setSetupTab('bot')} icon={Bot}>{t('play.tabBot')}</TabButton>
-          <TabButton active={setupTab === 'friend'} onClick={() => setSetupTab('friend')} icon={UsersIcon}>{t('play.tabFriend')}</TabButton>
-        </div>
-
         {setupTab === 'bot' && fromPos && (
           <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
-            <div className={`w-40 shrink-0 self-center board-theme-${user?.profile.board_theme ?? 'green'}`}>
+            <div className={`w-40 shrink-0 self-center lg:hidden board-theme-${user?.profile.board_theme ?? 'green'}`}>
               <ChessBoard fen={fromPos.at} orientation={fromColor} movable={false} />
             </div>
             <div className="min-w-0 flex-1 space-y-1.5">
@@ -964,7 +984,7 @@ export default function Play() {
         )}
 
         {setupTab === 'bot' && (
-          <div className="card space-y-6 p-5 sm:p-6">
+          <div className="card space-y-6 p-5 sm:p-6 lg:space-y-5 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
             {cloneSetup && !fromPos ? (
               <div>
                 <div className="label mb-2">{t('play.clone.title')}</div>
@@ -983,20 +1003,20 @@ export default function Play() {
             ) : (
             <div>
               <div className="label mb-2">{t('play.difficulty')}</div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
                 {DIFFICULTIES.map((d) => (
                   <button key={d} onClick={() => setDifficulty(d)}
                     className={`rounded-md border p-3 text-left transition-colors
                       ${difficulty === d
                         ? 'border-green-500 bg-green-500 text-white shadow-soft'
-                        : 'border-chesscom-200 bg-white hover:border-chesscom-300 dark:border-chesscom-700 dark:bg-chesscom-800 dark:hover:border-chesscom-600'}`}>
+                        : 'border-chesscom-200 bg-white hover:border-chesscom-300 dark:border-transparent dark:bg-chesscom-700 dark:hover:bg-chesscom-600'}`}>
                     <div className="text-sm font-semibold">{t(`play.diff.${d}`)}</div>
                     <div className={`mt-1 text-xs ${difficulty === d ? 'opacity-90' : 'text-chesscom-500'}`}>{t(`play.diffDesc.${d}`)}</div>
                   </button>
                 ))}
               </div>
               {!fromPos && (
-                <Link to="/scout" className="btn-ghost mt-2 text-xs">
+                <Link to="/scout" className="btn-ghost mt-2 text-xs lg:hidden">
                   <ScanSearch className="h-4 w-4" /> {t('play.clone.scout')}
                 </Link>
               )}
@@ -1026,12 +1046,18 @@ export default function Play() {
                 ))}
               </div>
             </div>
-            {/* On a phone the button stays in reach above the tab bar. */}
-            <button onClick={startBot} className="btn-primary sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 h-12 w-full text-base shadow-[0_4px_0_#45753c,0_8px_24px_rgba(0,0,0,0.35)] lg:static lg:h-auto lg:shadow-none"><Swords className="h-4 w-4" />{t('play.start')}</button>
           </div>
         )}
 
         {setupTab === 'friend' && <FriendTab onChallengeAccepted={(gid) => connectPvp(gid)} />}
+        </div>
+        {/* Always in reach: under the panel's choices, and on a phone above the tab bar. */}
+        {setupTab === 'bot' && (
+          <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 shrink-0 lg:static lg:p-4 lg:pt-2">
+            <button onClick={startBot} className="btn-primary h-14 w-full text-xl"><Swords className="h-5 w-5" />{t('play.start')}</button>
+          </div>
+        )}
+        </div>
       </div>
     );
   }
@@ -1071,7 +1097,8 @@ export default function Play() {
 
   const oppLabel = opponent ? opponent.display_name
     : clone ? t('play.clone.label', { name: clone.username })
-    : (userColor === 'white' ? t('play.black') : t('play.white'));
+    : pvpGameId ? (userColor === 'white' ? t('play.black') : t('play.white'))
+    : t(`play.diff.${difficulty}`);
   const isPvP = !!pvpGameId;
   const oppDisconnected = isPvP && opponent && !opponent.online;
   const hintDisabled = hintLoading || (isPvP ? isBrowsing : !canRequestBotHint);
@@ -1103,7 +1130,7 @@ export default function Play() {
 
   const statusNode = isBrowsing ? <span className="font-medium text-amber-600">{t('play.browsingPast')}</span>
     : previewing ? <Spinner inline label={t('play.checking')} />
-    : turn === userColor ? <span className="font-medium text-accent-600">{t('play.yourTurn')}</span>
+    : turn === userColor ? <span className="font-semibold text-accent-600 dark:text-green-400">{t('play.yourTurn')}</span>
     : <span className="text-ink-500">{t('play.thinking')}</span>;
 
   const noticesNode = (
@@ -1137,7 +1164,7 @@ export default function Play() {
       {isPvP && phase === 'playing' && (drawOffer === 'me' || takeback === 'me') && (
         <div className="mb-2 flex items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 px-3 py-2 text-sm text-ink-500 dark:border-ink-700 dark:bg-ink-800/60">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          {drawOffer === 'me' ? t('play.drawOffered') : t('play.takebackRequested')}
+          {drawOffer === 'me' ? t('play.drawOffered', { name: oppLabel }) : t('play.takebackRequested')}
         </div>
       )}
     </>
@@ -1164,6 +1191,15 @@ export default function Play() {
       )}
     </>
   );
+  // On a computer the players and their clocks have a column left of the board.
+  const oppColor = userColor === 'white' ? 'black' : 'white';
+  const sidePlayer = (side: 'white' | 'black', name: string, avatar: React.ReactNode) => (
+    <div className="flex flex-col items-center gap-2 text-center">
+      <span className="flex h-20 w-20 items-center justify-center rounded bg-black/10 text-5xl leading-none dark:bg-black/30 xl:h-24 xl:w-24">{avatar}</span>
+      <span className="w-full truncate text-base font-bold">{name}</span>
+      <CapturedPieces fen={fen} side={side} />
+    </div>
+  );
   const topClock = <ClockBar timeMs={userColor === 'white' ? blackMs : whiteMs} active={turn !== userColor} label={oppLabel} flip />;
   const bottomClock = <ClockBar timeMs={userColor === 'white' ? whiteMs : blackMs} active={turn === userColor} label={user?.profile.display_name ?? (userColor === 'white' ? t('play.white') : t('play.black'))} />;
   const topCaptured = <div className="my-1"><CapturedPieces fen={fen} side={userColor === 'white' ? 'black' : 'white'} /></div>;
@@ -1175,6 +1211,22 @@ export default function Play() {
           window, with the clocks, coach, moves and buttons in the rail beside it.
           On a phone the clocks sit above and below a full-width board. */}
       <div className="flex flex-col gap-4 lg:h-[calc(100vh-5.5rem)] lg:min-h-[26rem] lg:flex-row">
+        {isDesktop && (
+          <div className="flex w-[130px] shrink-0 flex-col justify-between xl:w-[190px]" data-testid="players-column">
+            <div>
+              <button onClick={() => setShowSidebar((v) => !v)} className="btn-ghost mb-2 h-9 w-9 p-0" title={t('common.menu', { defaultValue: 'Menu' })} aria-label={t('common.menu', { defaultValue: 'Menu' })} aria-pressed={showSidebar}>
+                <Menu className="h-5 w-5" />
+              </button>
+              {sidePlayer(oppColor, oppLabel, isPvP ? '♟' : <Bot className="h-12 w-12 text-[#8fc7f0]" />)}
+            </div>
+            <div className="mx-auto w-full max-w-[140px] space-y-4 text-center text-sm">
+              {tc !== 'untimed' && <SideClock color={oppColor} timeMs={userColor === 'white' ? blackMs : whiteMs} active={phase === 'playing' && turn !== userColor} />}
+              {phase === 'playing' && <div>{statusNode}</div>}
+              {tc !== 'untimed' && <SideClock color={userColor} timeMs={userColor === 'white' ? whiteMs : blackMs} active={phase === 'playing' && turn === userColor} />}
+            </div>
+            {sidePlayer(userColor, user?.profile.display_name ?? '', user?.profile.avatar_emoji ?? '♟')}
+          </div>
+        )}
         <div className="w-full min-w-0 lg:flex-1">
           {!isDesktop && <>{topClock}{noticesNode}{topCaptured}</>}
           <div className="my-2 flex justify-center lg:my-0">
@@ -1229,8 +1281,8 @@ export default function Play() {
 
         {/* SIDE PANEL — on phones the move list moves into the bottom sheet;
             the coach and the post-game pill stay in the flow. */}
-        <div className="flex min-h-0 flex-col gap-3 lg:w-[380px] lg:shrink-0 lg:overflow-y-auto lg:pr-1">
-          {isDesktop && <div className="shrink-0">{topClock}{topCaptured}{noticesNode}</div>}
+        <div className="flex min-h-0 flex-col gap-3 lg:w-[330px] lg:shrink-0 lg:overflow-y-auto lg:pr-1 xl:w-[380px]">
+          {isDesktop && noticesNode}
 
           {(autoCoach || activeHintDraft) && (
             <CoachPanel
@@ -1294,7 +1346,6 @@ export default function Play() {
                   {/* Resign sits on the far left, away from Hint, which gets pressed constantly. */}
                   <div className="flex items-center gap-3">
                     <button onClick={handleResignClick} className="btn-danger h-11 px-3 text-sm sm:px-4" aria-live="polite"><Flag className="h-4 w-4" />{resignLabel}</button>
-                    <div className="text-sm">{statusNode}</div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.flip', { defaultValue: 'Flip board' })}>
@@ -1318,7 +1369,6 @@ export default function Play() {
                 </div>
               )}
               {!isPvP && phase === 'playing' && <div className="flex flex-wrap items-center justify-end gap-x-2 text-sm">{hintSummary}</div>}
-              <div>{bottomCaptured}{bottomClock}</div>
             </div>
           )}
         </div>
@@ -1483,80 +1533,75 @@ export default function Play() {
         {phase === 'over' && result && !gameOverDismissed && (() => {
           const isDraw = result.result === '1/2-1/2';
           const isWin = (result.result === '1-0' && userColor === 'white') || (result.result === '0-1' && userColor === 'black');
-          const headerClass = isWin
-            ? 'border-accent-500/30 bg-accent-500/10 text-accent-700 dark:text-accent-300'
-            : isDraw
-              ? 'border-ink-300 bg-ink-100 text-ink-700 dark:border-ink-600 dark:bg-ink-800 dark:text-ink-200'
-              : 'border-bad/30 bg-bad/10 text-bad';
           const headline = isDraw ? t('play.result.draw') : isWin ? t('play.result.win') : t('play.result.loss');
-          const emoji = isDraw ? '½ ½' : isWin ? '🏆' : '🤝';
           return (
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setGameOverDismissed(true)}
               className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center"
             >
+              {isWin && <Confetti />}
               <motion.div
                 initial={{ y: 24, scale: 0.92, opacity: 0 }}
                 animate={{ y: 0, scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 280, damping: 26 } }}
                 exit={{ y: 24, scale: 0.92, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="card w-full max-w-md overflow-hidden shadow-lift"
+                className="card relative w-full max-w-[460px] p-5 shadow-lift"
               >
-                <div className={`relative flex items-center gap-3 border-b px-5 py-4 ${headerClass}`}>
-                  <div className="text-3xl leading-none">{emoji}</div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xl font-bold leading-tight">{headline}</div>
-                    <div className="mt-0.5 text-xs opacity-80">{t(`play.reason.${result.reason}`, { defaultValue: result.reason })}</div>
-                  </div>
-                  <button
-                    onClick={() => setGameOverDismissed(true)}
-                    className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 hover:bg-black/5 dark:hover:bg-white/10"
-                    title={t('common.cancel')}
-                  ><X className="h-4 w-4" /></button>
+                <button
+                  onClick={() => setGameOverDismissed(true)}
+                  className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 hover:bg-black/5 dark:hover:bg-white/10"
+                  title={t('common.cancel')}
+                ><X className="h-5 w-5" /></button>
+                <div className="px-8 text-center">
+                  <h2 className="font-display flex items-center justify-center gap-3 text-3xl font-extrabold leading-tight">
+                    <span aria-hidden>{isDraw ? '🤝' : isWin ? '🏆' : '♟'}</span>{headline}
+                  </h2>
+                  <div className="mt-1 text-sm font-semibold text-chesscom-500">{t(`play.reason.${result.reason}`, { defaultValue: result.reason })}</div>
                 </div>
-                <div className="space-y-3 p-5">
-                  <p className="text-sm text-ink-600 dark:text-ink-300">{t('play.overPrompt')}</p>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    {isPvP ? (
+                <div className="mt-5 space-y-3">
+                  <div className="flex items-end gap-2">
+                    <CoachCharacter mood={isWin ? 'happy' : 'neutral'} size={64} className="shrink-0" />
+                    <p className="mb-4 flex-1 rounded-lg bg-white px-4 py-3 text-[15px] font-medium text-[#312e2b] ring-1 ring-black/10">{t('play.overPrompt')}</p>
+                  </div>
+                  {result.gameId ? (
+                    <button onClick={() => nav(`/review/${result.gameId}`)} className="btn-primary h-16 w-full text-xl">
+                      <Star className="h-6 w-6 fill-white" />{t('play.review')}
+                    </button>
+                  ) : (
+                    <button disabled className="btn-primary h-16 w-full text-xl" title={t('play.saving')}>
+                      <Loader2 className="h-5 w-5 animate-spin" />{t('play.saving')}
+                    </button>
+                  )}
+                  <div className="flex gap-3">
+                    {isPvP && (
                       rematch === 'them' ? (
-                        <button onClick={acceptRematch} className="btn-primary flex-1">
+                        <button onClick={acceptRematch} className="btn-secondary h-14 flex-1 text-base">
                           <RefreshCw className="h-4 w-4" />{t('play.acceptRematch')}
                         </button>
                       ) : rematch === 'me' ? (
-                        <button disabled className="btn-primary flex-1">
+                        <button disabled className="btn-secondary h-14 flex-1 text-base">
                           <Loader2 className="h-4 w-4 animate-spin" />{t('play.rematchOffered')}
                         </button>
                       ) : (
-                        <button onClick={offerRematch} className="btn-primary flex-1" title={rematchDeclined ? t('play.rematchDeclined') : undefined}>
+                        <button onClick={offerRematch} className="btn-secondary h-14 flex-1 text-base" title={rematchDeclined ? t('play.rematchDeclined') : undefined}>
                           <RefreshCw className="h-4 w-4" />{t('play.rematch')}
                         </button>
                       )
-                    ) : (
-                      <button
-                        onClick={() => { setPhase('setup'); resetGameState(); }}
-                        className="btn-primary flex-1"
-                      >
-                        <Swords className="h-4 w-4" />{t('play.playAgain')}
-                      </button>
                     )}
-                    {result.gameId ? (
-                      <button onClick={() => nav(`/review/${result.gameId}`)} className="btn-secondary flex-1">
-                        <Sparkles className="h-4 w-4" />{t('play.review')}
-                      </button>
-                    ) : (
-                      <button disabled className="btn-secondary flex-1" title={t('play.saving')}>
-                        <Loader2 className="h-4 w-4 animate-spin" />{t('play.saving')}
-                      </button>
-                    )}
+                    <button
+                      onClick={() => {
+                        if (isPvP) socketRef.current?.disconnect();
+                        setPhase('setup'); resetGameState();
+                        if (isPvP) nav('/play');
+                      }}
+                      className="btn-secondary h-14 flex-1 text-base"
+                    >
+                      <Swords className="h-4 w-4" />{t('play.playAgain')}
+                    </button>
                   </div>
                   {isPvP && rematchDeclined && rematch === null && (
                     <p className="text-center text-xs text-ink-500">{t('play.rematchDeclined')}</p>
-                  )}
-                  {isPvP && (
-                    <button onClick={() => { socketRef.current?.disconnect(); setPhase('setup'); resetGameState(); nav('/play'); }} className="btn-ghost w-full text-xs text-ink-500">
-                      <Swords className="h-3.5 w-3.5" />{t('play.playAgain')}
-                    </button>
                   )}
                   <button
                     onClick={() => setGameOverDismissed(true)}
@@ -1576,10 +1621,46 @@ export default function Play() {
 
 function TabButton({ active, onClick, icon: Icon, children }: { active: boolean; onClick: () => void; icon: React.ElementType; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors
-      ${active ? 'bg-chesscom-900 text-white dark:bg-chesscom-100 dark:text-chesscom-900' : 'bg-chesscom-100 text-chesscom-700 hover:bg-chesscom-200 dark:bg-chesscom-800 dark:text-chesscom-200 dark:hover:bg-chesscom-700'}`}>
-      <Icon className="h-4 w-4" /> {children}
+    <button onClick={onClick} aria-pressed={active} className={`flex min-w-0 flex-col items-center gap-1.5 rounded-md px-1 py-3 text-xs font-semibold transition-colors lg:rounded-none
+      ${active ? 'bg-white text-chesscom-900 shadow-soft dark:bg-chesscom-800 dark:text-white lg:shadow-none' : 'bg-chesscom-200 text-chesscom-600 hover:text-chesscom-900 dark:bg-chesscom-900 dark:text-white/65 dark:hover:text-white'}`}>
+      <Icon className="h-6 w-6" /> <span className="max-w-full truncate">{children}</span>
     </button>
+  );
+}
+
+/** Who sits on each side of the board while you choose a game. */
+function SetupPlayer({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2.5 py-1.5">
+      <span className="flex h-8 w-8 items-center justify-center rounded bg-black/10 text-xl leading-none dark:bg-black/30">{children}</span>
+      <span className="truncate text-sm font-bold">{name}</span>
+    </div>
+  );
+}
+
+const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
+  left: `${(i * 37) % 100}%`,
+  background: ['#81b64c', '#ffc934', '#4fb9ea', '#f27a45', '#ffffff'][i % 5],
+  animationDelay: `${(i % 7) * 0.12}s`,
+}));
+function Confetti() {
+  return <div className="confetti" aria-hidden>{CONFETTI.map((style, i) => <i key={i} style={style} />)}</div>;
+}
+
+/** The clock beside the board: in the colour of its pieces, dimmed while the
+ *  other side thinks. Under 30 s it turns red, under 10 s it pulses. */
+function SideClock({ color, timeMs, active }: { color: 'white' | 'black'; timeMs: number; active: boolean }) {
+  const urgent = active && timeMs > 0 && timeMs <= 30_000;
+  const critical = active && timeMs > 0 && timeMs < 10_000;
+  return (
+    <div
+      className={`rounded py-2.5 text-center text-3xl font-bold tabular-nums transition-opacity xl:text-4xl
+        ${urgent ? 'bg-bad text-white' : color === 'white' ? 'bg-white text-[#262421] ring-1 ring-black/10' : 'bg-[#262421] text-white'}
+        ${critical ? 'animate-pulse-soft' : ''} ${active ? 'border-b-4 border-green-400' : 'border-b-4 border-transparent opacity-50'}`}
+      aria-live={critical ? 'assertive' : 'off'}
+    >
+      {fmtClock(timeMs)}
+    </div>
   );
 }
 

@@ -50,6 +50,7 @@ export function loadCurriculum(): Promise<Curriculum> {
 // (i18next's fallback).
 const TEXTS: Partial<Record<Language, () => Promise<{ default: unknown }>>> = {
   en: () => import('../locales/learn/en.json'),
+  bg: () => import('../locales/learn/bg.json'),
   de: () => import('../locales/learn/de.json'),
   ru: () => import('../locales/learn/ru.json'),
   fr: () => import('../locales/learn/fr.json'),

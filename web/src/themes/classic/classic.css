@@ -1,0 +1,66 @@
+/* What makes Classic look like the chess.com site beyond its colours: a rounded
+   heavy face for titles and buttons, soft two-tone buttons, the grey page that
+   gets lighter downwards, and the Wood board with grain. */
+@import './wood-pieces.css';
+
+/* Nunito (SIL OFL 1.1, Nunito-OFL.txt). A browser downloads only the
+   alphabets a page uses. */
+@font-face {
+  font-family: 'Nunito'; font-weight: 200 1000; font-display: swap;
+  src: url('./nunito-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Nunito'; font-weight: 200 1000; font-display: swap;
+  src: url('./nunito-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Nunito'; font-weight: 200 1000; font-display: swap;
+  src: url('./nunito-cyrillic-wght-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Nunito'; font-weight: 200 1000; font-display: swap;
+  src: url('./nunito-cyrillic-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+/* Arabic and Persian keep their own face: Nunito has no Arabic letters. */
+:root[data-theme='classic']:not(:lang(ar), :lang(fa)) :is(h1, .font-display, .page-h1, .btn-primary, .btn-secondary) {
+  font-family: 'Nunito', var(--font-sans);
+  font-weight: 800;
+}
+
+:root[data-theme='classic'].dark {
+  & .app-page { background: linear-gradient(180deg, #373632 0, #474642 45vh, #4b4a46 100vh); }
+  & .app-nav { background: linear-gradient(180deg, #2d2b27, #403e3b); }
+}
+
+:root[data-theme='classic'] {
+  & .btn-primary {
+    background: linear-gradient(180deg, #7fb54d, #5f9a48);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 0 0 #45753c;
+  }
+  & .btn-primary:hover { background: linear-gradient(180deg, #92c860, #6dab53); }
+  & .btn-primary:active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 0 0 #45753c; }
+  &.dark .btn-secondary {
+    background: linear-gradient(180deg, #504e4a, #484642);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 0 0 rgba(0, 0, 0, 0.28);
+  }
+  &.dark .btn-secondary:hover { background: linear-gradient(180deg, #5a5854, #52504c); }
+}
+
+:root[data-theme='classic'] .board-theme-wood cg-board {
+  /* The plain squares underneath show until the grain has loaded. */
+  background-image: url('./wood-board.webp'), url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' shape-rendering='crispEdges'><rect width='2' height='2' fill='%23cdae7a'/><rect x='1' width='1' height='1' fill='%23845c38'/><rect y='1' width='1' height='1' fill='%23845c38'/></svg>") !important;
+  background-size: 100% 100%, 25% 25% !important;
+}
+:root[data-theme='classic'] .board-theme-wood cg-board square.last-move { background-color: rgba(255, 170, 0, 0.5) !important; }
+:root[data-theme='classic'] .board-theme-wood coords coord { color: #f4dfb8; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
+
+/* The confetti over a won game (Play.tsx). */
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 10px; border-radius: 2px; animation: confetti-fall 2.6s ease-in both; }
+@keyframes confetti-fall { to { transform: translateY(105vh) rotate(600deg); opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }

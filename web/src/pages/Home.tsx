@@ -1,10 +1,12 @@
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Chess } from 'chess.js';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import * as Icons from 'lucide-react';
 import {
-  Swords, BookOpen, ChevronRight, Target, Sparkles,
-  ListChecks, Award, ArrowRight, GraduationCap, Star, Flame,
+  BookMarked, BookOpen, Bot, ChevronRight, Handshake, Puzzle, Sparkles,
+  ListChecks, Award, GraduationCap, Star, Flame,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../state/auth';
@@ -17,12 +19,13 @@ import { LEARN_QUERY_KEY } from '../components/learn/LessonPlayer';
 import { fetchLearnProgress, suggestedLesson, useLearnContent } from './Learn';
 import { levelOf } from '../learn/engine';
 import { localDay } from '../lib/openingTrainer';
+import { playerOf, positionAt, type TacticsPuzzle } from '../lib/tactics';
+import MiniBoard from '../components/MiniBoard';
 
-// Home — quieter, more hierarchical than the v7.1 design.
-// One hero (greeting + stats inline + primary action), one "continue" row of
-// at most three compact tiles, one slim recent-games list. No standalone
-// stats strip, no "what's new" toast (footer chip handles that), no kitschy
-// hero ornaments.
+// Home — laid out like chess.com's: your name and streak, then one panel with
+// everything to play on the left and three boards beside it (the puzzle of the
+// day, your next lesson, your last game). Below it the plan, the achievements
+// and the recent games.
 
 type Achievement = {
   id: string;
@@ -82,157 +85,158 @@ export default function Home() {
   const games = gamesData?.games ?? [];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <Hero
+    <div className="mx-auto max-w-[1316px] space-y-4">
+      <NameRow
         displayName={user?.profile.display_name ?? ''}
         avatar={user?.profile.avatar_emoji ?? '♟'}
         stats={stats ?? null}
         tagline={t('app.tagline')}
       />
 
-      <ContinueRow
-        goals={planData?.goals ?? null}
-        achievements={achievementsData?.achievements ?? null}
-      />
+      <div className="card grid gap-3 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-4">
+        <PlayColumn />
+        <PuzzleCard />
+        <LessonCard />
+        <LastGameCard game={games[0] ?? null} />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <PlanTile goals={planData?.goals ?? null} />
+        <AchievementsTile achievements={achievementsData?.achievements ?? null} />
+      </div>
 
       <RecentGames games={games} />
     </div>
   );
 }
 
-/* ───────────────────────────────  HERO  ────────────────────────────────── */
+/* ─────────────────────────────  NAME, STREAK  ─────────────────────────── */
 
-function Hero({ displayName, avatar, stats, tagline }: {
+function NameRow({ displayName, avatar, stats, tagline }: {
   displayName: string; avatar: string; stats: Stats | null; tagline: string;
 }) {
   const { t } = useTranslation();
-  const hour = new Date().getHours();
-  const greetingKey = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
-  const greeting = t(`home.greet.${greetingKey}`, {
-    defaultValue: greetingKey === 'morning' ? 'Good morning'
-      : greetingKey === 'afternoon' ? 'Good afternoon' : 'Good evening',
-  });
-
+  const daily = useDailyPuzzle();
   const hasGames = stats && stats.total > 0;
   const winPct = stats && stats.total ? Math.round((stats.wins / stats.total) * 100) : 0;
-
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: 'easeOut' }}
-      className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-chesscom-900 via-hero to-board-dark text-white shadow-lift"
-    >
-      {/* Background pattern — a subtle chess-board grid that fades to the
-          edges. SVG inline so it ships as a data-URI; no extra request. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.08] [mask-image:radial-gradient(ellipse_at_top_right,black_30%,transparent_75%)]"
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' shape-rendering='crispEdges'><rect width='2' height='2' fill='%23ffffff' opacity='0'/><rect x='1' width='1' height='1' fill='%23ffffff'/><rect y='1' width='1' height='1' fill='%23ffffff'/></svg>\")",
-          backgroundSize: '56px 56px',
-        }}
-      />
-
-      <div className="relative grid gap-6 p-6 sm:p-8 md:grid-cols-[1fr_auto] md:items-end">
-        <div className="min-w-0">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-2xl backdrop-blur">
-              {avatar}
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs uppercase tracking-[0.18em] text-white/55">{greeting}</div>
-              <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">{displayName}</h1>
-            </div>
-          </div>
-
-          {hasGames ? (
-            <div className="mt-5 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-white/75">
-              <StatInline value={stats!.total.toLocaleString()} label={t('home.statGames', { defaultValue: 'games' })} />
-              <StatInline value={`${winPct}%`} label={t('home.statWinRate', { defaultValue: 'win rate' })} />
-              {stats!.avg_accuracy != null && (
-                <StatInline value={`${stats!.avg_accuracy}%`} label={t('home.statAccuracy', { defaultValue: 'accuracy' })} />
-              )}
-              {stats!.streak && (
-                <StatInline
-                  value={`${stats!.streak.count}`}
-                  label={t(`home.streak.${stats!.streak.kind}`, { defaultValue: `${stats!.streak.kind} streak` })}
-                  glow={stats!.streak.kind === 'win'}
-                />
-              )}
-            </div>
-          ) : (
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/75">{tagline}</p>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-2 md:flex-col md:items-end">
-          <Link
-            to="/play"
-            className="group inline-flex items-center gap-2 rounded-md bg-green-500 px-5 py-2.5 text-sm font-bold text-white shadow-soft transition-all hover:bg-green-600 hover:shadow-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-chesscom-900"
-          >
-            <Swords className="h-4 w-4" />
-            {t('home.playTitle')}
-            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-          <Link
-            to="/review"
-            className="inline-flex items-center gap-2 rounded-md bg-white/10 px-4 py-2 text-xs font-medium text-white/90 backdrop-blur transition-colors hover:bg-white/15 hover:text-white"
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            {t('home.reviewTitle')}
-          </Link>
-        </div>
+    <header className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded bg-black/10 text-2xl leading-none dark:bg-black/30">{avatar}</span>
+        <h1 className="truncate text-xl font-extrabold">{displayName}</h1>
       </div>
-    </motion.section>
+      {hasGames ? (
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+          <StatInline value={stats.total.toLocaleString()} label={t('home.statGames')} />
+          <StatInline value={`${winPct}%`} label={t('home.statWinRate')} />
+          {stats.avg_accuracy != null && <StatInline value={`${stats.avg_accuracy}%`} label={t('home.statAccuracy')} />}
+          {stats.streak && <StatInline value={`${stats.streak.count}`} label={t(`home.streak.${stats.streak.kind}`)} />}
+        </div>
+      ) : <p className="text-sm text-chesscom-500">{tagline}</p>}
+      {!!daily?.streak && (
+        <Link to="/train?tab=puzzles&daily=1" className="font-display ms-auto flex items-center gap-1.5 text-xl font-extrabold">
+          <Flame className="h-7 w-7 fill-[#ffb02e] text-[#f2643d]" />{t('home.dailyStreak', { count: daily.streak })}
+        </Link>
+      )}
+    </header>
   );
 }
 
-function StatInline({ value, label, glow }: { value: string; label: string; glow?: boolean }) {
+/* ───────────────────────  PLAY, AND THREE BOARDS  ─────────────────────── */
+
+/** The quick time controls; every other setting is on the Play page. */
+const QUICK_TC = ['blitz', 'rapid', 'untimed'] as const;
+
+function PlayColumn() {
+  const { t } = useTranslation();
+  const [tc, setTc] = useState<typeof QUICK_TC[number]>('rapid');
+  const side = 'btn-secondary h-12 w-full gap-3 text-base';
   return (
-    <span className="inline-flex items-baseline gap-1.5">
-      <span className={`font-mono text-xl font-semibold tabular-nums ${glow ? 'text-gold-300' : 'text-white'}`}>
-        {value}
-      </span>
-      <span className="text-xs uppercase tracking-wider text-white/55">{label}</span>
-    </span>
-  );
-}
-
-/* ───────────────────────  CONTINUE YOUR JOURNEY  ───────────────────────── */
-
-function ContinueRow({ goals, achievements }: {
-  goals: PlanGoal[] | null;
-  achievements: Achievement[] | null;
-}) {
-  // Stagger entrance — modest. 60ms between cards, no scale or rotate gimmicks.
-  const variants = {
-    hidden: { opacity: 0, y: 8 },
-    show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: 0.05 + i * 0.06, duration: 0.3, ease: 'easeOut' as const } }),
-  };
-
-  return (
-    <section>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <motion.div initial="hidden" animate="show" custom={0} variants={variants}>
-          <LearnTile />
-        </motion.div>
-        <motion.div initial="hidden" animate="show" custom={1} variants={variants}>
-          <DailyPuzzleTile />
-        </motion.div>
-        <motion.div initial="hidden" animate="show" custom={2} variants={variants}>
-          <PlanTile goals={goals} />
-        </motion.div>
-        <motion.div initial="hidden" animate="show" custom={3} variants={variants}>
-          <AchievementsTile achievements={achievements} />
-        </motion.div>
+    <section className="flex flex-col gap-3 sm:col-span-3 lg:col-span-1">
+      <h2 className="font-display text-base font-extrabold">{t('home.playTitle')}</h2>
+      <div className="grid grid-cols-3 gap-2">
+        {QUICK_TC.map((k) => (
+          <button
+            key={k}
+            onClick={() => setTc(k)}
+            aria-pressed={tc === k}
+            className={`btn-secondary h-12 px-1 text-xs leading-tight ${tc === k ? 'outline outline-2 outline-green-400' : ''}`}
+          >{t(`play.tc.${k}`)}</button>
+        ))}
+      </div>
+      <Link to={`/play?tc=${tc}`} className="btn-primary h-14 w-full text-lg">{t('play.start')}</Link>
+      <div className="grid gap-2 sm:grid-cols-3 lg:mt-1 lg:grid-cols-1">
+        <Link to={`/play?tc=${tc}`} className={side}><Bot className="h-6 w-6 text-[#8fc7f0]" />{t('play.tabBot')}</Link>
+        <Link to="/play?tab=friend" className={side}><Handshake className="h-6 w-6 text-[#e0a884]" />{t('play.tabFriend')}</Link>
+        <Link to="/openings" className={side}><BookMarked className="h-6 w-6 text-[#e6b450]" />{t('openings.nav')}</Link>
       </div>
     </section>
   );
 }
 
-function LearnTile() {
+/** A board, a line about it, and the button that goes there. On a phone the
+ *  board is a small picture beside the text. */
+function BoardCard({ to, fen, orientation, icon, title, sub, action }: {
+  to: string; fen: string; orientation?: 'white' | 'black'; icon: React.ReactNode; title: string; sub: React.ReactNode; action: string;
+}) {
+  return (
+    <Link to={to} className="group flex gap-3 overflow-hidden rounded-lg bg-chesscom-100 transition-colors hover:bg-chesscom-200 dark:bg-chesscom-700 dark:hover:bg-chesscom-600 sm:flex-col sm:gap-0">
+      <MiniBoard fen={fen} orientation={orientation} className="w-28 shrink-0 self-start sm:w-full" />
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 py-2 pe-3 sm:gap-3 sm:p-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="hidden shrink-0 sm:block">{icon}</span>
+          <div className="min-w-0">
+            <div className="line-clamp-2 text-sm font-bold leading-snug">{title}</div>
+            <div className="truncate text-xs text-chesscom-500 dark:text-white/65">{sub}</div>
+          </div>
+        </div>
+        <span className="btn-secondary h-9 w-full px-2 text-sm sm:h-12 sm:text-base"><span className="truncate">{action}</span></span>
+      </div>
+    </Link>
+  );
+}
+
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+interface DailyPuzzle {
+  puzzle: TacticsPuzzle | null;
+  done: { solved: boolean } | null;
+  streak: number;
+}
+
+function useDailyPuzzle(): DailyPuzzle | undefined {
+  return useQuery({
+    queryKey: ['tactics-daily'],
+    queryFn: () => api.get<DailyPuzzle>(`/api/tactics/daily?today=${localDay()}`),
+  }).data;
+}
+
+/** The puzzle of the day: one puzzle near your rating, the same all day, and
+ *  how many days in a row you've done it (server/src/chess/tactics.ts). Once
+ *  it is done the card goes on to the other puzzles. */
+function PuzzleCard() {
+  const { t } = useTranslation();
+  const data = useDailyPuzzle();
+  const puzzle = data?.puzzle ?? null;
+  const done = data?.done ?? null;
+  const title = !data ? t('home.todayPuzzle')
+    : !puzzle ? t('train.puzzles.allDone')
+    : done ? (done.solved ? t('home.dailySolved') : t('home.dailyDone'))
+    : t('home.dailyOpen');
+  return (
+    <BoardCard
+      to={done ? '/train?tab=puzzles' : '/train?tab=puzzles&daily=1'}
+      fen={puzzle ? positionAt(puzzle, 1).fen : START_FEN}
+      orientation={puzzle ? playerOf(puzzle) : 'white'}
+      icon={<Puzzle className="h-9 w-9 fill-[#f27a45] text-[#f27a45]" />}
+      title={title}
+      sub={<>{t('home.todayPuzzle')}{puzzle && ` · ${puzzle.rating}`}</>}
+      action={done ? t('train.tabs.puzzles') : t('home.todayPuzzle')}
+    />
+  );
+}
+
+function LessonCard() {
   const { t } = useTranslation();
   const { t: tl } = useTranslation('learn');
   const { cur } = useLearnContent();
@@ -241,62 +245,64 @@ function LearnTile() {
   const stars = [...progress.values()].reduce((s, r) => s + r.stars, 0);
   const next = cur ? suggestedLesson(cur, progress) : null;
   const started = next ? (progress.get(next.lesson.id)?.step ?? 0) > 0 : false;
+  // The first step with pieces on the board (some explain the empty one).
+  const step = next?.lesson.steps.find((s) => s.fen && /[a-z]/i.test(s.fen.split(' ')[0]!));
   return (
-    <Link to={next ? `/learn?lesson=${next.lesson.id}` : '/learn'} className="card-hover flex h-full items-start gap-3 p-4">
-      <Pill tone="board" Icon={GraduationCap} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <Kicker>{t('learn.nav')}</Kicker>
-          <span className="flex items-center gap-0.5 font-mono text-[11px] tabular-nums text-chesscom-500">
-            {t('learn.levelShort', { n: levelOf(stars).level })} · <Star className="h-3 w-3 fill-gold-500 text-gold-600" />{stars}
-          </span>
-        </div>
-        <Title>{next ? tl(`${next.lesson.id}.title`) : cur ? t('learn.allDone') : t('learn.nav')}</Title>
-        <Sub>{next ? (started ? t('home.learnResume') : t('home.learnNext')) : t('home.learnDesc')}</Sub>
-      </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-chesscom-400" />
-    </Link>
+    <BoardCard
+      to={next ? `/learn?lesson=${next.lesson.id}` : '/learn'}
+      fen={step?.fen ?? START_FEN}
+      orientation={step?.orientation}
+      icon={<GraduationCap className="h-9 w-9 fill-[#4fb9ea]/40 text-[#4fb9ea]" />}
+      title={next ? tl(`${next.lesson.id}.title`) : cur ? t('learn.allDone') : t('learn.nav')}
+      sub={<span className="inline-flex items-center gap-1">{t('learn.levelShort', { n: levelOf(stars).level })} · <Star className="h-3 w-3 fill-gold-500 text-gold-600" />{stars}</span>}
+      action={started ? t('learn.resumeLesson') : t('learn.nextUp')}
+    />
   );
 }
 
-interface DailyPuzzle {
-  puzzle: { id: string; rating: number } | null;
-  done: { solved: boolean } | null;
-  streak: number;
+/** The last position of a stored game; the start position if it can't be read. */
+function finalFen(pgn: string | undefined): string {
+  if (!pgn) return START_FEN;
+  try {
+    const c = new Chess();
+    c.loadPgn(pgn, { strict: false });
+    return c.fen();
+  } catch { return START_FEN; }
 }
 
-/** The puzzle of the day: one puzzle near your rating, the same all day, and
- *  how many days in a row you've done it (server/src/chess/tactics.ts). */
-function DailyPuzzleTile() {
+function LastGameCard({ game }: { game: GameRow | null }) {
   const { t } = useTranslation();
   const { data } = useQuery({
-    queryKey: ['tactics-daily'],
-    queryFn: () => api.get<DailyPuzzle>(`/api/tactics/daily?today=${localDay()}`),
+    queryKey: ['home-last-game', game?.id],
+    queryFn: () => api.get<{ game: { pgn: string } }>(`/api/games/${game!.id}`),
+    enabled: !!game,
+    staleTime: Infinity,
   });
-  const done = data?.done ?? null;
-  const title = !data ? t('home.todayPuzzle')
-    : !data.puzzle ? t('train.puzzles.allDone')
-    : done ? (done.solved ? t('home.dailySolved') : t('home.dailyDone'))
-    : t('home.dailyOpen');
+  const fen = useMemo(() => finalFen(data?.game.pgn), [data]);
+  const them = game ? (game.user_color === 'black' ? game.white : game.black) : '';
   return (
-    <Link to="/train?tab=puzzles&daily=1" className="card-hover flex h-full items-start gap-3 p-4">
-      <Pill tone={done ? 'board' : 'gold'} Icon={Target} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <Kicker>{t('home.todayPuzzle')}</Kicker>
-          {data?.puzzle && <span className="font-mono text-[11px] tabular-nums text-chesscom-500">{data.puzzle.rating}</span>}
-        </div>
-        <Title>{title}</Title>
-        <Sub>
-          {data && data.streak > 0 ? (
-            <span className="inline-flex items-center gap-1"><Flame className="h-3.5 w-3.5 text-gold-600" />{t('home.dailyStreak', { count: data.streak })}</span>
-          ) : t('home.dailyStart')}
-        </Sub>
-      </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-chesscom-400" />
-    </Link>
+    <BoardCard
+      to={game ? `/review/${game.id}` : '/review'}
+      fen={fen}
+      orientation={game?.user_color ?? 'white'}
+      icon={game ? <ResultGlyph r={game.result} /> : <BookOpen className="h-9 w-9 text-[#7fb2e0]" />}
+      title={game ? `${t('players.vs')} ${them}` : t('home.firstRunTitle')}
+      sub={game ? fmtTimeControl(game.time_control, t) : t('home.reviewTitle')}
+      action={t('home.reviewTitle')}
+    />
   );
 }
+
+function StatInline({ value, label }: { value: string; label: string }) {
+  return (
+    <span className="inline-flex items-baseline gap-1.5">
+      <span className="text-base font-bold tabular-nums">{value}</span>
+      <span className="text-xs text-chesscom-500">{label}</span>
+    </span>
+  );
+}
+
+/* ─────────────────────────  PLAN, ACHIEVEMENTS  ───────────────────────── */
 
 function PlanTile({ goals }: { goals: PlanGoal[] | null }) {
   const { t } = useTranslation();
@@ -431,14 +437,14 @@ function RecentGames({ games }: { games: GameRow[] }) {
       transition={{ delay: 0.18, duration: 0.3 }}
     >
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-semibold tracking-tight text-chesscom-900 dark:text-chesscom-100">
+        <h2 className="font-display text-base font-extrabold text-chesscom-900 dark:text-chesscom-100">
           {t('home.recentGames', { defaultValue: 'Recent games' })}
         </h2>
-        <Link to="/review" className="text-xs font-medium text-board-dark hover:underline">
+        <Link to="/review" className="text-xs font-semibold text-chesscom-500 hover:underline">
           {t('home.viewAll', { defaultValue: 'View all →' })}
         </Link>
       </div>
-      <ul className="divide-y divide-chesscom-100 overflow-hidden rounded-xl border border-chesscom-200 bg-white shadow-soft dark:divide-chesscom-800 dark:border-chesscom-700 dark:bg-chesscom-800">
+      <ul className="divide-y divide-chesscom-100 overflow-hidden card dark:divide-chesscom-700">
         {games.map((g) => (
           <li key={g.id}>
             <Link
