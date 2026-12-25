@@ -10,6 +10,7 @@ import {
   Search, Home, Swords, BookOpen, BarChart3, Settings as SettingsIcon, Target,
   Trophy, Frown, Equal, Users, Server, Sun, Moon, Globe, LogOut, Star,
   BookMarked, ListChecks, Microscope, GraduationCap,
+  ScanSearch,
 } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
@@ -67,6 +68,7 @@ export default function CommandPalette({ open, onClose }: Props) {
       { id: 'nav-plan', label: t('plan.title', { defaultValue: 'Improvement plan' }), icon: ListChecks, group: 'nav', keywords: 'plan goals weekly improvement', run: () => { nav('/plan'); onClose(); } },
       { id: 'nav-lab', label: t('lab.title', { defaultValue: 'Lab' }), icon: Microscope, group: 'nav', keywords: 'lab sandbox engine analyze stockfish position', run: () => { nav('/lab'); onClose(); } },
       { id: 'nav-players', label: t('players.title', { defaultValue: 'Players' }), icon: Users, group: 'nav', keywords: 'players people friends social leaderboard profile challenge', run: () => { nav('/players'); onClose(); } },
+      { id: 'nav-scout', label: t('scout.title'), icon: ScanSearch, group: 'nav', keywords: 'scout opponent prepare prep clone study rival', run: () => { nav('/scout'); onClose(); } },
       { id: 'nav-settings', label: t('common.settings'), icon: SettingsIcon, group: 'nav', run: () => { nav('/settings'); onClose(); } },
       { id: 'nav-bookmarks', label: t('palette.bookmarks', { defaultValue: 'Starred games' }), icon: Star, group: 'nav', run: () => { nav('/review?bookmarked=1'); onClose(); } },
     ];

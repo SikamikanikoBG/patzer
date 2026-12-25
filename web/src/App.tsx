@@ -23,6 +23,7 @@ import Learn from './pages/Learn';
 import Plan from './pages/Plan';
 import Lab from './pages/Lab';
 import Players from './pages/Players';
+import Scout from './pages/Scout';
 import PlayerProfile from './pages/PlayerProfile';
 import AdminUsers from './pages/admin/Users';
 import AdminSystem from './pages/admin/System';
@@ -189,6 +190,7 @@ export default function App() {
           <Route path="/lab" element={<Lab />} />
           <Route path="/players" element={<Players />} />
           <Route path="/players/:id" element={<PlayerProfile />} />
+          <Route path="/scout" element={<Scout />} />
           <Route path="/settings" element={<SettingsPage />} />
           {user.role === 'admin' && <Route path="/admin/users" element={<AdminUsers />} />}
           {user.role === 'admin' && <Route path="/admin/system" element={<AdminSystem />} />}

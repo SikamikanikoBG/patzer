@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw, ScanSearch } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from 'framer-motion';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
@@ -112,6 +112,10 @@ interface ServerMsg {
   classification?: Classification;
   cp_loss?: number;
   best_san?: string;
+  // A game against a scouted player's clone (Scout): who, and — on the
+  // clone's moves — how often they played that move here.
+  clone?: CloneInfo | null;
+  book?: { games: number; total: number } | null;
   // pvp_hello fields
   your_color?: 'white' | 'black';
   opponent?: { user_id: number; display_name: string; online: boolean };
@@ -128,7 +132,10 @@ interface ServerMsg {
   online?: boolean;
 }
 
+interface CloneInfo { id: number; username: string; rating: number | null }
+
 interface ResumableBot {
+  opponent?: { id: number; username: string } | null;
   difficulty: Difficulty;
   user_color: 'white' | 'black';
   time_control: string;
@@ -155,6 +162,9 @@ export default function Play() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const pvpGameId = Number(params.get('game') ?? 0) || null;
+  // /play?clone=ID — set up a game against a scouted player's clone.
+  const cloneParam = Number(params.get('clone') ?? 0) || null;
+  const colorParam = params.get('color');
   const fromPos = useMemo(() => parseFromPosition(params.get('fen'), params.get('moves'), params.get('color')), [params]);
 
   const [phase, setPhase] = useState<'setup' | 'playing' | 'over'>('setup');
@@ -163,7 +173,12 @@ export default function Play() {
   const [setupTab, setSetupTab] = useState<'bot' | 'friend'>('bot');
 
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
-  const [color, setColor] = useState<'white' | 'black' | 'random'>('white');
+  const [color, setColor] = useState<'white' | 'black' | 'random'>(
+    colorParam === 'black' || colorParam === 'random' ? colorParam : 'white');
+  // The clone offered on the setup screen, and the one in the game being played.
+  const [cloneSetup, setCloneSetup] = useState<CloneInfo | null>(null);
+  const [clone, setClone] = useState<CloneInfo | null>(null);
+  const [bookNote, setBookNote] = useState<{ san: string; games: number; total: number } | null>(null);
   // From a position the link suggests your colour; you can still switch it.
   const [fromColor, setFromColor] = useState<'white' | 'black'>('white');
   useEffect(() => { if (fromPos) setFromColor(fromPos.color); }, [fromPos]);
@@ -259,6 +274,15 @@ export default function Play() {
     }
     return socketRef.current;
   }
+
+  useEffect(() => {
+    if (!cloneParam) { setCloneSetup(null); return; }
+    let alive = true;
+    api.get<{ opponent: { id: number; username: string }; profile: { rating: number | null } }>(`/api/scout/${cloneParam}`)
+      .then((r) => { if (alive) setCloneSetup({ id: r.opponent.id, username: r.opponent.username, rating: r.profile.rating }); })
+      .catch(() => { if (alive) setCloneSetup(null); });
+    return () => { alive = false; };
+  }, [cloneParam]);
 
   useEffect(() => {
     api.get<{ configured: boolean }>('/api/coach/status')
@@ -383,7 +407,7 @@ export default function Play() {
     // fresh one, which is the bug with extra steps.
     socket().connect(
       wsUrl(null),
-      { type: 'new_game', difficulty, color: finalColor, time_control: tc },
+      { type: 'new_game', difficulty, color: finalColor, time_control: tc, ...(cloneSetup ? { opponent_model: cloneSetup.id } : {}) },
       { type: 'resume' },
     );
   }
@@ -428,6 +452,7 @@ export default function Play() {
     setDrawOffer(null); setTakeback(null); setRematch(null); setRematchDeclined(false);
     setMoreOpen(false); setSheetOpen(false);
     setPending(null);
+    setBookNote(null);
     clearPremoves();
   }
 
@@ -473,6 +498,7 @@ export default function Play() {
         if (msg.fen) setFen(msg.fen);
         if (msg.your_color) setUserColor(msg.your_color);
         if (msg.opponent) setOpponent({ display_name: msg.opponent.display_name, online: msg.opponent.online });
+        setClone(msg.clone ?? null);
         if (msg.whiteTimeMs !== undefined) setWhiteMs(msg.whiteTimeMs);
         if (msg.blackTimeMs !== undefined) setBlackMs(msg.blackTimeMs);
         if (msg.time_control) setTc(msg.time_control as typeof TIME_CONTROLS[number]);
@@ -530,6 +556,7 @@ export default function Play() {
         setOpponent((o) => o ? { ...o, online: !!msg.online } : o);
         break;
       case 'move_made': {
+        if (msg.by === 'engine') setBookNote(msg.book && msg.san ? { san: msg.san, ...msg.book } : null);
         setPending(null);
         if (msg.fen) setFen(msg.fen);
         if (msg.san && msg.uci) {
@@ -872,10 +899,12 @@ export default function Play() {
                 <Bot className="h-5 w-5 shrink-0 text-chesscom-500" />
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="font-medium">
-                    {t('play.resume.bot', {
-                      difficulty: t(`play.diff.${live.bot.difficulty}`),
-                      defaultValue: 'Against {{difficulty}}',
-                    })}
+                    {live.bot.opponent
+                      ? t('play.resume.clone', { name: live.bot.opponent.username })
+                      : t('play.resume.bot', {
+                        difficulty: t(`play.diff.${live.bot.difficulty}`),
+                        defaultValue: 'Against {{difficulty}}',
+                      })}
                   </div>
                   <div className="text-xs text-ink-500">
                     {t('play.resume.detail', {
@@ -934,6 +963,22 @@ export default function Play() {
 
         {setupTab === 'bot' && (
           <div className="card space-y-6 p-5 sm:p-6">
+            {cloneSetup && !fromPos ? (
+              <div>
+                <div className="label mb-2">{t('play.clone.title')}</div>
+                <div className="flex flex-wrap items-center gap-3 rounded-md border border-green-500 bg-green-500/10 p-3">
+                  <ScanSearch className="h-5 w-5 shrink-0 text-green-600" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold">
+                      {t('play.clone.label', { name: cloneSetup.username })}
+                      {cloneSetup.rating !== null && <span className="ms-2 font-mono text-xs text-chesscom-500">{cloneSetup.rating}</span>}
+                    </div>
+                    <div className="mt-1 text-xs text-chesscom-500">{t('play.clone.desc', { name: cloneSetup.username })}</div>
+                  </div>
+                  <button onClick={() => nav('/play')} className="btn-ghost shrink-0 text-xs">{t('play.clone.normalBot')}</button>
+                </div>
+              </div>
+            ) : (
             <div>
               <div className="label mb-2">{t('play.difficulty')}</div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -948,7 +993,13 @@ export default function Play() {
                   </button>
                 ))}
               </div>
+              {!fromPos && (
+                <Link to="/scout" className="btn-ghost mt-2 text-xs">
+                  <ScanSearch className="h-4 w-4" /> {t('play.clone.scout')}
+                </Link>
+              )}
             </div>
+            )}
             <div>
               <div className="label mb-2">{t('play.color')}</div>
               {fromPos ? (
@@ -1016,7 +1067,9 @@ export default function Play() {
     body: { fen, history: moveSans },
   }) : null);
 
-  const oppLabel = opponent ? opponent.display_name : (userColor === 'white' ? t('play.black') : t('play.white'));
+  const oppLabel = opponent ? opponent.display_name
+    : clone ? t('play.clone.label', { name: clone.username })
+    : (userColor === 'white' ? t('play.black') : t('play.white'));
   const isPvP = !!pvpGameId;
   const oppDisconnected = isPvP && opponent && !opponent.online;
   const hintDisabled = hintLoading || (isPvP ? isBrowsing : !canRequestBotHint);
@@ -1190,6 +1243,11 @@ export default function Play() {
           {!isPvP && phase === 'playing' && <div className="mt-2 hidden flex-wrap items-center justify-end gap-x-2 text-sm lg:flex">{hintSummary}</div>}
           {/* Phone: one-line status under the board; everything else lives in the sticky bar. */}
           {phase === 'playing' && <div className="mt-2 text-center text-sm lg:hidden">{statusNode}</div>}
+          {phase === 'playing' && clone && bookNote && (
+            <div className="mt-2 text-center text-xs text-chesscom-500">
+              {t('play.clone.book', { name: clone.username, san: bookNote.san, games: bookNote.games, total: bookNote.total })}
+            </div>
+          )}
 
           {premoves.length > 0 && (
             <div className="mt-2 flex items-center justify-center gap-2">

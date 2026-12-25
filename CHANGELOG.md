@@ -20,6 +20,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Resign is red text instead of a solid red block next to the board.
 - A piece no longer jumps when you press it: dragging starts once the pointer really moves.
 
+### Added: Scout — prepare for a specific opponent (#146, @aminghuf)
+
+- **Scout** (open it from Players, the bot setup in Play, or the command
+  palette): type any public Chess.com or Lichess username and Patzer
+  reads their recent games (50–300) and builds a model of how they play: record
+  by colour, repertoire (first move, answers to 1.e4 and 1.d4), most played
+  openings with their score, and style next to an average player's (captures,
+  checks, early queen, castling, game length). *Their tree* walks every position
+  from their games with what was played there and how they scored.
+- **Preparation**: a background Stockfish job walks their book and lists where
+  they go wrong (repeated moves that lose, with the punishing reply and line),
+  where they are dangerous (lines they score well in, with the best answer),
+  and lines to drill — their most played moves, and at each of yours a reply
+  within 0.3 pawns of the engine's best that keeps you inside their known
+  answers. The lines run in the opening trainer's drill and review queue.
+- **Play their clone**: a bot game against a bot that plays their own moves, as
+  often as they played them, while the position is in their games, then picks
+  among Stockfish's top five the way a player of their rating and style would.
+  Resumes like any bot game; saved as "<name> (clone)".
+
 ### Added: draw arrows and circles on lesson boards (#165, #174, @argyvag)
 
 - Right-click drawing now works in Learn, as it does on the other boards. Your drawings sit next to the lesson's own arrows and stay when the lesson updates the board.
