@@ -10,7 +10,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Play, Volume2, FastForward, Rewind, Star } from 'lucide-react';
 import CoachCharacter, { type CoachMood } from './CoachCharacter';
 import CoachPanel from './CoachPanel';
-import { CLASS_STYLE, GLYPH_SVG } from '../lib/classification';
+import { CLASS_STYLE, MoveGlyph } from '../lib/classification';
 import { moveLabel } from '../lib/gameStory';
 import { speak } from '../lib/tts';
 import { normalizeLanguage } from '../lib/languages';
@@ -105,7 +105,7 @@ export default function ReviewTeacher(p: Props) {
       <div className="mb-1.5 text-[#312e2b]">
         <div className="flex items-center gap-2">
           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${s.bgClass}`}>
-            <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">{GLYPH_SVG[s.glyph]}</svg>
+            <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><MoveGlyph kind={s.glyph} /></svg>
           </span>
           <span className="min-w-0 text-base font-extrabold leading-tight">
             <span className="font-mono">{moveLabel(m)}</span>{' '}

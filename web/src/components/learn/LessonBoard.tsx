@@ -14,6 +14,7 @@ import { Star } from 'lucide-react';
 import { PromotionPicker, type PieceLetter } from '../ChessBoard';
 import { board as loadBoard, castleByRook, inCheck, sideToMove } from '../../learn/engine';
 import type { Side, Sq } from '../../learn/types';
+import { ARROW_BRUSHES } from '../../themes/arrows';
 
 export interface Flash { sq: Sq; kind: 'good' | 'bad'; id: number }
 
@@ -73,7 +74,11 @@ export default function LessonBoard({
           shapesRef.current = s;
         },
         defaultSnapToValidMove: true,
+        brushes: ARROW_BRUSHES,
       },
+      // A press only selects. With autoDistance, chessground treats it as a drag that
+      // has already started and snaps the piece's centre to the pointer: it jumps.
+      draggable: { autoDistance: false },
       movable: { free: false, showDests: true, events: { after } },
       events: { select: (key) => latest.current.onSquare?.(key) },
     });

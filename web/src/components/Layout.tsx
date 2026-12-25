@@ -7,7 +7,8 @@ import UpdateNotice from './UpdateNotice';
 import { useAuth } from '../state/auth';
 import { cn } from '../lib/utils';
 import ChangelogModal from './ChangelogModal';
-import GitHubStar from './GitHubStar';
+import GitHubStar, { useShowGitHubStar } from './GitHubStar';
+import { usePageFade } from '../lib/usePageFade';
 import { LogoMark, LogoLockup } from './Logo';
 import { LANGUAGES, normalizeLanguage, isRtl } from '../lib/languages';
 import { endSession } from '../lib/logout';
@@ -25,6 +26,7 @@ interface LayoutProps {
 }
 
 export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) {
+  const showStar = useShowGitHubStar();
   const { t, i18n } = useTranslation();
   const uiLang = normalizeLanguage(i18n.language);
   const { user, refresh } = useAuth();
@@ -32,6 +34,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   const { config: authConfig } = useAuthConfig();
   const nav = useNavigate();
   const location = useLocation();
+  const mainRef = usePageFade<HTMLElement>(location.pathname);
   const [navOpen, setNavOpen] = useState(false);
   const [showChangelog, setShowChangelog] = useState(false);
   const [version, setVersion] = useState<string>('');
@@ -112,7 +115,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
     <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950', isRtl(uiLang) ? 'lg:pr-[184px]' : 'lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
       <UpdateNotice />
       {/* Desktop sidebar — chess.com's left rail. */}
-      <aside className={cn("fixed inset-y-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-[#262522] px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]", isRtl(uiLang) ? "right-0" : "left-0")}>
+      <aside className={cn("fixed inset-y-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-nav px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]", isRtl(uiLang) ? "right-0" : "left-0")}>
         <NavLink to="/" className="mb-3 flex items-center gap-2 px-2 py-1">
           <LogoMark size={32} />
           <span className="text-[22px] font-extrabold tracking-tight">{t('app.name')}</span>
@@ -186,7 +189,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
       </aside>
 
       {/* Tablet / phone top bar. */}
-      <header className="sticky top-0 z-30 bg-[#262522] text-white shadow-soft lg:hidden">
+      <header className="sticky top-0 z-30 bg-nav text-white shadow-soft lg:hidden">
         <div className="flex h-14 items-center gap-2 px-3 sm:px-6">
           {immersive && (
             <button
@@ -219,7 +222,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
       {navOpen && (
         <>
           <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setNavOpen(false)} />
-          <aside className="fixed inset-y-0 right-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-[#262522] p-4 text-white lg:hidden">
+          <aside className="fixed inset-y-0 right-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-nav p-4 text-white lg:hidden">
             <div className="mb-3 flex items-center justify-between">
               <LogoLockup size={24} />
               <button onClick={() => setNavOpen(false)} className="rounded-lg p-1.5 text-chesscom-300 hover:bg-chesscom-800">
@@ -281,7 +284,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
       )}
 
       {/* Main content */}
-      <main className={cn('flex-1', fill && 'min-h-0', !immersive && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0')}>
+      <main ref={mainRef} className={cn('flex-1', fill && 'min-h-0', !immersive && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0')}>
         {/* Game Review's analyzer lays out columns around a board sized to the
             viewport height, so on lg+ it gets the full width and thin padding. */}
         <div className={fill ? 'h-full' : cn(
@@ -304,7 +307,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               Patzer v{version}
             </button>
           )}
-          {version && <span aria-hidden="true">·</span>}
+          {version && showStar && <span aria-hidden="true">·</span>}
           <GitHubStar />
         </div>
       </footer>
@@ -314,7 +317,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
       {!immersive && (
         <nav
           aria-label={t('common.menu', { defaultValue: 'Menu' })}
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-black/30 bg-[#262522] text-white lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-black/30 bg-nav text-white lg:hidden"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
           data-testid="tab-bar"
         >

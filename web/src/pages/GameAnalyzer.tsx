@@ -753,7 +753,7 @@ export default function GameAnalyzer() {
         </div>
 
         {/* Bottom bar: everything a thumb needs. */}
-        <div className="shrink-0 border-t border-chesscom-200 bg-white px-2 pt-2 dark:border-black/40 dark:bg-[#262522]" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)' }}>
+        <div className="shrink-0 border-t border-chesscom-200 bg-white px-2 pt-2 dark:border-black/40 dark:bg-chesscom-800" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)' }}>
           <div className="flex items-center gap-1.5">
             <button onClick={() => setSheetOpen(true)} className={step} title={t('play.more')} aria-label={t('play.more')}>
               <MoreHorizontal className="h-5 w-5" />

@@ -22,3 +22,4 @@
  - [yztutu](https://github.com/yztutu) — first admin from `ADMIN_USERNAME` / `ADMIN_PASSWORD` environment variables (#139)
  - [Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan) — PGN paste/upload import, Chess.com import history limits, Game Review filters (#144, #143, #147)
  - Ugur Celik (ucsurf) — privately reported the password-reset link poisoning through a spoofed Host header (#178)
+ - [ayrat555](https://github.com/ayrat555) — themes for the whole app: Pixel, Pixel Sunset and Heroes (#93)

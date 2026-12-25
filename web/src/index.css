@@ -13,18 +13,12 @@
 html, body, #root { height: 100%; }
 html, body { overflow-x: clip; }
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  font-size: 14px;
-  line-height: 1.45;
-  /* chess.com palette: light = warm off-white, dark = the warm charcoal of
-     chess.com's own app (page #302e2b, panels #262522). */
-  background: #f1f1f0;
-  color: #262421;
-}
-
-.dark body {
-  background: #302e2b;
-  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: var(--body-size);
+  line-height: var(--body-leading);
+  /* The active theme sets these, per colour scheme: see src/themes. */
+  background: var(--page-bg);
+  color: var(--page-fg);
 }
 
 /* Polished chessground tweaks */
@@ -142,10 +136,7 @@ cg-board square.last-move.premove-dest {
   .btn-secondary:active { box-shadow: 0 1px 0 0 #c4bfb9; }
   .dark .btn-secondary:active { box-shadow: 0 1px 0 0 #1f1e1b; }
   .btn-ghost { @apply btn text-chesscom-700 hover:bg-chesscom-100 dark:text-chesscom-200 dark:hover:bg-white/10; }
-  .btn-danger {
-    @apply btn btn-3d bg-bad text-white hover:bg-[#ff5a47];
-    box-shadow: 0 3px 0 0 #a8261a;
-  }
+  .btn-danger { @apply btn border border-bad/40 text-bad hover:bg-bad/10; }
   /* Alias for .btn-primary — kept for any unmigrated callsite. */
   .btn-play { @apply btn-primary; }
 
@@ -294,10 +285,11 @@ cg-board square.last-move.premove-dest {
 
 /* chess.com's secondary text on its dark panels is a light grey (#bababa /
    #989795). Components written for the light theme use the mid greys
-   without a dark variant, which on #262522 were almost unreadable. */
-.dark .text-chesscom-500 { color: #a3a09c; }
-.dark .text-chesscom-400 { color: #8f8c88; }
-.dark .text-chesscom-600 { color: #bababa; }
+   without a dark variant, which on #262522 were almost unreadable. The
+   Pixel themes tune those greys themselves. */
+:where(:root:not([data-theme^='pixel'])).dark .text-chesscom-500 { color: #a3a09c; }
+:where(:root:not([data-theme^='pixel'])).dark .text-chesscom-400 { color: #8f8c88; }
+:where(:root:not([data-theme^='pixel'])).dark .text-chesscom-600 { color: #bababa; }
 
 /* The Game Review coach (CoachCharacter.tsx). Every part turns around a point
    given in the 100×130 viewBox, so `transform-box: view-box`. */
