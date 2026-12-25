@@ -43,6 +43,7 @@ export function findBot(id: string | null | undefined): BotPlayer | null {
   return BOTS.find((b) => b.id === id) ?? null;
 }
 
+const DEFAULT_BOT = 'bot-kiki';
 const LAST = 'patzer.last_bot';
 
 /** The opponent of your last game, so "Play" is one click the next time. */
@@ -51,7 +52,7 @@ export function lastOpponent(): string {
     const id = localStorage.getItem(LAST);
     if (id && (findBot(id) || (ENGINE_LEVELS as readonly string[]).includes(id))) return id;
   } catch { /* blocked storage: start from the default */ }
-  return 'medium';
+  return DEFAULT_BOT;
 }
 
 export function rememberOpponent(id: string): void {

@@ -693,7 +693,8 @@
       "move_times": "Temps passé sur chaque coup",
       "puzzle_rating": "Afficher le classement pendant la résolution",
       "puzzle_timer": "Afficher un chronomètre"
-    }
+    },
+    "search": "Rechercher un réglage"
   },
   "admin": {
     "users": "Utilisateurs",

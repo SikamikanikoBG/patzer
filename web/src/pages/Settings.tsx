@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES, type Language } from '../lib/languages';
-import { Volume2, Save, User as UserIcon, Palette, Sparkles, Check, Grid2x2, Gamepad2, Settings as SettingsIcon, AudioLines } from 'lucide-react';
+import { Volume2, Save, User as UserIcon, Palette, Sparkles, Check, Grid2x2, Gamepad2, Settings as SettingsIcon, AudioLines, Search } from 'lucide-react';
 import { api } from '../api';
 import { useAuth, HINT_LIMITS, type HintPreferences, type Profile, type SiteTheme, type SoundSet, type MoveSoundSet } from '../state/auth';
 import { useStarPreview } from '../components/GitHubStar';
@@ -81,12 +81,22 @@ function useAppearancePreview(form: Profile | null) {
   }, []);
 }
 
+const SEARCH_KEYS: Record<(typeof SECTIONS)[number]['id'], string[]> = {
+  board: ['settings.look', 'settings.soundEffects', 'settings.moveSoundSet', 'settings.soundSet'],
+  gameplay: ['settings.gameplay', 'settings.blunderWarning', 'settings.hintSearchLimit', 'play.hint'],
+  profile: ['settings.bio', 'settings.avatar', 'settings.displayName'],
+  interface: ['settings.language', 'settings.siteTheme', 'settings.uiTheme'],
+  coach: ['settings.coachBehavior', 'settings.coachDesc'],
+  voice: ['settings.tts', 'settings.ttsVoice', 'settings.ttsRate'],
+};
+
 export default function Settings() {
   const { t, i18n } = useTranslation();
   const { user, refresh, setUser } = useAuth();
   const [form, setForm] = useState<Profile | null>(null);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [saved, setSaved] = useState(false);
+  const [find, setFind] = useState('');
   const [dirty, setDirty] = useState(false);
   const [hoveredAvatarKey, setHoveredAvatarKey] = useState<AvatarKey | null>(null);
   const [hintTesting, setHintTesting] = useState(false);
@@ -217,6 +227,9 @@ export default function Settings() {
     <Toggle key={key} on={gameplay[key]} onChange={(on) => setGameplay(key, on)}
       label={t(`settings.gameplay.${key}`)} help={key === 'auto_queen' ? t('settings.gameplay.autoQueenHelp') : undefined} />
   );
+  // Search looks through the names of the sections and of what is in them.
+  const wanted = find.trim().toLowerCase();
+  const found = SECTIONS.filter((s) => !wanted || [s.label, ...SEARCH_KEYS[s.id]].some((key) => JSON.stringify(t(key, { returnObjects: true })).toLowerCase().includes(wanted)));
   const ownPieces = !formTheme.pieces;
   const board = findBoard(form.board_theme);
   const pieces = findPieceSet(form.piece_set);
@@ -226,11 +239,15 @@ export default function Settings() {
       <h1 className="page-h1 mb-4 flex items-center gap-2.5"><SettingsIcon className="h-7 w-7 text-chesscom-400" />{t('settings.title')}</h1>
       <div className="card flex flex-col lg:min-h-[calc(100vh-11rem)] lg:flex-row">
         <nav aria-label={t('settings.title')} className="flex shrink-0 gap-1 overflow-x-auto border-b border-black/10 p-2 lg:w-56 lg:flex-col lg:gap-0 lg:border-b-0 lg:border-e lg:px-0 lg:py-3 dark:border-white/10">
-          {SECTIONS.map(({ id, icon: Icon, label }) => (
+          <label className="relative mx-3 mb-3 hidden lg:block">
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-chesscom-500" />
+            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={t('settings.search')} aria-label={t('settings.search')} className="input ps-9 text-sm" />
+          </label>
+          {found.map(({ id, icon: Icon, label }) => (
             <button key={id} type="button" onClick={() => openSection(id)} aria-current={section === id ? 'page' : undefined}
-              className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-sm font-bold transition-colors lg:rounded-none lg:border-s-4 lg:px-5 lg:py-3 lg:text-[15px]
+              className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-sm font-bold transition-colors lg:rounded-none lg:border-e-[3px] lg:px-5 lg:py-3 lg:text-[15px]
                 ${section === id
-                  ? 'bg-black/5 text-chesscom-900 lg:border-green-400 dark:bg-black/20 dark:text-white'
+                  ? 'bg-black/5 text-chesscom-900 lg:border-chesscom-700 dark:bg-black/20 dark:text-white dark:lg:border-white'
                   : 'border-transparent text-chesscom-500 hover:text-chesscom-900 dark:text-white/60 dark:hover:text-white'}`}>
               <Icon className="h-4 w-4 shrink-0" />{t(label)}
             </button>
@@ -283,7 +300,18 @@ export default function Settings() {
             <div className={`pointer-events-none board-theme-${board.id}`} aria-hidden="true">
               <ChessBoard fen={PREVIEW_FEN} lastMove={['g8', 'f6']} movable={false} />
             </div>
-            {!formTheme.ownsBoard && ownPieces && <div className="mt-2 text-center text-sm font-semibold text-chesscom-500">{board.name} · {pieces.name}</div>}
+            {!formTheme.ownsBoard && ownPieces && (
+              <div className="mt-3 hidden space-y-2 text-sm font-bold sm:block">
+                <div className="flex items-center gap-3">
+                  <span className="h-12 w-12 rounded border-4 border-black/10 dark:border-black/25" style={{ backgroundImage: boardImage(board), backgroundSize: '100% 100%' }} />{board.name}
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="flex h-12 w-12 items-center justify-center rounded bg-black/5 p-1 dark:bg-black/25">
+                    {pieceUrl(pieces.id, 'white', 'N') ? <img src={pieceUrl(pieces.id, 'white', 'N')!} alt="" className="h-full object-contain" /> : <DefaultPiece piece="N" />}
+                  </span>{pieces.name}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -549,13 +577,13 @@ export default function Settings() {
 /** chess.com-like switch row: the text on the left, a green switch on the right. */
 function Toggle({ on, onChange, label, help }: { on: boolean; onChange: (on: boolean) => void; label: string; help?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className="flex w-full items-center justify-between gap-4 py-2 text-start">
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold">{label}</span>
-        {help && <span className="mt-0.5 block text-xs text-chesscom-500">{help}</span>}
-      </span>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className="flex w-full items-start gap-4 py-2 text-start">
       <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? 'bg-green-400' : 'bg-chesscom-300 dark:bg-chesscom-600'}`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[inset-inline-start] ${on ? 'start-[1.375rem]' : 'start-0.5'}`} />
+      </span>
+      <span className="min-w-0 pt-0.5">
+        <span className="block text-sm font-semibold">{label}</span>
+        {help && <span className="mt-0.5 block text-xs text-chesscom-500">{help}</span>}
       </span>
     </button>
   );

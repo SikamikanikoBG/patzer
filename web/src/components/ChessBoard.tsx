@@ -128,6 +128,8 @@ export default function ChessBoard({
       // arrives via the next `set()`. Free win for blitz/bullet — the CSS
       // for premove-dest squares was already in place but the config wasn't.
       premovable: { enabled: true, showDests, castle: true },
+      // Nearer pieces in front: a 3D set reaches over the square behind.
+      addPieceZIndex: true,
       drawable: { enabled: true, defaultSnapToValidMove: true, brushes: ARROW_BRUSHES },
       // A press only selects. With autoDistance, chessground treats it as a drag that
       // has already started and snaps the piece's centre to the pointer: it jumps.
@@ -202,7 +204,8 @@ export default function ChessBoard({
 
   return (
     <div className="relative" dir="ltr">
-      <div ref={ref} style={style} />
+      {/* `isolate`: the pieces' z-index stays inside, below badges and menus. */}
+      <div ref={ref} className="isolate" style={style} />
       {promotion && (
         <PromotionPicker
           color={promotion.color}

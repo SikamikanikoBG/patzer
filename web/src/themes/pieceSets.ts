@@ -43,10 +43,21 @@ export function pieceUrl(set: string, color: 'white' | 'black', piece: PieceKey)
   return FILES[`${base}.svg`] ?? FILES[`${base}.webp`] ?? null;
 }
 
+/** The 3D sets, drawn at an angle. */
+const isTall = (set: string) => set.startsWith('staunton');
+
 export function piecesCss(set: string): string {
   return (['white', 'black'] as const).flatMap((color) => (Object.keys(PIECE_NAMES) as PieceKey[]).map((p) => {
     const url = pieceUrl(set, color, p);
-    return url && `:root[data-theme='classic'][data-pieces='${set}'] .cg-wrap:not(.default-pieces .cg-wrap) piece.${PIECE_NAMES[p]}.${color} { background-image: url("${url}"); background-size: contain; background-position: center; background-repeat: no-repeat; }`;
+    if (!url) return null;
+    const wrap = `:root[data-theme='classic'][data-pieces='${set}'] .cg-wrap:not(.default-pieces .cg-wrap)`;
+    const piece = `piece.${PIECE_NAMES[p]}.${color}`;
+    const flat = `${wrap} ${piece} { background-image: url("${url}"); background-size: contain; background-position: center; background-repeat: no-repeat; }`;
+    if (!isTall(set)) return flat;
+    // On a board a 3D piece stands on its square and reaches over the one
+    // behind it. Its picture is taller than a square, so it goes in a layer of
+    // its own; icons and menus keep the whole piece inside their box.
+    return `${flat}\n${wrap} cg-container ${piece} { background-image: none; }\n${wrap} cg-container ${piece}::before { content: ''; position: absolute; left: -1%; bottom: -13%; width: 110%; height: 140.6%; background: url("${url}") center / contain no-repeat; pointer-events: none; }`;
   })).filter(Boolean).join('\n');
 }
 

@@ -624,7 +624,8 @@
       "move_times": "Tiempo empleado en cada jugada",
       "puzzle_rating": "Mostrar la puntuación al resolver",
       "puzzle_timer": "Mostrar un cronómetro"
-    }
+    },
+    "search": "Buscar ajustes"
   },
   "admin": {
     "users": "Usuarios",

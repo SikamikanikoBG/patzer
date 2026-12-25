@@ -105,8 +105,8 @@ export default function GamesBrowser() {
 
 
   return (
-    <div className="space-y-3">
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-black/10 dark:border-white/10">
+    <div className="card space-y-3 overflow-hidden pb-3">
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-black/10 px-2 dark:border-white/10">
         {TABS.map(({ id, icon: Icon, label }) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => openTab(id)}
             className={cn('-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-[3px] px-3 py-2 text-sm font-bold', tab === id ? 'border-green-400' : 'border-transparent text-chesscom-500 hover:text-chesscom-900 dark:hover:text-white')}>
@@ -114,11 +114,8 @@ export default function GamesBrowser() {
           </button>
         ))}
       </div>
-      <h2 className="font-display text-lg font-extrabold">{t(TABS.find((x) => x.id === tab)!.label)} {data && <span className="font-semibold text-chesscom-500">({total.toLocaleString(i18n.language)})</span>}</h2>
-
-      {/* Filter bar — search + starred-only toggle. */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 flex-1">
+      <div className="px-3 sm:px-4">
+        <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-chesscom-400" />
           <input
             value={q}
@@ -136,17 +133,10 @@ export default function GamesBrowser() {
             </button>
           )}
         </div>
-        <div className="flex shrink-0 rounded-md bg-chesscom-100 p-0.5 dark:bg-black/25">
-          {([['list', List], ['grid', LayoutGrid]] as const).map(([id, Icon]) => (
-            <button key={id} type="button" onClick={() => pickView(id)} aria-pressed={view === id} aria-label={t(`review.view.${id}`)} title={t(`review.view.${id}`)}
-              className={cn('rounded p-2', view === id ? 'bg-white text-chesscom-900 shadow-soft dark:bg-chesscom-700 dark:text-white' : 'text-chesscom-500')}>
-              <Icon className="h-4 w-4" />
-            </button>
-          ))}
-        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 px-3 sm:px-4">
+        <h2 className="me-2 text-sm font-bold">{t(TABS.find((x) => x.id === tab)!.label)} {data && <span className="font-semibold text-chesscom-500">({total.toLocaleString(i18n.language)})</span>}</h2>
         {FILTER_KEYS.filter((key) => key !== 'source').map((key) => (
           <select
             key={key}
@@ -167,12 +157,20 @@ export default function GamesBrowser() {
             <FilterX className="h-3.5 w-3.5" /> {t('review.filter.clear')}
           </button>
         )}
+        <div className="ms-auto flex shrink-0 rounded-md bg-chesscom-100 p-0.5 dark:bg-black/25">
+          {([['list', List], ['grid', LayoutGrid]] as const).map(([id, Icon]) => (
+            <button key={id} type="button" onClick={() => pickView(id)} aria-pressed={view === id} aria-label={t(`review.view.${id}`)} title={t(`review.view.${id}`)}
+              className={cn('rounded p-2', view === id ? 'bg-white text-chesscom-900 shadow-soft dark:bg-chesscom-700 dark:text-white' : 'text-chesscom-500')}>
+              <Icon className="h-4 w-4" />
+            </button>
+          ))}
+        </div>
       </div>
 
       {isLoading && (
         <div className="grid gap-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="card flex h-16 animate-pulse items-center gap-3 p-3">
+            <div key={i} className="flex h-16 animate-pulse items-center gap-3 p-3">
               <div className="h-10 w-10 rounded-lg bg-chesscom-200 dark:bg-chesscom-700" />
               <div className="flex-1 space-y-1">
                 <div className="h-3 w-1/3 rounded bg-chesscom-200 dark:bg-chesscom-700" />
@@ -184,7 +182,7 @@ export default function GamesBrowser() {
       )}
 
       {!isLoading && games.length === 0 && (
-        <div className="card flex flex-col items-center justify-center gap-3 p-12 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 p-12 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-chesscom-100 text-chesscom-400 dark:bg-chesscom-800">
             <Inbox className="h-6 w-6" />
           </div>
@@ -208,9 +206,9 @@ export default function GamesBrowser() {
       {!isLoading && games.length > 0 && (
         <>
           {view === 'grid' ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{games.map((g) => <GameTile key={g.id} g={g} />)}</div>
+            <div className="grid grid-cols-2 gap-3 px-3 sm:grid-cols-3 sm:px-4 lg:grid-cols-4">{games.map((g) => <GameTile key={g.id} g={g} />)}</div>
           ) : (
-            <div className="card divide-y divide-black/5 overflow-hidden dark:divide-white/[0.06]">{games.map((g) => <GameItem key={g.id} g={g} />)}</div>
+            <div className="divide-y divide-black/5 border-t border-black/5 dark:divide-white/[0.06] dark:border-white/[0.06]">{games.map((g) => <GameItem key={g.id} g={g} />)}</div>
           )}
           {total > games.length && limit < MAX_GAMES && (
             <button type="button" onClick={() => setLimit((n) => Math.min(n + 100, MAX_GAMES))} className="btn-secondary mx-auto flex">{t('review.showMore')}</button>
@@ -285,13 +283,14 @@ function ResultBadge({ g }: { g: GameRow }) {
   return <span role="img" aria-label={t(`review.filter.result.${g.result}`)} title={t(`review.filter.result.${g.result}`)} className={cn('flex h-5 w-5 items-center justify-center rounded text-sm font-extrabold leading-none text-white', color)}>{mark}</span>;
 }
 
-function PlayerLine({ side, name, rating, accuracy }: { side: 'white' | 'black'; name: string; rating?: number | null; accuracy?: number | null }) {
+function PlayerLine({ side, name, rating, accuracy, score }: { side: 'white' | 'black'; name: string; rating?: number | null; accuracy?: number | null; score?: string }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
       <span className={cn('h-3 w-3 shrink-0 rounded-[3px]', side === 'white' ? 'bg-white ring-1 ring-black/25' : 'bg-[#1f1e1b] ring-1 ring-white/25')} />
       <span className="truncate font-semibold">{name}</span>
       {rating != null && <span className="shrink-0 text-chesscom-500">({rating})</span>}
       {accuracy != null && <span className="ms-auto shrink-0 font-mono text-xs text-chesscom-500">{fmtAccuracy(accuracy)}</span>}
+      {score && <span className={cn('w-3 shrink-0 text-center font-bold tabular-nums', accuracy == null && 'ms-auto')}>{score}</span>}
     </span>
   );
 }
@@ -322,8 +321,8 @@ export function GameItem({ g }: { g: GameRow }) {
       </div>
       <div className="min-w-0 flex-1 text-sm">
         <div className="space-y-0.5">
-          <PlayerLine side="white" name={g.white} rating={g.white_rating} accuracy={g.analyzed ? g.accuracy_white : null} />
-          <PlayerLine side="black" name={g.black} rating={g.black_rating} accuracy={g.analyzed ? g.accuracy_black : null} />
+          <PlayerLine side="white" name={g.white} rating={g.white_rating} accuracy={g.analyzed ? g.accuracy_white : null} score={s?.white} />
+          <PlayerLine side="black" name={g.black} rating={g.black_rating} accuracy={g.analyzed ? g.accuracy_black : null} score={s?.black} />
         </div>
         <div className="mt-1 truncate text-xs text-chesscom-500">{details.join(' · ')}</div>
         <div className="flex flex-wrap items-center gap-x-2 text-xs text-chesscom-500">
@@ -335,10 +334,7 @@ export function GameItem({ g }: { g: GameRow }) {
           <Status g={g} />
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2 self-start">
-        {s && <span className="flex flex-col gap-0.5 self-start text-sm font-bold leading-5 tabular-nums"><span>{s.white}</span><span>{s.black}</span></span>}
-        <ResultBadge g={g} />
-      </div>
+      <div className="shrink-0 self-start pt-3"><ResultBadge g={g} /></div>
       {/* The link covers the whole row; the star stays above it. */}
       <Link to={`/review/${g.id}`} aria-label={`${t('review.open')}: ${g.white} – ${g.black}`}
         className="shrink-0 after:absolute after:inset-0">
@@ -353,7 +349,7 @@ export function GameItem({ g }: { g: GameRow }) {
 function GameTile({ g }: { g: GameRow }) {
   const { t, i18n } = useTranslation();
   return (
-    <div className="card relative overflow-hidden transition-shadow hover:shadow-lift">
+    <div className="relative overflow-hidden rounded-md bg-black/[0.04] transition-colors hover:bg-black/[0.08] dark:bg-black/20 dark:hover:bg-black/30">
       <MiniBoard fen={finalBoard(g)} orientation={g.user_color ?? 'white'} className="w-full" />
       <div className="space-y-1 p-2.5 text-xs">
         <PlayerLine side="white" name={g.white} rating={g.white_rating} />

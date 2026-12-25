@@ -693,7 +693,8 @@
       "move_times": "Time spent on each move",
       "puzzle_rating": "Show ratings while solving",
       "puzzle_timer": "Show a timer"
-    }
+    },
+    "search": "Search settings"
   },
   "admin": {
     "users": "Users",

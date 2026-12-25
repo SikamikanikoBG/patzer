@@ -142,7 +142,7 @@ export default function LessonBoard({
 
   return (
     <div className="relative select-none" dir="ltr">
-      <div ref={ref} style={{ width: '100%', aspectRatio: '1 / 1' }} />
+      <div ref={ref} className="isolate" style={{ width: '100%', aspectRatio: '1 / 1' }} />
       <Overlay orientation={orientation} stars={stars ?? []} occupied={occupied} found={found ?? []} flashes={flashes ?? []} />
       {promotion && (
         <PromotionPicker

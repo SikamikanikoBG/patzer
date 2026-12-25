@@ -1059,8 +1059,8 @@ export default function Play() {
                 return (
                   <button key={c} type="button" onClick={() => (fromPos ? setFromColor(c as 'white' | 'black') : setColor(c))} aria-pressed={on} aria-label={t(`play.${c}`)} title={t(`play.${c}`)}
                     className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border-2 text-xl font-extrabold ${on ? 'border-green-400' : 'border-transparent opacity-80 hover:opacity-100'}
-                      ${c === 'white' ? 'bg-white text-[#312e2b] ring-1 ring-black/10' : c === 'black' ? 'bg-[#262421] text-white' : 'bg-[linear-gradient(90deg,#fff_50%,#262421_50%)] text-[#8b8987]'}`}>
-                    {c === 'random' ? '?' : <span aria-hidden>{c === 'white' ? '♔' : '♚'}</span>}
+                      ${c === 'white' ? 'bg-white text-[#312e2b] ring-1 ring-black/10' : c === 'black' ? 'bg-[#262421] text-white' : 'bg-[linear-gradient(90deg,#fff_50%,#262421_50%)] bg-origin-border text-[#8b8987]'}`}>
+                    {c === 'random' ? <span className="text-white mix-blend-difference">?</span> : <span aria-hidden>{c === 'white' ? '♔' : '♚'}</span>}
                   </button>
                 );
               })}

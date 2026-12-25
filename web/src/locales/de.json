@@ -693,7 +693,8 @@
       "move_times": "Zeit pro Zug",
       "puzzle_rating": "Wertung beim Lösen anzeigen",
       "puzzle_timer": "Stoppuhr anzeigen"
-    }
+    },
+    "search": "Einstellungen durchsuchen"
   },
   "admin": {
     "users": "Benutzer",
