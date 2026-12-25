@@ -932,6 +932,8 @@ export default function GameAnalyzer() {
                 <span className="ml-2 text-xs text-chesscom-400">{t('review.best', { san: move.best_move_san })}</span>
               )}
             </>
+          ) : pos?.san ? (
+            <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{moveLabel({ ply, san: pos.san })}</span>
           ) : <span className="italic">{t('review.startingPosition')}</span>}
         </div>
         {(!liveHintCard || move?.eval_after_cp != null) && (

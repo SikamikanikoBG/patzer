@@ -520,11 +520,13 @@ describe('GameAnalyzer → the board follows the analysis', () => {
   it('shows the move being analyzed and goes back to the start at the end', async () => {
     const run = await start();
     await tick();
-    expect(screen.getByText('1.e4', { selector: 'span' })).toBeTruthy();
+    expect(screen.getAllByText('1.e4', { selector: 'span' }).length).toBeGreaterThan(1);
     expect(screen.getByText('1 / 4')).toBeTruthy();
     run.to(2);
     await tick();
-    expect(screen.getByText('2.Nf3', { selector: 'span' })).toBeTruthy();
+    // Under the progress bar and in the move bar.
+    expect(screen.getAllByText('2.Nf3', { selector: 'span' }).length).toBeGreaterThan(1);
+    expect(screen.queryByText('starting position')).toBeNull();
     expect(screen.getByText('3 / 4')).toBeTruthy();
     run.end();
     await tick();
