@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: themes for the whole app (#93, @ayrat555)
+
+- **Pick a look.** *Settings → Appearance* has a theme picker next to light, dark and auto, saved per profile. A theme is previewed at once and only kept when you save. **Classic** is the default and looks as before.
+- **Pixel** and **Pixel Sunset**: pixel-art pieces, the m6x11 font (Latin and Cyrillic), arcade buttons and a flat board with the coordinates outside the squares.
+- **Heroes**: knights against demons from Heroes Chess by Null Tale (CC BY 4.0), on a parchment and stone board.
+- Arrows, icons and the marks on moves follow the theme. A new theme is one folder and one line: see `web/src/themes/README.md`.
+- **Hide "Star on GitHub"** in *Settings → Appearance*. Turned off, the daily request to GitHub for the count stops too.
+
+### Changed: small touches from the same work (#93, @ayrat555)
+
+- Pages fade in when they open, unless your system asks for reduced motion.
+- Resign is red text instead of a solid red block next to the board.
+- A piece no longer jumps when you press it: dragging starts once the pointer really moves.
+
 ### Added: draw arrows and circles on lesson boards (#165, #174, @argyvag)
 
 - Right-click drawing now works in Learn, as it does on the other boards. Your drawings sit next to the lesson's own arrows and stay when the lesson updates the board.

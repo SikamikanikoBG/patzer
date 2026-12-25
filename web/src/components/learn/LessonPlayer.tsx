@@ -1097,7 +1097,7 @@ function LessonDone({ refInfo, stars, bestBefore, totalBefore, next, onNext, onA
       className="mx-auto max-w-md"
     >
       <div className="card overflow-hidden text-center">
-        <div className="relative bg-gradient-to-br from-chesscom-900 via-[#3b4c2f] to-board-dark px-6 pb-6 pt-7 text-white">
+        <div className="relative bg-gradient-to-br from-chesscom-900 via-hero to-board-dark px-6 pb-6 pt-7 text-white">
           <Confetti />
           <Trophy className="mx-auto h-9 w-9 text-gold-300" />
           <div className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/60">{t('learn.lessonDone')}</div>
