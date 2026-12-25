@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Chess } from 'chess.js';
 import { buildModel, type ScoutGame } from '../src/scout/model.js';
 import { buildPrep, lineTitle, uciToSan, type PrepEngine } from '../src/scout/prep.js';
@@ -12,6 +12,9 @@ function pgn(moves: string): string {
 const game = (moves: string, color: 'white' | 'black', score: number): ScoutGame =>
   ({ pgn: pgn(moves), color, score, rating: 1400, timeClass: 'rapid', endTime: '2026-11-01T00:00:00.000Z' });
 const times = (n: number, g: ScoutGame) => Array.from({ length: n }, () => g);
+
+// The stand-in engine searches in chess.js: about 5 s for one test on a busy CI runner.
+vi.setConfig({ testTimeout: 30_000 });
 
 // A tiny stand-in for Stockfish: two plies of material, mates seen, and a
 // fixed preference between equal moves so the walk is deterministic.
