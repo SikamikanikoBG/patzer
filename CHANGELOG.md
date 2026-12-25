@@ -8,7 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added: Scout — prepare for a specific opponent (#146, @aminghuf)
 
-- **Scout** (`/scout`): type any public Chess.com or Lichess username and Patzer
+- **Scout** (open it from Players, the bot setup in Play, or the command
+  palette): type any public Chess.com or Lichess username and Patzer
   reads their recent games (50–300) and builds a model of how they play: record
   by colour, repertoire (first move, answers to 1.e4 and 1.d4), most played
   openings with their score, and style next to an average player's (captures,
@@ -24,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   often as they played them, while the position is in their games, then picks
   among Stockfish's top five the way a player of their rating and style would.
   Resumes like any bot game; saved as "<name> (clone)".
+
+### Added: draw arrows and circles on lesson boards (#165, #174, @argyvag)
+
+- Right-click drawing now works in Learn, as it does on the other boards. Your drawings sit next to the lesson's own arrows and stay when the lesson updates the board.
 
 ## [7.37.1] — 2026-12-25
 
