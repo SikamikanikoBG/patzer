@@ -17,12 +17,14 @@ interface Props {
   maxHeight?: number | string;
   /** Plies to make stand out (the rest is dimmed) — see MoveRow. */
   highlight?: Set<number> | null;
+  /** Seconds spent on each move, when the game has clock times. */
+  times?: (number | null)[] | null;
 }
 
 // Two-column move-pair-per-row list. The badge sits to the right of each SAN,
 // the current half-move is highlighted, and the row's left edge is tinted by
 // the worst classification in the pair (matching chess.com Game Review).
-export default function MoveList({ moves, current, onSelect, phaseSplit, maxHeight = 420, highlight }: Props) {
+export default function MoveList({ moves, current, onSelect, phaseSplit, maxHeight = 420, highlight, times }: Props) {
   const { t } = useTranslation();
   const rows: { num: number; white?: Move; black?: Move }[] = [];
   for (let i = 0; i < moves.length; i += 2) {
@@ -68,6 +70,7 @@ export default function MoveList({ moves, current, onSelect, phaseSplit, maxHeig
               current={current}
               onSelect={onSelect}
               highlight={highlight}
+              times={times}
             />
           </Fragment>
         );

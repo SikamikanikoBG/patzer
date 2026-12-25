@@ -2,7 +2,8 @@
   "app": {
     "name": "Patzer",
     "tagline": "Votre Chess.com privé.",
-    "home": "Accueil"
+    "home": "Accueil",
+    "other": "Autres"
   },
   "common": {
     "save": "Enregistrer",
@@ -199,6 +200,20 @@
       "normalBot": "Plutôt un bot normal",
       "book": "Coup de {{name}} lui-même ici ({{san}} : {{games}}/{{total}} parties)",
       "scout": "Jouer contre le clone d’un vrai joueur"
+    },
+    "confirmMove": "Confirmer le coup",
+    "bots": {
+      "count": "{{n}} bots",
+      "says": {
+        "steady": "Jouons une belle partie tranquille.",
+        "attacker": "Je vise toujours le roi. Protégez le vôtre !",
+        "grabber": "Si une pièce est libre, je la prends.",
+        "solid": "Il vous faudra de la patience pour me passer.",
+        "queen": "Ma dame aime sortir tôt.",
+        "knights": "Attention à mes cavaliers. Ils sautent !",
+        "bishops": "J'adore les longues diagonales.",
+        "pawns": "Petits pions, en avant !"
+      }
     }
   },
   "review": {
@@ -440,7 +455,14 @@
       },
       "clear": "Effacer les filtres",
       "noMatch": "Aucune partie ne correspond à ces filtres."
-    }
+    },
+    "open": "Analyser",
+    "view": {
+      "list": "Liste",
+      "grid": "Grille"
+    },
+    "showMore": "Afficher plus",
+    "moveCount": "{{n}} coups"
   },
   "classification": {
     "brilliant": "Brillant",
@@ -641,7 +663,36 @@
       "classic": "Clochettes claires — les sons originaux de Patzer.",
       "soft": "Notes chaleureuses de marimba en bois, assorties aux sons des coups."
     },
-    "soundSetPreview": "Aperçu"
+    "soundSetPreview": "Aperçu",
+    "section": {
+      "board": "Échiquier et pièces",
+      "gameplay": "Partie",
+      "interface": "Interface"
+    },
+    "look": {
+      "boards": "Échiquiers",
+      "pieces": "Pièces",
+      "sounds": "Sons",
+      "themeOwn": "Le thème {{theme}} a les siens. Choisissez Classic dans Interface pour pouvoir choisir ici."
+    },
+    "bio": "Courte bio",
+    "bioHelp": "50 caractères au maximum",
+    "gameplay": {
+      "auto_queen": "Toujours promouvoir en dame",
+      "autoQueenHelp": "Maintenez Alt en jouant pour choisir une autre pièce.",
+      "confirm_resign": "Confirmer l'abandon",
+      "confirm_move": "Confirmer chaque coup",
+      "legal_moves": "Afficher les coups légaux",
+      "premoves": "Coups anticipés (premoves)",
+      "focus_mode": "Mode concentration : masquer le menu pendant la partie",
+      "white_bottom": "Les blancs toujours en bas",
+      "low_time_warning": "Son quand il reste peu de temps",
+      "eval_bar": "Barre d'évaluation",
+      "move_icons": "Notes des coups dans la liste",
+      "move_times": "Temps passé sur chaque coup",
+      "puzzle_rating": "Afficher le classement pendant la résolution",
+      "puzzle_timer": "Afficher un chronomètre"
+    }
   },
   "admin": {
     "users": "Utilisateurs",
@@ -1796,6 +1847,33 @@
       "lineMeta": "{{games}} parties · variantes : {{branches}}",
       "drill": "S'entraîner",
       "drillName": "{{line}} (contre {{name}})"
+    }
+  },
+  "profile": {
+    "tab": {
+      "overview": "Aperçu",
+      "games": "Parties",
+      "stats": "Statistiques",
+      "awards": "Récompenses"
+    },
+    "edit": "Modifier le profil",
+    "addBio": "Ajouter une courte bio",
+    "offline": "hors ligne",
+    "yourTheme": "Votre échiquier",
+    "skill": {
+      "type": "Type",
+      "rating": "Classement",
+      "games": "Parties",
+      "openings": "Ouvertures",
+      "tactics": "Tactique",
+      "strategy": "Stratégie",
+      "endgames": "Finales"
+    },
+    "skillHelp": {
+      "openings": "Votre précision dans l’ouverture",
+      "tactics": "Part de vos occasions tactiques saisies",
+      "strategy": "Votre précision en milieu de partie",
+      "endgames": "Votre précision en finale"
     }
   }
 }

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { api } from '../api';
 import { useStarPreview } from '../components/GitHubStar';
 import { useAuth, type Profile, type User } from '../state/auth';
@@ -28,7 +29,7 @@ afterEach(cleanup);
 
 describe('Settings appearance preview', () => {
   it('shows a picked theme and scheme at once, without saving', () => {
-    render(<Settings />);
+    render(<MemoryRouter initialEntries={['/settings?section=interface']}><Settings /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Pixel Sunset' }));
     expect(root().dataset.theme).toBe('pixel-sunset');
     fireEvent.click(screen.getByRole('button', { name: 'settings.siteThemeDark' }));
@@ -37,7 +38,7 @@ describe('Settings appearance preview', () => {
   });
 
   it("credits the selected theme's art and fonts, and nothing for Classic", () => {
-    render(<Settings />);
+    render(<MemoryRouter initialEntries={['/settings?section=interface']}><Settings /></MemoryRouter>);
     expect(screen.queryByRole('link', { name: /m6x11/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Pixel Sunset' }));
     expect(screen.getByRole('link', { name: /Daniel Linssen/ }).getAttribute('href')).toBe('https://managore.itch.io/m6x11');
@@ -46,16 +47,16 @@ describe('Settings appearance preview', () => {
   });
 
   it('previews hiding the GitHub star, and goes back when leaving without saving', () => {
-    const { unmount } = render(<Settings />);
+    const { unmount } = render(<MemoryRouter initialEntries={['/settings?section=interface']}><Settings /></MemoryRouter>);
     expect(useStarPreview.getState().preview).toBe(true);
-    fireEvent.click(screen.getByRole('checkbox', { name: /settings\.showGithubStar/ }));
+    fireEvent.click(screen.getByRole('switch', { name: /settings\.showGithubStar/ }));
     expect(useStarPreview.getState().preview).toBe(false);
     unmount();
     expect(useStarPreview.getState().preview).toBeNull();
   });
 
   it('goes back to the saved look when leaving without saving', () => {
-    const { unmount } = render(<Settings />);
+    const { unmount } = render(<MemoryRouter initialEntries={['/settings?section=interface']}><Settings /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Pixel Sunset' }));
     fireEvent.click(screen.getByRole('button', { name: 'settings.siteThemeDark' }));
     unmount();
@@ -65,7 +66,7 @@ describe('Settings appearance preview', () => {
 
   it('keeps the look after saving, even when the page unmounts', async () => {
     vi.mocked(api.patch).mockResolvedValue({ profile: { ...profile, ui_theme: 'pixel-sunset' } });
-    const { unmount } = render(<Settings />);
+    const { unmount } = render(<MemoryRouter initialEntries={['/settings?section=interface']}><Settings /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Pixel Sunset' }));
     fireEvent.click(screen.getByRole('button', { name: /settings\.save|common\.save/ }));
     await waitFor(() => expect(useAuth.getState().user?.profile.ui_theme).toBe('pixel-sunset'));

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw, ScanSearch, Star, Menu } from 'lucide-react';
+import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw, ScanSearch, Star, Menu, Clock } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from 'framer-motion';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
@@ -23,9 +23,11 @@ import { ReconnectingSocket, type SocketLike } from '../lib/reconnectingSocket';
 import { soundForMove, inferMoveFlagsFromSan, playSound } from '../lib/sounds';
 import type { Difficulty, Classification } from '../types';
 import { parseFromPosition } from '../lib/fromPosition';
+import BotPicker, { BotFace } from '../components/BotPicker';
+import { findBot, lastOpponent, rememberOpponent } from '../lib/bots';
+import { useGameplay } from '../lib/gameplay';
 import { useFocusMode, useImmersive } from '../state/immersive';
 
-const DIFFICULTIES: Difficulty[] = ['kid','beginner','easy','medium','hard','master','stockfish'];
 const TIME_CONTROLS = ['untimed','bullet','blitz','rapid','classical'] as const;
 
 interface Move { ply: number; san: string; uci: string; classification?: Classification }
@@ -138,7 +140,8 @@ interface CloneInfo { id: number; username: string; rating: number | null }
 
 interface ResumableBot {
   opponent?: { id: number; username: string } | null;
-  difficulty: Difficulty;
+  /** An engine level or the id of a bot (lib/bots.ts). */
+  difficulty: string;
   user_color: 'white' | 'black';
   time_control: string;
   ply: number;
@@ -175,10 +178,11 @@ export default function Play() {
   useImmersive(phase !== 'setup');
   // On a computer a game hides the sidebar; the button by the board brings it back.
   const [showSidebar, setShowSidebar] = useState(false);
-  useFocusMode(phase !== 'setup' && !showSidebar);
+  const gameplay = useGameplay();
+  useFocusMode(gameplay.focus_mode && phase !== 'setup' && !showSidebar);
   const [setupTab, setSetupTab] = useState<'bot' | 'friend'>(params.get('tab') === 'friend' ? 'friend' : 'bot');
 
-  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const [difficulty, setDifficulty] = useState<string>(lastOpponent);
   const [color, setColor] = useState<'white' | 'black' | 'random'>(
     colorParam === 'black' || colorParam === 'random' ? colorParam : 'white');
   // The clone offered on the setup screen, and the one in the game being played.
@@ -215,7 +219,10 @@ export default function Play() {
   const [rematchDeclined, setRematchDeclined] = useState(false);
   const userColorRef = useRef<'white' | 'black'>('white');
   useEffect(() => { userColorRef.current = userColor; }, [userColor]);
-  const orientation: 'white' | 'black' = flipped ? (userColor === 'white' ? 'black' : 'white') : userColor;
+  const homeSide = gameplay.white_bottom ? 'white' : userColor;
+  const orientation: 'white' | 'black' = flipped ? (homeSide === 'white' ? 'black' : 'white') : homeSide;
+  // Settings → Gameplay → Confirm each move: the move on the board, not sent yet.
+  const [confirming, setConfirming] = useState<string | null>(null);
   const [whiteMs, setWhiteMs] = useState(0);
   const [blackMs, setBlackMs] = useState(0);
   const [result, setResult] = useState<GameResult | null>(null);
@@ -396,6 +403,7 @@ export default function Play() {
   };
 
   function startBot() {
+    if (!cloneSetup) rememberOpponent(difficulty);
     const finalColor = fromPos ? fromColor : color === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : color;
     setUserColor(finalColor);
     userColorRef.current = finalColor;
@@ -702,8 +710,12 @@ export default function Play() {
    *  queued; otherwise adds to the premove queue. */
   function onBoardMove(uci: string) {
     const myTurnNow = boardTurn === userColor && premoves.length === 0;
-    if (myTurnNow) { attemptMove(uci); return; }
-    if (phase !== 'playing' || isBrowsing || blunder || previewing) return;
+    if (myTurnNow) {
+      if (gameplay.confirm_move) { playLocally(fen, uci, false); setConfirming(uci); }
+      else attemptMove(uci);
+      return;
+    }
+    if (!gameplay.premoves || phase !== 'playing' || isBrowsing || blunder || previewing) return;
     const from = uci.slice(0, 2), to = uci.slice(2, 4);
     const promotion = uci.slice(4) || undefined;
     let san = '';
@@ -750,8 +762,15 @@ export default function Play() {
     socket().send({ type: 'move', uci });
   }
 
+  function confirmMove() {
+    if (!confirming) return;
+    setConfirming(null);
+    attemptMove(confirming);
+  }
+
   function tryAnotherMove() {
     setBlunder(null);
+    setConfirming(null);
     setPending(null);
     forceBoardSync(); // roll back the chessground visual to the authoritative FEN
   }
@@ -759,7 +778,7 @@ export default function Play() {
   function resign() { clearHint(); socket().send({ type: 'resign' }); }
   /** First tap arms Resign, second tap (while armed) actually resigns. */
   function handleResignClick() {
-    if (!resignArmed) { setResignArmed(true); return; }
+    if (gameplay.confirm_resign && !resignArmed) { setResignArmed(true); return; }
     setResignArmed(false);
     resign();
   }
@@ -769,7 +788,16 @@ export default function Play() {
     return () => window.clearTimeout(id);
   }, [resignArmed]);
   // A move or the game ending disarms it, so a stale first tap never carries over.
-  useEffect(() => { setResignArmed(false); }, [phase, moves.length]);
+  useEffect(() => { setResignArmed(false); setConfirming(null); }, [phase, moves.length]);
+  // One warning per game when your clock runs low: at 30 s, in bullet at 10 s.
+  const lowTimeWarned = useRef(false);
+  const myMs = userColor === 'white' ? whiteMs : blackMs;
+  useEffect(() => {
+    if (phase !== 'playing') { lowTimeWarned.current = false; return; }
+    if (tc === 'untimed' || lowTimeWarned.current || myMs <= 0 || myMs > (tc === 'bullet' ? 10_000 : 30_000)) return;
+    lowTimeWarned.current = true;
+    if (gameplay.low_time_warning) playSound('low_time');
+  }, [phase, tc, myMs, gameplay.low_time_warning]);
   const resignLabel = resignArmed ? t('play.resignConfirm') : t('play.resign');
   const sendType = (type: string) => socket().send({ type });
   const offerDraw = () => sendType('offer_draw');
@@ -851,8 +879,8 @@ export default function Play() {
   // Only offer more premoves while the shadow still has us to move — a queued
   // move that gives check leaves a position chess.js won't continue from, and
   // guessing past that point is fiction.
-  const canQueueMore = shadowTurn === userColor && premoves.length < MAX_PREMOVES;
-  const movable = phase === 'playing' && !blunder && !previewing && !isBrowsing
+  const canQueueMore = gameplay.premoves && shadowTurn === userColor && premoves.length < MAX_PREMOVES;
+  const movable = phase === 'playing' && !blunder && !previewing && !confirming && !isBrowsing
     && (boardTurn === userColor ? true : canQueueMore);
   const canRequestBotHint = phase === 'playing' && botReady && connected && turn === userColor && !isBrowsing && !pending;
   // Game Review records a hint only once it is on screen for the live position;
@@ -895,8 +923,8 @@ export default function Play() {
         {/* As on chess.com: the board you are about to play on, and the choices beside it. */}
         {isDesktop && (
           <div className="flex min-w-0 max-w-[calc(100vh-11rem)] flex-1 flex-col justify-center">
-            <SetupPlayer name={cloneSetup && !fromPos ? cloneSetup.username : setupTab === 'friend' ? t('play.tabFriend') : t(`play.diff.${difficulty}`)}>
-              {setupTab === 'friend' ? <UsersIcon className="h-5 w-5" /> : <Bot className="h-5 w-5" />}
+            <SetupPlayer name={cloneSetup && !fromPos ? cloneSetup.username : setupTab === 'friend' ? t('play.tabFriend') : opponentName(difficulty, t)}>
+              {setupTab === 'friend' ? <UsersIcon className="h-5 w-5" /> : <BotFace bot={cloneSetup && !fromPos ? null : findBot(difficulty)} className="h-8 w-8 text-xl" />}
             </SetupPlayer>
             <div className={`board-theme-${user?.profile.board_theme ?? 'green'}`} data-testid="setup-board">
               <ChessBoard fen={fromPos?.at ?? START_FEN} orientation={fromPos ? fromColor : color === 'black' ? 'black' : 'white'} movable={false} />
@@ -929,7 +957,7 @@ export default function Play() {
                     {live.bot.opponent
                       ? t('play.resume.clone', { name: live.bot.opponent.username })
                       : t('play.resume.bot', {
-                        difficulty: t(`play.diff.${live.bot.difficulty}`),
+                        difficulty: opponentName(live.bot.difficulty, t),
                         defaultValue: 'Against {{difficulty}}',
                       })}
                   </div>
@@ -1002,19 +1030,7 @@ export default function Play() {
               </div>
             ) : (
             <div>
-              <div className="label mb-2">{t('play.difficulty')}</div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
-                {DIFFICULTIES.map((d) => (
-                  <button key={d} onClick={() => setDifficulty(d)}
-                    className={`rounded-md border p-3 text-left transition-colors
-                      ${difficulty === d
-                        ? 'border-green-500 bg-green-500 text-white shadow-soft'
-                        : 'border-chesscom-200 bg-white hover:border-chesscom-300 dark:border-transparent dark:bg-chesscom-700 dark:hover:bg-chesscom-600'}`}>
-                    <div className="text-sm font-semibold">{t(`play.diff.${d}`)}</div>
-                    <div className={`mt-1 text-xs ${difficulty === d ? 'opacity-90' : 'text-chesscom-500'}`}>{t(`play.diffDesc.${d}`)}</div>
-                  </button>
-                ))}
-              </div>
+              <BotPicker value={difficulty} onPick={setDifficulty} />
               {!fromPos && (
                 <Link to="/scout" className="btn-ghost mt-2 text-xs lg:hidden">
                   <ScanSearch className="h-4 w-4" /> {t('play.clone.scout')}
@@ -1022,30 +1038,6 @@ export default function Play() {
               )}
             </div>
             )}
-            <div>
-              <div className="label mb-2">{t('play.color')}</div>
-              {fromPos ? (
-                <div className="grid grid-cols-2 gap-2">
-                  {(['white', 'black'] as const).map((c) => (
-                    <button key={c} onClick={() => setFromColor(c)} className={`btn ${fromColor === c ? 'btn-primary' : 'btn-secondary'}`}>{t(`play.${c}`)}</button>
-                  ))}
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 gap-2">
-                  {(['white','random','black'] as const).map((c) => (
-                    <button key={c} onClick={() => setColor(c)} className={`btn ${color === c ? 'btn-primary' : 'btn-secondary'}`}>{t(`play.${c}`)}</button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div>
-              <div className="label mb-2">{t('play.timeControl')}</div>
-              <div className="flex flex-wrap gap-2">
-                {TIME_CONTROLS.map((t2) => (
-                  <button key={t2} onClick={() => setTc(t2)} className={`btn ${tc === t2 ? 'btn-primary' : 'btn-secondary'}`}>{t(`play.tc.${t2}`)}</button>
-                ))}
-              </div>
-            </div>
           </div>
         )}
 
@@ -1054,6 +1046,25 @@ export default function Play() {
         {/* Always in reach: under the panel's choices, and on a phone above the tab bar. */}
         {setupTab === 'bot' && (
           <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 shrink-0 lg:static lg:p-4 lg:pt-2">
+            <div className="mb-3 flex items-center gap-2 rounded-md bg-white p-1 lg:bg-transparent lg:p-0 dark:bg-chesscom-800 lg:dark:bg-transparent">
+              <label className="relative min-w-0 flex-1">
+                <span className="sr-only">{t('play.timeControl')}</span>
+                <Clock className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-chesscom-500" />
+                <select value={tc} onChange={(e) => setTc(e.target.value as typeof tc)} className="h-11 w-full cursor-pointer appearance-none rounded-md border-0 bg-chesscom-100 pe-3 ps-9 text-sm font-bold dark:bg-white/[0.08] dark:[&>option]:bg-chesscom-800">
+                  {TIME_CONTROLS.map((k) => <option key={k} value={k}>{t(`play.tc.${k}`)}</option>)}
+                </select>
+              </label>
+              {(fromPos ? (['white', 'black'] as const) : (['white', 'random', 'black'] as const)).map((c) => {
+                const on = (fromPos ? fromColor : color) === c;
+                return (
+                  <button key={c} type="button" onClick={() => (fromPos ? setFromColor(c as 'white' | 'black') : setColor(c))} aria-pressed={on} aria-label={t(`play.${c}`)} title={t(`play.${c}`)}
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border-2 text-xl font-extrabold ${on ? 'border-green-400' : 'border-transparent opacity-80 hover:opacity-100'}
+                      ${c === 'white' ? 'bg-white text-[#312e2b] ring-1 ring-black/10' : c === 'black' ? 'bg-[#262421] text-white' : 'bg-[linear-gradient(90deg,#fff_50%,#262421_50%)] text-[#8b8987]'}`}>
+                    {c === 'random' ? '?' : <span aria-hidden>{c === 'white' ? '♔' : '♚'}</span>}
+                  </button>
+                );
+              })}
+            </div>
             <button onClick={startBot} className="btn-primary h-14 w-full text-xl"><Swords className="h-5 w-5" />{t('play.start')}</button>
           </div>
         )}
@@ -1098,7 +1109,8 @@ export default function Play() {
   const oppLabel = opponent ? opponent.display_name
     : clone ? t('play.clone.label', { name: clone.username })
     : pvpGameId ? (userColor === 'white' ? t('play.black') : t('play.white'))
-    : t(`play.diff.${difficulty}`);
+    : findBot(difficulty)?.name ?? t(`play.diff.${difficulty}`);
+  const oppBot = pvpGameId || clone ? null : findBot(difficulty);
   const isPvP = !!pvpGameId;
   const oppDisconnected = isPvP && opponent && !opponent.online;
   const hintDisabled = hintLoading || (isPvP ? isBrowsing : !canRequestBotHint);
@@ -1171,6 +1183,12 @@ export default function Play() {
   );
   const premovesNode = (
     <>
+      {confirming && (
+        <div className="mt-2 flex gap-2">
+          <button onClick={confirmMove} className="btn-primary h-11 flex-1"><Check className="h-5 w-5" />{t('play.confirmMove')}</button>
+          <button onClick={tryAnotherMove} className="btn-secondary h-11 px-4" aria-label={t('common.cancel')} title={t('common.cancel')}><X className="h-5 w-5" /></button>
+        </div>
+      )}
       {phase === 'playing' && clone && bookNote && (
         <div className="mt-2 text-center text-xs text-chesscom-500">
           {t('play.clone.book', { name: clone.username, san: bookNote.san, games: bookNote.games, total: bookNote.total })}
@@ -1200,10 +1218,18 @@ export default function Play() {
       <CapturedPieces fen={fen} side={side} />
     </div>
   );
-  const topClock = <ClockBar timeMs={userColor === 'white' ? blackMs : whiteMs} active={turn !== userColor} label={oppLabel} flip />;
-  const bottomClock = <ClockBar timeMs={userColor === 'white' ? whiteMs : blackMs} active={turn === userColor} label={user?.profile.display_name ?? (userColor === 'white' ? t('play.white') : t('play.black'))} />;
-  const topCaptured = <div className="my-1"><CapturedPieces fen={fen} side={userColor === 'white' ? 'black' : 'white'} /></div>;
-  const bottomCaptured = <div className="my-1"><CapturedPieces fen={fen} side={userColor} /></div>;
+  // Whoever's pieces are at the bottom of the board is at the bottom beside it too.
+  const topColor = orientation === 'white' ? 'black' : 'white';
+  const nameOf = (side: 'white' | 'black') => (side === oppColor ? oppLabel : user?.profile.display_name ?? t(`play.${side}`));
+  const player = (side: 'white' | 'black') => (side === oppColor
+    ? sidePlayer(oppColor, oppLabel, isPvP ? '♟' : <BotFace bot={oppBot} className="h-full w-full text-6xl" />)
+    : sidePlayer(userColor, nameOf(userColor), user?.profile.avatar_emoji ?? '♟'));
+  const timeOf = (side: 'white' | 'black') => (side === 'white' ? whiteMs : blackMs);
+  const sideClock = (side: 'white' | 'black') => tc !== 'untimed' && <SideClock color={side} timeMs={timeOf(side)} active={phase === 'playing' && turn === side} />;
+  const topClock = <ClockBar timeMs={timeOf(topColor)} active={turn === topColor} label={nameOf(topColor)} flip />;
+  const bottomClock = <ClockBar timeMs={timeOf(orientation)} active={turn === orientation} label={nameOf(orientation)} />;
+  const topCaptured = <div className="my-1"><CapturedPieces fen={fen} side={topColor} /></div>;
+  const bottomCaptured = <div className="my-1"><CapturedPieces fen={fen} side={orientation} /></div>;
 
   return (
     <div className="pb-24 lg:pb-0">
@@ -1214,17 +1240,17 @@ export default function Play() {
         {isDesktop && (
           <div className="flex w-[130px] shrink-0 flex-col justify-between xl:w-[190px]" data-testid="players-column">
             <div>
-              <button onClick={() => setShowSidebar((v) => !v)} className="btn-ghost mb-2 h-9 w-9 p-0" title={t('common.menu', { defaultValue: 'Menu' })} aria-label={t('common.menu', { defaultValue: 'Menu' })} aria-pressed={showSidebar}>
+              {gameplay.focus_mode && <button onClick={() => setShowSidebar((v) => !v)} className="btn-ghost mb-2 h-9 w-9 p-0" title={t('common.menu', { defaultValue: 'Menu' })} aria-label={t('common.menu', { defaultValue: 'Menu' })} aria-pressed={showSidebar}>
                 <Menu className="h-5 w-5" />
-              </button>
-              {sidePlayer(oppColor, oppLabel, isPvP ? '♟' : <Bot className="h-12 w-12 text-[#8fc7f0]" />)}
+              </button>}
+              {player(topColor)}
             </div>
             <div className="mx-auto w-full max-w-[140px] space-y-4 text-center text-sm">
-              {tc !== 'untimed' && <SideClock color={oppColor} timeMs={userColor === 'white' ? blackMs : whiteMs} active={phase === 'playing' && turn !== userColor} />}
+              {sideClock(topColor)}
               {phase === 'playing' && <div>{statusNode}</div>}
-              {tc !== 'untimed' && <SideClock color={userColor} timeMs={userColor === 'white' ? whiteMs : blackMs} active={phase === 'playing' && turn === userColor} />}
+              {sideClock(orientation)}
             </div>
-            {sidePlayer(userColor, user?.profile.display_name ?? '', user?.profile.avatar_emoji ?? '♟')}
+            {player(orientation)}
           </div>
         )}
         <div className="w-full min-w-0 lg:flex-1">
@@ -1242,6 +1268,7 @@ export default function Play() {
                 lastMove={displayedLastMove as never}
                 arrows={isBrowsing ? [] : ([...boardArrows, ...premoveArrows] as never[])}
                 resetKey={boardKey}
+                autoQueen={gameplay.auto_queen}
               />
               {/* Living pieces (kid mode) — emoji moods over each of the
                   viewer's pieces. Gated on profile flag + audience='kid' so
@@ -1626,6 +1653,12 @@ function TabButton({ active, onClick, icon: Icon, children }: { active: boolean;
       <Icon className="h-6 w-6" /> <span className="max-w-full truncate">{children}</span>
     </button>
   );
+}
+
+/** "Kiki (1150)", or the engine at its level. */
+function opponentName(id: string, t: (key: string) => string): string {
+  const bot = findBot(id);
+  return bot ? `${bot.name} (${bot.rating})` : `Stockfish · ${t(`play.diff.${id}`)}`;
 }
 
 /** Who sits on each side of the board while you choose a game. */

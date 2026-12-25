@@ -2,7 +2,8 @@
   "app": {
     "name": "Patzer",
     "tagline": "Your private Chess.com.",
-    "home": "Home"
+    "home": "Home",
+    "other": "Other"
   },
   "common": {
     "save": "Save",
@@ -199,6 +200,20 @@
       "normalBot": "Normal bot instead",
       "book": "{{name}}'s own move here ({{san}}: {{games}}/{{total}} games)",
       "scout": "Play a clone of a real player"
+    },
+    "confirmMove": "Confirm move",
+    "bots": {
+      "count": "{{n}} bots",
+      "says": {
+        "steady": "Let's have a nice, calm game.",
+        "attacker": "I always go for the king. Keep yours safe!",
+        "grabber": "If a piece is free, I'm taking it.",
+        "solid": "You will need patience to get past me.",
+        "queen": "My queen likes to come out early.",
+        "knights": "Watch out for my knights. They jump!",
+        "bishops": "I love long diagonals.",
+        "pawns": "Little pawns, forward!"
+      }
     }
   },
   "review": {
@@ -440,7 +455,14 @@
       },
       "clear": "Clear filters",
       "noMatch": "No games match these filters."
-    }
+    },
+    "open": "Review",
+    "view": {
+      "list": "List",
+      "grid": "Grid"
+    },
+    "showMore": "Show more",
+    "moveCount": "{{n}} moves"
   },
   "classification": {
     "brilliant": "Brilliant",
@@ -641,7 +663,36 @@
       "classic": "Bright bells — the original Patzer sounds.",
       "soft": "Warm wooden marimba notes that match the move sounds."
     },
-    "soundSetPreview": "Preview"
+    "soundSetPreview": "Preview",
+    "section": {
+      "board": "Board & pieces",
+      "gameplay": "Gameplay",
+      "interface": "Interface"
+    },
+    "look": {
+      "boards": "Boards",
+      "pieces": "Pieces",
+      "sounds": "Sounds",
+      "themeOwn": "The {{theme}} theme brings its own. Pick Classic under Interface to choose here."
+    },
+    "bio": "Short bio",
+    "bioHelp": "Up to 50 characters",
+    "gameplay": {
+      "auto_queen": "Always promote to queen",
+      "autoQueenHelp": "Hold Alt while moving to choose another piece.",
+      "confirm_resign": "Confirm resigning",
+      "confirm_move": "Confirm each move",
+      "legal_moves": "Show legal moves",
+      "premoves": "Premoves",
+      "focus_mode": "Focus mode: hide the menu during a game",
+      "white_bottom": "White always at the bottom",
+      "low_time_warning": "Sound when your time runs low",
+      "eval_bar": "Evaluation bar",
+      "move_icons": "Move ratings in the move list",
+      "move_times": "Time spent on each move",
+      "puzzle_rating": "Show ratings while solving",
+      "puzzle_timer": "Show a timer"
+    }
   },
   "admin": {
     "users": "Users",
@@ -1796,6 +1847,33 @@
       "lineMeta": "{{games}} games · side lines: {{branches}}",
       "drill": "Drill",
       "drillName": "{{line}} (vs {{name}})"
+    }
+  },
+  "profile": {
+    "tab": {
+      "overview": "Overview",
+      "games": "Games",
+      "stats": "Stats",
+      "awards": "Awards"
+    },
+    "edit": "Edit profile",
+    "addBio": "Add a short bio",
+    "offline": "offline",
+    "yourTheme": "Your theme",
+    "skill": {
+      "type": "Type",
+      "rating": "Rating",
+      "games": "Games",
+      "openings": "Openings",
+      "tactics": "Tactics",
+      "strategy": "Strategy",
+      "endgames": "Endgames"
+    },
+    "skillHelp": {
+      "openings": "Your accuracy in the opening",
+      "tactics": "How many of your tactical chances you took",
+      "strategy": "Your accuracy in the middlegame",
+      "endgames": "Your accuracy in the endgame"
     }
   }
 }

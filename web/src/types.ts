@@ -99,6 +99,12 @@ export interface GameRow {
   analyzing?: number;
   /** How far that running analysis is, 0–100; null when none is running. */
   analysis_percent?: number | null;
+  /** From the PGN: the last position, full moves, how it ended (`play.reason.*`) and the players' ratings. */
+  final_fen?: string | null;
+  move_count?: number;
+  ending?: string | null;
+  white_rating?: number | null;
+  black_rating?: number | null;
 }
 
 export interface RatingRow {

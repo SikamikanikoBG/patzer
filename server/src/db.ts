@@ -153,6 +153,9 @@ ensureColumn('profiles', 'sound_set', `TEXT NOT NULL DEFAULT 'classic'`);
 // Move / capture / castle sounds: 'classic' = the synthesized wood knocks
 // (default, unchanged), 'board' = recordings of real pieces on a board.
 ensureColumn('profiles', 'move_sound_set', `TEXT NOT NULL DEFAULT 'classic'`);
+// Settings → Gameplay: the switches the player changed, as JSON.
+ensureColumn('profiles', 'gameplay_json', `TEXT NOT NULL DEFAULT '{}'`);
+ensureColumn('profiles', 'bio', `TEXT NOT NULL DEFAULT ''`);
 ensureColumn('games', 'opponent_user_id', `INTEGER REFERENCES users(id) ON DELETE SET NULL`);
 // PvP clock persistence — without these a refresh during a blitz game silently
 // reset both clocks to the time control's initial. last_move_at is needed so

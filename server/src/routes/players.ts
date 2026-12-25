@@ -11,6 +11,7 @@ import { db } from '../db.js';
 import { requireAuth } from '../auth/middleware.js';
 import { onlineUserIds } from '../ws/lobby.js';
 import { GLICKO_DEFAULTS, PROVISIONAL_RD_THRESHOLD, PROVISIONAL_GAMES } from '../chess/glicko.js';
+import { ratingSeries } from '../chess/gameFacts.js';
 import type { TimeClass } from '../chess/timeClass.js';
 
 const router = new Hono();
@@ -109,9 +110,9 @@ router.get('/:id', (c) => {
   if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'invalid_id' }, 400);
 
   const player = db.prepare(`
-    SELECT u.id, u.username, u.created_at, p.display_name, p.avatar_emoji, p.audience
+    SELECT u.id, u.username, u.created_at, p.display_name, p.avatar_emoji, p.bio
     FROM users u JOIN profiles p ON p.user_id = u.id WHERE u.id = ?
-  `).get(id) as { id: number; username: string; created_at: string; display_name: string; avatar_emoji: string; audience: string } | undefined;
+  `).get(id) as { id: number; username: string; created_at: string; display_name: string; avatar_emoji: string; bio: string } | undefined;
   if (!player) return c.json({ error: 'not_found' }, 404);
 
   // ── Lifetime record ──────────────────────────────────────────────────────
@@ -161,6 +162,21 @@ router.get('/:id', (c) => {
   };
   for (const r of rRows) ratings[r.time_class] = shapeRating(r.time_class, r);
 
+  // The curve on the rating cards: the last 90 days, thinned to what fits one.
+  const series = ratingSeries(id);
+  const cutoff = new Date(Date.now() - 90 * 86_400_000).toISOString();
+  const rating_series = Object.fromEntries(Object.entries(series).map(([tc, points]) => {
+    const recent = points.filter((p) => p.t >= cutoff.slice(0, 10));
+    const shown = recent.length > 1 ? recent : points.slice(-30);
+    const step = Math.max(1, Math.ceil(shown.length / 60));
+    return [tc, {
+      games: points.length,
+      rating: points.at(-1)?.r ?? null,
+      change: shown.length > 1 ? shown.at(-1)!.r - shown[0]!.r : null,
+      points: shown.filter((_, i) => i % step === 0 || i === shown.length - 1).map((p) => p.r),
+    }];
+  }));
+
   // ── Recent games (public view) ───────────────────────────────────────────
   const recent_games = db.prepare(`
     SELECT id, white, black, result, user_color, time_control, time_class, opening_name, end_time, source
@@ -195,6 +211,7 @@ router.get('/:id', (c) => {
       display_name: player.display_name,
       avatar_emoji: player.avatar_emoji,
       created_at: player.created_at,
+      bio: player.bio,
       online: new Set(onlineUserIds()).has(player.id),
       is_me: player.id === me.id,
     },
@@ -208,6 +225,7 @@ router.get('/:id', (c) => {
       streak: streakKind ? { kind: streakKind, count: streak } : null,
     },
     ratings,
+    rating_series,
     recent_games,
     head_to_head,
   });

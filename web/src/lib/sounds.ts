@@ -11,7 +11,7 @@
 import boardMoveUrl from '../assets/sounds/board-move.wav';
 import boardCaptureUrl from '../assets/sounds/board-capture.wav';
 
-type SoundKind = 'move' | 'capture' | 'check' | 'castle' | 'promotion' | 'game_start' | 'game_end' | 'click';
+type SoundKind = 'move' | 'capture' | 'check' | 'castle' | 'promotion' | 'game_start' | 'game_end' | 'low_time' | 'click';
 /** 'classic' = the original bells; 'soft' swaps check and game-end for
  *  marimba-style wooden bars that sit closer to the wood-knock move sounds. */
 export type SoundSet = 'classic' | 'soft';
@@ -380,6 +380,10 @@ function playNow(kind: SoundKind) {
       damped(b, t + 0.34, { freq: 130, duration: 0.6, gain: 0.10, type: 'sine', wet: 0.45 });
       break;
     }
+    case 'low_time':
+      // Three quick ticks: hurry up.
+      for (let i = 0; i < 3; i++) pluck(b, t + i * 0.13, { freq: 988, duration: 0.12, gain: 0.14 });
+      break;
     case 'click':
       // Short, soft UI tick.
       pluck(b, t, { freq: 880, duration: 0.08, gain: 0.08 });

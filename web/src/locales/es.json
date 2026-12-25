@@ -2,7 +2,8 @@
   "app": {
     "name": "Patzer",
     "tagline": "Tu propio Chess.com privado.",
-    "home": "Inicio"
+    "home": "Inicio",
+    "other": "Más"
   },
   "common": {
     "save": "Guardar",
@@ -192,6 +193,20 @@
       "normalBot": "Mejor un bot normal",
       "book": "Jugada propia de {{name}} aquí ({{san}}: {{games}}/{{total}} partidas)",
       "scout": "Juega contra el clon de un jugador real"
+    },
+    "confirmMove": "Confirmar jugada",
+    "bots": {
+      "count": "{{n}} bots",
+      "says": {
+        "steady": "Juguemos una partida tranquila.",
+        "attacker": "Siempre voy a por el rey. ¡Cuida el tuyo!",
+        "grabber": "Si una pieza está libre, me la llevo.",
+        "solid": "Necesitarás paciencia para superarme.",
+        "queen": "A mi dama le gusta salir pronto.",
+        "knights": "Cuidado con mis caballos. ¡Saltan!",
+        "bishops": "Me encantan las diagonales largas.",
+        "pawns": "¡Adelante, peoncitos!"
+      }
     }
   },
   "review": {
@@ -395,7 +410,14 @@
       },
       "clear": "Borrar filtros",
       "noMatch": "Ninguna partida coincide con estos filtros."
-    }
+    },
+    "open": "Revisar",
+    "view": {
+      "list": "Lista",
+      "grid": "Cuadrícula"
+    },
+    "showMore": "Mostrar más",
+    "moveCount": "{{n}} jugadas"
   },
   "classification": {
     "brilliant": "Brillante",
@@ -572,7 +594,36 @@
       "classic": "Campanas brillantes: los sonidos originales de Patzer.",
       "soft": "Cálidas notas de marimba de madera, a juego con los sonidos de las jugadas."
     },
-    "soundSetPreview": "Escuchar"
+    "soundSetPreview": "Escuchar",
+    "section": {
+      "board": "Tablero y piezas",
+      "gameplay": "Juego",
+      "interface": "Interfaz"
+    },
+    "look": {
+      "boards": "Tableros",
+      "pieces": "Piezas",
+      "sounds": "Sonidos",
+      "themeOwn": "El tema {{theme}} trae los suyos. Elige Classic en Interfaz para poder escoger aquí."
+    },
+    "bio": "Biografía breve",
+    "bioHelp": "Hasta 50 caracteres",
+    "gameplay": {
+      "auto_queen": "Coronar siempre dama",
+      "autoQueenHelp": "Mantén Alt al mover para elegir otra pieza.",
+      "confirm_resign": "Confirmar al rendirse",
+      "confirm_move": "Confirmar cada jugada",
+      "legal_moves": "Mostrar jugadas legales",
+      "premoves": "Premovimientos",
+      "focus_mode": "Modo concentración: ocultar el menú durante la partida",
+      "white_bottom": "Blancas siempre abajo",
+      "low_time_warning": "Sonido cuando te quede poco tiempo",
+      "eval_bar": "Barra de evaluación",
+      "move_icons": "Calificaciones en la lista de jugadas",
+      "move_times": "Tiempo empleado en cada jugada",
+      "puzzle_rating": "Mostrar la puntuación al resolver",
+      "puzzle_timer": "Mostrar un cronómetro"
+    }
   },
   "admin": {
     "users": "Usuarios",
@@ -1301,6 +1352,33 @@
       "lineMeta": "{{games}} partidas · variantes: {{branches}}",
       "drill": "Practicar",
       "drillName": "{{line}} (contra {{name}})"
+    }
+  },
+  "profile": {
+    "tab": {
+      "overview": "Resumen",
+      "games": "Partidas",
+      "stats": "Estadísticas",
+      "awards": "Logros"
+    },
+    "edit": "Editar perfil",
+    "addBio": "Añade una biografía breve",
+    "offline": "desconectado",
+    "yourTheme": "Tu tablero",
+    "skill": {
+      "type": "Tipo",
+      "rating": "Puntuación",
+      "games": "Partidas",
+      "openings": "Aperturas",
+      "tactics": "Táctica",
+      "strategy": "Estrategia",
+      "endgames": "Finales"
+    },
+    "skillHelp": {
+      "openings": "Tu precisión en la apertura",
+      "tactics": "Cuántas de tus oportunidades tácticas aprovechaste",
+      "strategy": "Tu precisión en el medio juego",
+      "endgames": "Tu precisión en el final"
     }
   }
 }

@@ -3,6 +3,8 @@ import classic from './classic';
 import heroes from './heroes';
 import { PIXEL_THEMES } from './pixel';
 import { themeCss } from './css';
+import { boardsCss } from './boards';
+import { installStyle } from './pieceSets';
 import type { Theme } from './types';
 
 // Every theme the app knows, in the order Settings shows them. To add one, see
@@ -44,6 +46,7 @@ export function applyTheme(id: string | null | undefined): void {
     style.dataset.theme = theme.id;
   }
   document.documentElement.dataset.theme = theme.id;
+  if (!document.getElementById('patzer-boards')) installStyle('patzer-boards', boardsCss());
   try {
     localStorage.setItem(STORAGE_KEY, theme.id);
   } catch {

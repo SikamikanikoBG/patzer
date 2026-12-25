@@ -8,6 +8,7 @@ import { scheduleChessComRecheck } from '../chess/chesscomRecheck.js';
 import { fetchRecentGames as fetchLichessGames, toImportRow } from '../chess/lichess.js';
 import { SCORING_VERSION } from '../chess/classifier.js';
 import { Chess } from 'chess.js';
+import { factsFor } from '../chess/gameFacts.js';
 import { clearLiveBotGame, loadLiveBotGame, resumableSummary, type LiveHints } from '../chess/liveBotGames.js';
 import { getModel } from '../scout/store.js';
 import { analysisJobFor, progressOf } from '../analysisJobs.js';
@@ -22,7 +23,7 @@ router.use('*', requireAuth);
 
 router.get('/', (c) => {
   const user = c.get('user');
-  const limit = Math.min(Number(c.req.query('limit') ?? 50), 200);
+  const limit = Math.min(Number(c.req.query('limit') ?? 50), 500);
   const bookmarked = c.req.query('bookmarked') === '1';
   const q = (c.req.query('q') ?? '').trim().toLowerCase();
   // An analysis cached at an older scoring_version reads as "not analyzed" in
@@ -77,14 +78,16 @@ router.get('/', (c) => {
     ORDER BY g.end_time DESC NULLS LAST, g.id DESC
     LIMIT ?
   `).all(SCORING_VERSION, SCORING_VERSION, SCORING_VERSION, SCORING_VERSION, SCORING_VERSION, ...params, limit) as { id: number }[];
+  const { total } = db.prepare(`SELECT COUNT(*) AS total FROM games g WHERE ${filters.join(' AND ')}`).get(...params) as { total: number };
+  const facts = factsFor(rows.map((row) => row.id));
   // A game whose analysis is running (the Chess.com sync, the end-of-game
   // analysis, an Analyze click) is listed as such, so the list can say so and
   // keep refreshing until the result is in. Every row here is the user's own.
   const games = rows.map((row) => {
     const job = analysisJobFor(row.id);
-    return { ...row, analyzing: job ? 1 : 0, analysis_percent: job ? job.percent : null };
+    return { ...row, ...facts.get(row.id), analyzing: job ? 1 : 0, analysis_percent: job ? job.percent : null };
   });
-  return c.json({ games });
+  return c.json({ games, total });
 });
 
 // Games you can walk back into: the bot game you left mid-move, and any PvP

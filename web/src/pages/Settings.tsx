@@ -1,12 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES, type Language } from '../lib/languages';
-import { Volume2, Save, User as UserIcon, Palette, Sparkles, Type, Check, Smile } from 'lucide-react';
+import { Volume2, Save, User as UserIcon, Palette, Sparkles, Check, Grid2x2, Gamepad2, Settings as SettingsIcon, AudioLines } from 'lucide-react';
 import { api } from '../api';
-import { useAuth, HINT_LIMITS, type HintPreferences, type Profile, type BoardTheme, type SiteTheme, type SoundSet, type MoveSoundSet } from '../state/auth';
+import { useAuth, HINT_LIMITS, type HintPreferences, type Profile, type SiteTheme, type SoundSet, type MoveSoundSet } from '../state/auth';
 import { useStarPreview } from '../components/GitHubStar';
 import { applyScheme, applyTheme, THEMES, findTheme } from '../themes';
 import type { Theme } from '../themes/types';
+import { BOARDS, boardBackground, boardImage, findBoard, type Board } from '../themes/boards';
+import { applyPieceSet, findPieceSet, PIECE_SETS, pieceUrl, type PieceSet } from '../themes/pieceSets';
+import { readGameplay, type GameplayKey } from '../lib/gameplay';
+import ChessBoard from '../components/ChessBoard';
+import { PieceIcon } from '../components/learn/LessonIcon';
 import { getVoices, onVoicesReady, speak } from '../lib/tts';
 import { moveSoundsReady, playSound, setMoveSoundSet, setSoundSet } from '../lib/sounds';
 
@@ -37,6 +43,19 @@ export const AVATARS = [
   { emoji: '🌟', key: 'glowingStar' },
 ] as const;
 
+// Like chess.com's settings: a menu on the left, one section at a time.
+const SECTIONS = [
+  { id: 'board', icon: Grid2x2, label: 'settings.section.board' },
+  { id: 'gameplay', icon: Gamepad2, label: 'settings.section.gameplay' },
+  { id: 'profile', icon: UserIcon, label: 'settings.profile' },
+  { id: 'interface', icon: Palette, label: 'settings.section.interface' },
+  { id: 'coach', icon: Sparkles, label: 'coach.title' },
+  { id: 'voice', icon: AudioLines, label: 'settings.tts' },
+] as const;
+type SectionId = (typeof SECTIONS)[number]['id'];
+
+const PREVIEW_FEN = 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
+
 type AvatarKey = (typeof AVATARS)[number]['key'];
 
 /**
@@ -46,8 +65,10 @@ type AvatarKey = (typeof AVATARS)[number]['key'];
 function useAppearancePreview(form: Profile | null) {
   const theme = form?.ui_theme;
   const scheme = form?.site_theme;
+  const pieces = form?.piece_set;
   const star = form ? form.show_github_star !== 0 : null;
   useEffect(() => { if (theme) applyTheme(theme); }, [theme]);
+  useEffect(() => { if (pieces) applyPieceSet(pieces); }, [pieces]);
   useEffect(() => (scheme ? applyScheme(scheme) : undefined), [scheme]);
   useEffect(() => { useStarPreview.setState({ preview: star }); }, [star]);
   useEffect(() => () => {
@@ -55,6 +76,7 @@ function useAppearancePreview(form: Profile | null) {
     const saved = useAuth.getState().user?.profile;
     if (!saved) return;
     applyTheme(saved.ui_theme);
+    applyPieceSet(saved.piece_set);
     applyScheme(saved.site_theme)();
   }, []);
 }
@@ -74,6 +96,12 @@ export default function Settings() {
   useEffect(() => onVoicesReady(() => setVoices(getVoices())), []);
 
   useAppearancePreview(form);
+
+  // The section is in the address, so other pages can link to one.
+  const [params, setParams] = useSearchParams();
+  const section: SectionId = SECTIONS.find((s) => s.id === params.get('section'))?.id ?? 'board';
+  const openSection = (id: SectionId) => setParams({ section: id }, { replace: true });
+  const [lookTab, setLookTab] = useState<'boards' | 'pieces' | 'sounds'>('boards');
 
   if (!form) return null;
 
@@ -108,6 +136,11 @@ export default function Settings() {
     }
   }
 
+  function reset() {
+    if (user) setForm(user.profile);
+    setDirty(false);
+  }
+
   async function save() {
     if (!form || !validHintLimit) return;
     const savedProfile = user?.profile;
@@ -138,6 +171,8 @@ export default function Settings() {
       blunder_warning: !!form.blunder_warning,
       kid_piece_emotions: !!form.kid_piece_emotions,
       show_github_star: form.show_github_star !== 0,
+      bio: form.bio ?? '',
+      gameplay: readGameplay(form.gameplay_json),
     });
     // refresh() unmounts this page, which restores the saved look: it must be this one.
     if (user) setUser({ ...user, profile });
@@ -175,30 +210,154 @@ export default function Settings() {
   const hoveredAvatarLabel = hoveredAvatarKey ? t(`settings.avatars.${hoveredAvatarKey}`) : undefined;
   const activeAvatarLabel = hoveredAvatarLabel ?? selectedAvatarLabel;
 
-  return (
-    <div className="mx-auto max-w-3xl space-y-6 pb-24">
-      <header>
-        <h1 className="page-h1">{t('settings.title')}</h1>
-        <p className="page-sub">{t('settings.subtitle')}</p>
-      </header>
+  const gameplay = readGameplay(form.gameplay_json);
+  const setGameplay = (key: GameplayKey, on: boolean) =>
+    set('gameplay_json', JSON.stringify({ ...gameplay, [key]: on }));
+  const gameplayRow = (key: GameplayKey) => (
+    <Toggle key={key} on={gameplay[key]} onChange={(on) => setGameplay(key, on)}
+      label={t(`settings.gameplay.${key}`)} help={key === 'auto_queen' ? t('settings.gameplay.autoQueenHelp') : undefined} />
+  );
+  const ownPieces = !formTheme.pieces;
+  const board = findBoard(form.board_theme);
+  const pieces = findPieceSet(form.piece_set);
 
-      {user?.role === 'admin' && (
-        <div className="flex items-start gap-3 rounded-xl border border-accent-500/30 bg-accent-50/70 px-4 py-3 text-sm text-accent-700 dark:bg-accent-700/10 dark:text-accent-300">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
-          <div>{t('settings.adminHint')}</div>
+  return (
+    <div className="mx-auto max-w-6xl pb-6">
+      <h1 className="page-h1 mb-4 flex items-center gap-2.5"><SettingsIcon className="h-7 w-7 text-chesscom-400" />{t('settings.title')}</h1>
+      <div className="card flex flex-col lg:min-h-[calc(100vh-11rem)] lg:flex-row">
+        <nav aria-label={t('settings.title')} className="flex shrink-0 gap-1 overflow-x-auto border-b border-black/10 p-2 lg:w-56 lg:flex-col lg:gap-0 lg:border-b-0 lg:border-e lg:px-0 lg:py-3 dark:border-white/10">
+          {SECTIONS.map(({ id, icon: Icon, label }) => (
+            <button key={id} type="button" onClick={() => openSection(id)} aria-current={section === id ? 'page' : undefined}
+              className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-sm font-bold transition-colors lg:rounded-none lg:border-s-4 lg:px-5 lg:py-3 lg:text-[15px]
+                ${section === id
+                  ? 'bg-black/5 text-chesscom-900 lg:border-green-400 dark:bg-black/20 dark:text-white'
+                  : 'border-transparent text-chesscom-500 hover:text-chesscom-900 dark:text-white/60 dark:hover:text-white'}`}>
+              <Icon className="h-4 w-4 shrink-0" />{t(label)}
+            </button>
+          ))}
+        </nav>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex-1 space-y-5 p-4 sm:p-6">
+            <h2 className="font-display text-xl font-extrabold">{t(SECTIONS.find((s) => s.id === section)!.label)}</h2>
+
+      {section === 'board' && (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className="order-2 min-w-0 xl:order-1">
+            <div role="tablist" className="mb-4 flex gap-1 border-b border-black/10 dark:border-white/10">
+              {(['boards', 'pieces', 'sounds'] as const).map((id) => (
+                <button key={id} type="button" role="tab" aria-selected={lookTab === id} onClick={() => setLookTab(id)}
+                  className={`-mb-px border-b-2 px-4 py-2 text-sm font-bold ${lookTab === id ? 'border-green-400' : 'border-transparent text-chesscom-500 hover:text-inherit'}`}>
+                  {t(`settings.look.${id}`)}
+                </button>
+              ))}
+            </div>
+            {(lookTab === 'boards' && formTheme.ownsBoard) || (lookTab === 'pieces' && !ownPieces) ? (
+              <p className="text-sm text-chesscom-500">{t('settings.look.themeOwn', { theme: formTheme.name })}</p>
+            ) : lookTab === 'boards' ? (
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {BOARDS.map((b) => <BoardOption key={b.id} board={b} selected={board.id === b.id} onPick={() => set('board_theme', b.id)} />)}
+              </div>
+            ) : lookTab === 'pieces' ? (
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {PIECE_SETS.map((set_) => <PieceOption key={set_.id} set={set_} selected={pieces.id === set_.id} onPick={() => set('piece_set', set_.id)} />)}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <Toggle on={!!form.sound_enabled} onChange={(on) => set('sound_enabled', on ? 1 : 0)} label={t('settings.soundEffects')} help={t('settings.soundEffectsDesc')} />
+                {!!form.sound_enabled && (
+            <div className="space-y-3 ">
+              <SoundChoice label={t('settings.moveSoundSet')} options={['classic', 'board'] as const} value={form.move_sound_set}
+                optionText={(s) => t(`settings.moveSoundSetOption.${s}`)} descText={(s) => t(`settings.moveSoundSetDesc.${s}`)}
+                previewText={t('settings.soundSetPreview')}
+                onPick={(s) => set('move_sound_set', s)} onPreview={(s) => void previewMoveSoundSet(s)} />
+              <SoundChoice label={t('settings.soundSet')} options={['classic', 'soft'] as const} value={form.sound_set}
+                optionText={(s) => t(`settings.soundSetOption.${s}`)} descText={(s) => t(`settings.soundSetDesc.${s}`)}
+                previewText={t('settings.soundSetPreview')}
+                onPick={(s) => set('sound_set', s)} onPreview={previewSoundSet} />
+            </div>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="order-1 mx-auto w-full max-w-[17rem] xl:order-2 xl:max-w-none" data-testid="look-preview">
+            <div className={`pointer-events-none board-theme-${board.id}`} aria-hidden="true">
+              <ChessBoard fen={PREVIEW_FEN} lastMove={['g8', 'f6']} movable={false} />
+            </div>
+            {!formTheme.ownsBoard && ownPieces && <div className="mt-2 text-center text-sm font-semibold text-chesscom-500">{board.name} · {pieces.name}</div>}
+          </div>
         </div>
       )}
 
-      {/* Profile */}
-      <section className="card">
-        <div className="section-header rounded-t-lg">
-          <div className="section-icon bg-accent-500/15 text-accent-600"><UserIcon className="h-4 w-4" /></div>
-          <div>
-            <div className="section-title">{t('settings.profile')}</div>
-            <div className="section-desc">{t('settings.profileDesc')}</div>
+      {section === 'gameplay' && (
+        <div className="max-w-2xl space-y-6">
+          <ToggleGroup title={t('home.playTitle')}>
+            {(['auto_queen', 'confirm_resign', 'confirm_move', 'legal_moves', 'premoves', 'focus_mode', 'white_bottom', 'low_time_warning'] as const).map(gameplayRow)}
+            <Toggle on={!!form.blunder_warning} onChange={(on) => set('blunder_warning', on ? 1 : 0)} label={t('settings.blunderWarning')} help={t('settings.blunderWarningDesc')} />
+          </ToggleGroup>
+          <ToggleGroup title={t('home.reviewTitle')}>
+            {(['eval_bar', 'move_icons', 'move_times'] as const).map(gameplayRow)}
+          </ToggleGroup>
+          <ToggleGroup title={t('train.tabs.puzzles')}>
+            {(['puzzle_rating', 'puzzle_timer'] as const).map(gameplayRow)}
+          </ToggleGroup>
+          <ToggleGroup title={t('play.hint')}>
+          <div className="space-y-2 px-2">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="space-y-1">
+                <span className="label">{t('settings.hintSearchLimit')}</span>
+                <select className="input" value={form.hint_mode} disabled={hintTesting}
+                  onChange={(e) => setHintPreference('hint_mode', e.target.value === 'time' ? 'time' : 'depth')}>
+                  <option value="depth">{t('settings.hintModeDepth')}</option>
+                  <option value="time">{t('settings.hintModeTime')}</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="label">{t(form.hint_mode === 'depth' ? 'settings.hintDepth' : 'settings.hintTime')}</span>
+                {form.hint_mode === 'depth' ? (
+                  <input type="number" className="input" value={form.hint_depth || ''} disabled={hintTesting}
+                    min={HINT_LIMITS.minDepth} max={HINT_LIMITS.maxDepth} aria-invalid={!validDepth}
+                    onChange={(e) => setHintPreference('hint_depth', Number(e.target.value))} />
+                ) : (
+                  <input type="number" className="input" value={form.hint_duration_ms / 1000 || ''} disabled={hintTesting}
+                    min={HINT_LIMITS.minMs / 1000} max={HINT_LIMITS.maxMs / 1000} step="0.1" aria-invalid={!validTime}
+                    onChange={(e) => setHintPreference('hint_duration_ms', Math.round(Number(e.target.value) * 1000))} />
+                )}
+              </label>
+              <button type="button" className="btn-secondary" onClick={testHint} disabled={hintTesting || !validHintLimit}>
+                {t(hintTesting ? 'settings.hintTesting' : 'settings.hintTest')}
+              </button>
+            </div>
+            {!validHintLimit && <p className="text-sm text-red-600">{form.hint_mode === 'depth'
+              ? t('settings.hintDepthRange', { min: number.format(HINT_LIMITS.minDepth), max: number.format(HINT_LIMITS.maxDepth) })
+              : t('settings.hintTimeRange', { min: number.format(HINT_LIMITS.minMs / 1000), max: number.format(HINT_LIMITS.maxMs / 1000) })}
+            </p>}
+            <p className="text-xs text-ink-500">{t('settings.hintTestHelp', { max: number.format(HINT_LIMITS.maxMs / 1000) })}</p>
+            <div role="status" className="text-sm">
+              {hintTestResult === 'failed' ? t('settings.hintTestFailed') : hintTestResult && (
+                <>
+                  <p>{t('settings.hintTestResult', { depth: number.format(hintTestResult.depth), seconds: number.format(hintTestResult.elapsed_ms / 1000) })}</p>
+                  {hintTestResult.line_plies > 0 && <p>{t('settings.hintTestLine', { plies: number.format(hintTestResult.line_plies) })}</p>}
+                </>
+              )}
+            </div>
           </div>
+          </ToggleGroup>
+          {form.audience === 'kid' && (
+            <ToggleGroup title={t('settings.kidEmotions')}>
+              <Toggle on={!!form.kid_piece_emotions} onChange={(on) => set('kid_piece_emotions', on ? 1 : 0)} label={t('settings.kidEmotionsEnable')} help={t('settings.kidEmotionsEnableHelp')} />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <MoodPreview moodClass="mood-hero"     glyph="🦸" title={t('settings.mood.hero')}     desc={t('settings.mood.heroDesc')} />
+              <MoodPreview moodClass="mood-stressed" glyph="😱" title={t('settings.mood.stressed')} desc={t('settings.mood.stressedDesc')} />
+              <MoodPreview moodClass="mood-guarding" glyph="🛡️" title={t('settings.mood.guarding')} desc={t('settings.mood.guardingDesc')} />
+              <MoodPreview moodClass="mood-sleeping" glyph="💤" title={t('settings.mood.sleeping')} desc={t('settings.mood.sleepingDesc')} />
+            </div>
+            </ToggleGroup>
+          )}
         </div>
-        <div className="grid gap-4 p-5 sm:grid-cols-2">
+      )}
+
+      {section === 'profile' && (
+        <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2 flex items-center gap-4">
             <div
               title={selectedAvatarLabel}
@@ -210,6 +369,10 @@ export default function Settings() {
               <label className="label mb-1 block">{t('settings.displayName')}</label>
               <input className="input" value={form.display_name} onChange={(e) => set('display_name', e.target.value)} />
             </div>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label mb-1 block" htmlFor="settings-bio">{t('settings.bio')}</label>
+            <input id="settings-bio" className="input" maxLength={50} value={form.bio ?? ''} onChange={(e) => set('bio', e.target.value)} placeholder={t('settings.bioHelp')} />
           </div>
           <div className="sm:col-span-2">
             <label className="label mb-1 flex items-center gap-1.5">
@@ -275,18 +438,10 @@ export default function Settings() {
             <div className="mt-1 text-xs text-ink-400">{t('settings.lichessHelp')}</div>
           </div>
         </div>
-      </section>
+      )}
 
-      {/* Appearance */}
-      <section className="card overflow-hidden">
-        <div className="section-header">
-          <div className="section-icon bg-purple-500/15 text-purple-600"><Palette className="h-4 w-4" /></div>
-          <div>
-            <div className="section-title">{t('settings.appearance')}</div>
-            <div className="section-desc">{t('settings.appearanceDesc')}</div>
-          </div>
-        </div>
-        <div className="space-y-6 p-5">
+      {section === 'interface' && (
+        <div className="max-w-2xl space-y-6">
           <div>
             <label className="label mb-2 block">{t('settings.uiTheme')}</label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -310,36 +465,13 @@ export default function Settings() {
               ))}
             </div>
           </div>
-          {!formTheme.ownsBoard && (
-            <div>
-              <label className="label mb-2 block">{t('settings.boardTheme')}</label>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {(['wood','green','blue'] as BoardTheme[]).map((th) => (
-                  <BoardThemeOption key={th} value={th} selected={form.board_theme === th} onPick={() => set('board_theme', th)} label={t(`settings.board${th[0]!.toUpperCase()}${th.slice(1)}`)} />
-                ))}
-              </div>
-            </div>
-          )}
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-ink-50 dark:hover:bg-ink-700/50">
-            <input type="checkbox" className="mt-1" checked={form.show_github_star !== 0} onChange={(e) => set('show_github_star', e.target.checked ? 1 : 0)} />
-            <div>
-              <div className="text-sm font-medium">{t('settings.showGithubStar')}</div>
-              <div className="text-xs text-ink-500">{t('settings.showGithubStarDesc')}</div>
-            </div>
-          </label>
+          <Toggle on={form.show_github_star !== 0} onChange={(on) => set('show_github_star', on ? 1 : 0)} label={t('settings.showGithubStar')} help={t('settings.showGithubStarDesc')} />
+          {user?.role === 'admin' && <p className="flex items-start gap-2 text-xs text-chesscom-500"><Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('settings.adminHint')}</p>}
         </div>
-      </section>
+      )}
 
-      {/* Coach */}
-      <section className="card overflow-hidden">
-        <div className="section-header">
-          <div className="section-icon bg-emerald-500/15 text-emerald-600"><Sparkles className="h-4 w-4" /></div>
-          <div>
-            <div className="section-title">{t('coach.title')}</div>
-            <div className="section-desc">{t('settings.coachDesc')}</div>
-          </div>
-        </div>
-        <div className="space-y-3 p-5">
+      {section === 'coach' && (
+        <div className="max-w-2xl space-y-3">
           <label className="label mb-1 block">{t('settings.coachBehavior')}</label>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {(['silent','on_demand','always_on_pedagogical'] as const).map((b) => (
@@ -355,146 +487,14 @@ export default function Settings() {
               </button>
             ))}
           </div>
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-ink-50 dark:hover:bg-ink-700/50">
-            <input type="checkbox" className="mt-1" checked={!!form.coach_trace_enabled} onChange={(event) => set('coach_trace_enabled', event.target.checked ? 1 : 0)} />
-            <span>
-              <span className="block text-sm font-medium">{t('coach.trace.capture')}</span>
-              <span className="block text-xs text-ink-500">{t('coach.trace.description')}</span>
-            </span>
-          </label>
+          <Toggle on={!!form.coach_trace_enabled} onChange={(on) => set('coach_trace_enabled', on ? 1 : 0)} label={t('coach.trace.capture')} help={t('coach.trace.description')} />
           <a href="/api/coach/traces" download className="btn-secondary text-sm">{t('coach.trace.download')}</a>
         </div>
-      </section>
-
-      {/* Sound + warnings */}
-      <section className="card overflow-hidden">
-        <div className="section-header">
-          <div className="section-icon bg-blue-500/15 text-blue-600"><Sparkles className="h-4 w-4" /></div>
-          <div>
-            <div className="section-title">{t('settings.soundAssist')}</div>
-            <div className="section-desc">{t('settings.soundAssistDesc')}</div>
-          </div>
-        </div>
-        <div className="space-y-3 p-5">
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-ink-50 dark:hover:bg-ink-700/50">
-            <input type="checkbox" className="mt-1" checked={!!form.sound_enabled} onChange={(e) => set('sound_enabled', e.target.checked ? 1 : 0)} />
-            <div>
-              <div className="text-sm font-medium">{t('settings.soundEffects')}</div>
-              <div className="text-xs text-ink-500">{t('settings.soundEffectsDesc')}</div>
-            </div>
-          </label>
-          {!!form.sound_enabled && (
-            <div className="space-y-3 pl-8">
-              <SoundChoice label={t('settings.moveSoundSet')} options={['classic', 'board'] as const} value={form.move_sound_set}
-                optionText={(s) => t(`settings.moveSoundSetOption.${s}`)} descText={(s) => t(`settings.moveSoundSetDesc.${s}`)}
-                previewText={t('settings.soundSetPreview')}
-                onPick={(s) => set('move_sound_set', s)} onPreview={(s) => void previewMoveSoundSet(s)} />
-              <SoundChoice label={t('settings.soundSet')} options={['classic', 'soft'] as const} value={form.sound_set}
-                optionText={(s) => t(`settings.soundSetOption.${s}`)} descText={(s) => t(`settings.soundSetDesc.${s}`)}
-                previewText={t('settings.soundSetPreview')}
-                onPick={(s) => set('sound_set', s)} onPreview={previewSoundSet} />
-            </div>
-          )}
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-ink-50 dark:hover:bg-ink-700/50">
-            <input type="checkbox" className="mt-1" checked={!!form.blunder_warning} onChange={(e) => set('blunder_warning', e.target.checked ? 1 : 0)} />
-            <div>
-              <div className="text-sm font-medium">{t('settings.blunderWarning')}</div>
-              <div className="text-xs text-ink-500">{t('settings.blunderWarningDesc')}</div>
-            </div>
-          </label>
-          <div className="space-y-2 px-2">
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="space-y-1">
-                <span className="label">{t('settings.hintSearchLimit')}</span>
-                <select className="input" value={form.hint_mode} disabled={hintTesting}
-                  onChange={(e) => setHintPreference('hint_mode', e.target.value === 'time' ? 'time' : 'depth')}>
-                  <option value="depth">{t('settings.hintModeDepth')}</option>
-                  <option value="time">{t('settings.hintModeTime')}</option>
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="label">{t(form.hint_mode === 'depth' ? 'settings.hintDepth' : 'settings.hintTime')}</span>
-                {form.hint_mode === 'depth' ? (
-                  <input type="number" className="input" value={form.hint_depth || ''} disabled={hintTesting}
-                    min={HINT_LIMITS.minDepth} max={HINT_LIMITS.maxDepth} aria-invalid={!validDepth}
-                    onChange={(e) => setHintPreference('hint_depth', Number(e.target.value))} />
-                ) : (
-                  <input type="number" className="input" value={form.hint_duration_ms / 1000 || ''} disabled={hintTesting}
-                    min={HINT_LIMITS.minMs / 1000} max={HINT_LIMITS.maxMs / 1000} step="0.1" aria-invalid={!validTime}
-                    onChange={(e) => setHintPreference('hint_duration_ms', Math.round(Number(e.target.value) * 1000))} />
-                )}
-              </label>
-              <button type="button" className="btn-secondary" onClick={testHint} disabled={hintTesting || !validHintLimit}>
-                {t(hintTesting ? 'settings.hintTesting' : 'settings.hintTest')}
-              </button>
-            </div>
-            {!validHintLimit && <p className="text-sm text-red-600">{form.hint_mode === 'depth'
-              ? t('settings.hintDepthRange', { min: number.format(HINT_LIMITS.minDepth), max: number.format(HINT_LIMITS.maxDepth) })
-              : t('settings.hintTimeRange', { min: number.format(HINT_LIMITS.minMs / 1000), max: number.format(HINT_LIMITS.maxMs / 1000) })}
-            </p>}
-            <p className="text-xs text-ink-500">{t('settings.hintTestHelp', { max: number.format(HINT_LIMITS.maxMs / 1000) })}</p>
-            <div role="status" className="text-sm">
-              {hintTestResult === 'failed' ? t('settings.hintTestFailed') : hintTestResult && (
-                <>
-                  <p>{t('settings.hintTestResult', { depth: number.format(hintTestResult.depth), seconds: number.format(hintTestResult.elapsed_ms / 1000) })}</p>
-                  {hintTestResult.line_plies > 0 && <p>{t('settings.hintTestLine', { plies: number.format(hintTestResult.line_plies) })}</p>}
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Living pieces — only for the kid audience. The toggle is gated on
-          `audience === 'kid'` so older players don't see a feature meant for
-          7-10 year olds. The previews are static SVGs of the actual moods. */}
-      {form.audience === 'kid' && (
-        <section className="card overflow-hidden">
-          <div className="section-header">
-            <div className="section-icon bg-pink-500/15 text-pink-600"><Smile className="h-4 w-4" /></div>
-            <div>
-              <div className="section-title">{t('settings.kidEmotions')}</div>
-              <div className="section-desc">{t('settings.kidEmotionsDesc')}</div>
-            </div>
-          </div>
-          <div className="space-y-4 p-5">
-            <label className="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-ink-50 dark:hover:bg-ink-700/50">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={!!form.kid_piece_emotions}
-                onChange={(e) => set('kid_piece_emotions', e.target.checked ? 1 : 0)}
-              />
-              <div>
-                <div className="text-sm font-medium">{t('settings.kidEmotionsEnable')}</div>
-                <div className="text-xs text-ink-500">{t('settings.kidEmotionsEnableHelp')}</div>
-              </div>
-            </label>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <MoodPreview moodClass="mood-hero"     glyph="🦸" title={t('settings.mood.hero')}     desc={t('settings.mood.heroDesc')} />
-              <MoodPreview moodClass="mood-stressed" glyph="😱" title={t('settings.mood.stressed')} desc={t('settings.mood.stressedDesc')} />
-              <MoodPreview moodClass="mood-guarding" glyph="🛡️" title={t('settings.mood.guarding')} desc={t('settings.mood.guardingDesc')} />
-              <MoodPreview moodClass="mood-sleeping" glyph="💤" title={t('settings.mood.sleeping')} desc={t('settings.mood.sleepingDesc')} />
-            </div>
-          </div>
-        </section>
       )}
 
-      {/* Voice */}
-      <section className="card overflow-hidden">
-        <div className="section-header">
-          <div className="section-icon bg-amber-500/15 text-amber-600"><Type className="h-4 w-4" /></div>
-          <div>
-            <div className="section-title">{t('settings.tts')}</div>
-            <div className="section-desc">{t('settings.ttsDesc')}</div>
-          </div>
-        </div>
-        <div className="space-y-4 p-5">
-          <label className="flex cursor-pointer items-center gap-2">
-            <input type="checkbox" checked={!!form.tts_enabled} onChange={(e) => set('tts_enabled', e.target.checked ? 1 : 0)} />
-            <span className="text-sm">{t('settings.ttsEnable')}</span>
-          </label>
+      {section === 'voice' && (
+        <div className="max-w-2xl space-y-4">
+          <Toggle on={!!form.tts_enabled} onChange={(on) => set('tts_enabled', on ? 1 : 0)} label={t('settings.ttsEnable')} help={t('settings.ttsDesc')} />
           {!!form.tts_enabled && (
             <>
               <div>
@@ -528,26 +528,78 @@ export default function Settings() {
             </>
           )}
         </div>
-      </section>
-
-      {/* Sticky save bar — uses position:sticky inside the form column so the
-          mobile soft keyboard pushes the page (and the bar) up naturally rather
-          than the bar floating over the focused input. The aria-live region
-          announces "Saved" to screen readers without stealing focus. */}
-      <div className="sticky bottom-0 -mx-4 mt-4 border-t border-ink-200 bg-cream/95 px-4 py-3 backdrop-blur sm:-mx-0 sm:rounded-b-2xl dark:border-ink-700 dark:bg-ink-900/95"
-           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
-        <div className="mx-auto flex max-w-3xl items-center justify-between">
-          <div className="text-sm text-ink-500" aria-live="polite">
-            {saved ? <span className="inline-flex items-center gap-1 text-accent-600"><Check className="h-4 w-4" />{t('settings.saved')}</span>
-              : dirty ? t('settings.unsaved') : t('settings.noChanges')}
+      )}
           </div>
-          <button onClick={save} disabled={!dirty || !validHintLimit} className="btn-primary">
-            <Save className="h-4 w-4" /> {t('common.save')}
-          </button>
+
+          {/* Sticky, so Save is in reach on a long section and above a phone's keyboard. */}
+          <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-end gap-2 rounded-b-lg border-t border-black/10 bg-white px-4 py-3 lg:bottom-0 dark:border-white/10 dark:bg-chesscom-800">
+            <div className="me-auto text-sm text-chesscom-500" aria-live="polite">
+              {saved ? <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400"><Check className="h-4 w-4" />{t('settings.saved')}</span>
+                : dirty ? t('settings.unsaved') : null}
+            </div>
+            <button type="button" onClick={reset} disabled={!dirty} className="btn-secondary">{t('common.cancel')}</button>
+            <button onClick={save} disabled={!dirty || !validHintLimit} className="btn-primary"><Save className="h-4 w-4" /> {t('common.save')}</button>
+          </div>
         </div>
       </div>
     </div>
   );
+}
+
+/** chess.com-like switch row: the text on the left, a green switch on the right. */
+function Toggle({ on, onChange, label, help }: { on: boolean; onChange: (on: boolean) => void; label: string; help?: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className="flex w-full items-center justify-between gap-4 py-2 text-start">
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold">{label}</span>
+        {help && <span className="mt-0.5 block text-xs text-chesscom-500">{help}</span>}
+      </span>
+      <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? 'bg-green-400' : 'bg-chesscom-300 dark:bg-chesscom-600'}`}>
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[inset-inline-start] ${on ? 'start-[1.375rem]' : 'start-0.5'}`} />
+      </span>
+    </button>
+  );
+}
+
+function ToggleGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-1 border-b border-black/10 pb-1.5 text-base font-bold dark:border-white/10">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+const tileClass = (selected: boolean) => `overflow-hidden rounded-md border-2 text-xs font-semibold transition-colors ${selected ? 'border-green-400' : 'border-transparent hover:border-chesscom-300 dark:hover:border-white/25'}`;
+
+function BoardOption({ board, selected, onPick }: { board: Board; selected: boolean; onPick: () => void }) {
+  return (
+    <button type="button" onClick={onPick} aria-pressed={selected} className={tileClass(selected)}>
+      {/* A corner of the board: 4 × 2 squares. */}
+      <span className="block aspect-[2/1] w-full" style={{ backgroundImage: board.grain ? `${boardBackground(board).image}` : boardImage(board), backgroundSize: board.grain ? '200% 400%, 50% 100%' : '50% 100%' }} />
+      <span className="block truncate bg-black/5 px-1 py-1.5 dark:bg-black/20">{board.name}</span>
+    </button>
+  );
+}
+
+function PieceOption({ set, selected, onPick }: { set: PieceSet; selected: boolean; onPick: () => void }) {
+  const white = pieceUrl(set.id, 'white', 'N');
+  const black = pieceUrl(set.id, 'black', 'K');
+  return (
+    <button type="button" onClick={onPick} aria-pressed={selected} className={tileClass(selected)}>
+      <span className="grid aspect-[2/1] w-full grid-cols-2 bg-[linear-gradient(90deg,#845c38_50%,#cdae7a_50%)] p-1">
+        {white && black
+          ? [white, black].map((src) => <img key={src} src={src} alt="" loading="lazy" className="m-auto h-full max-h-14 object-contain" />)
+          : (['N', 'K'] as const).map((p) => <DefaultPiece key={p} piece={p} />)}
+      </span>
+      <span className="block truncate bg-black/5 px-1 py-1.5 dark:bg-black/20">{set.name}</span>
+    </button>
+  );
+}
+
+/** The default set lives in chessground's stylesheet, so it is drawn there and not as an <img>. */
+function DefaultPiece({ piece }: { piece: 'N' | 'K' }) {
+  return <span className="default-pieces board-theme-wood m-auto block h-12 w-12"><PieceIcon piece={piece} color={piece === 'N' ? 'white' : 'black'} className="h-full w-full" /></span>;
 }
 
 function MoodPreview({ moodClass, glyph, title, desc }: { moodClass: string; glyph: string; title: string; desc: string }) {
@@ -618,25 +670,6 @@ function SiteThemeOption({ value, selected, onPick, label }: { value: SiteTheme;
           <div className="bg-cream"><div className="m-2 h-1 w-8 rounded bg-ink-300" /></div>
           <div className="bg-ink-900"><div className="m-2 h-1 w-8 rounded bg-ink-600" /></div>
         </div>}
-      </div>
-    </AppearanceCard>
-  );
-}
-
-function BoardThemeOption({ value, selected, onPick, label }: { value: BoardTheme; selected: boolean; onPick: () => void; label: string }) {
-  const colors = {
-    wood:  { l: '#f0d9b5', d: '#b58863' },
-    green: { l: '#eeeed2', d: '#769656' },
-    blue:  { l: '#dee3e6', d: '#788a94' },
-  }[value];
-  return (
-    <AppearanceCard selected={selected} onPick={onPick} label={label}>
-      <div className="grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-lg shadow-inner">
-        {Array.from({ length: 64 }).map((_, i) => {
-          const x = i % 8; const y = Math.floor(i / 8);
-          const isDark = (x + y) % 2 === 1;
-          return <div key={i} style={{ background: isDark ? colors.d : colors.l }} />;
-        })}
       </div>
     </AppearanceCard>
   );

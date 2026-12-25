@@ -11,6 +11,7 @@ vi.mock('../api', () => ({
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch, del: vi.fn() },
 }));
 
+import { MemoryRouter } from 'react-router-dom';
 import i18n from '../i18n';
 import { LANGUAGES } from '../lib/languages';
 import { useAuth } from '../state/auth';
@@ -94,7 +95,7 @@ describe('Settings → avatar tooltips', () => {
       await act(async () => {
         await i18n.changeLanguage(code);
       });
-      render(<Settings />);
+      render(<MemoryRouter initialEntries={['/settings?section=profile']}><Settings /></MemoryRouter>);
 
       for (const { key, emoji } of AVATARS) {
         const label = i18n.t(`settings.avatars.${key}`);
@@ -122,7 +123,7 @@ describe('Settings → avatar tooltips', () => {
   });
 
   it('renders the bird avatars by name and saves the black bird emoji', async () => {
-    render(<Settings />);
+    render(<MemoryRouter initialEntries={['/settings?section=profile']}><Settings /></MemoryRouter>);
 
     for (const { name, emoji } of Object.values(BIRD_AVATARS)) {
       const button = await screen.findByRole('button', { name });
@@ -141,7 +142,7 @@ describe('Settings → avatar tooltips', () => {
   });
 
   it('shows the hovered avatar name immediately inline, restores selected on leave, and saves selection', async () => {
-    render(<Settings />);
+    render(<MemoryRouter initialEntries={['/settings?section=profile']}><Settings /></MemoryRouter>);
 
     await screen.findByRole('button', { name: 'Fox' });
     expect(screen.getByText('· Pawn')).toBeDefined();
@@ -169,7 +170,7 @@ describe('Settings → avatar tooltips', () => {
   });
 
   it('updates hover tooltips and inline labels when saving a new Language in Settings', async () => {
-    render(<Settings />);
+    render(<MemoryRouter initialEntries={['/settings?section=profile']}><Settings /></MemoryRouter>);
 
     await screen.findByRole('button', { name: 'Fox' });
     const langSelect = screen.getByDisplayValue('English');
@@ -196,7 +197,7 @@ describe('Settings → avatar tooltips', () => {
   });
 
   it('re-translates an active hovered avatar inline label when the language changes', async () => {
-    render(<Settings />);
+    render(<MemoryRouter initialEntries={['/settings?section=profile']}><Settings /></MemoryRouter>);
 
     const foxBtn = await screen.findByRole('button', { name: 'Fox' });
     fireEvent.mouseEnter(foxBtn);

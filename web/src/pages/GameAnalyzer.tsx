@@ -6,6 +6,9 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Sparkles, Settings as SettingsIcon, Copy, Download, Check, ListOrdered, FileText, X, Star, Share2, FlipVertical2, NotebookPen, Search, Loader2, MoreHorizontal, Play, SkipBack } from 'lucide-react';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
+import { useGameplay } from '../lib/gameplay';
+import { timesFromPgn } from '../lib/moveTimes';
+import { resultText } from '../lib/gameResult';
 import EvalBar from '../components/EvalBar';
 import EvalGraph from '../components/EvalGraph';
 import MoveList from '../components/MoveList';
@@ -163,6 +166,9 @@ export default function GameAnalyzer() {
       .then((s) => setCoachConfigured(s.configured))
       .catch(() => setCoachConfigured(false));
   }, []);
+
+  const gameplay = useGameplay();
+  const moveTimes = useMemo(() => (data && gameplay.move_times ? timesFromPgn(data.game.pgn) : null), [data, gameplay.move_times]);
 
   const positions = useMemo(() => {
     if (!data) return [];
@@ -564,6 +570,7 @@ export default function GameAnalyzer() {
                   onSelect={nav}
                   phaseSplit={analysis.phase_split}
                   highlight={pickedSet}
+                  times={moveTimes}
                   maxHeight={fill ? '100%' : typeof window !== 'undefined' && window.innerWidth < 768 ? 320 : 460}
                 />
                 </div>
@@ -747,7 +754,7 @@ export default function GameAnalyzer() {
               />
             </div>
             <div className="my-0.5 flex items-stretch gap-1">
-              <EvalBar cp={shownEvalCp} orientation={orientation} />
+              {gameplay.eval_bar && <EvalBar cp={shownEvalCp} orientation={orientation} />}
               <div className={`relative aspect-square min-w-0 flex-1 board-theme-${user?.profile.board_theme ?? 'green'}`}>
                 <ChessBoard {...boardProps} />
                 {boardBadge && (
@@ -828,7 +835,7 @@ export default function GameAnalyzer() {
                   <div className="flex items-center gap-2 px-3 pb-2 pt-1">
                     <Link to="/review" className="btn-ghost h-9 shrink-0 px-2 text-sm"><ChevronLeft className="h-4 w-4" />{t('common.back')}</Link>
                     <div className="min-w-0 flex-1 truncate text-center text-sm font-bold">
-                      {data.game.white} – {data.game.black} <span className="font-normal text-chesscom-500">· {data.game.result}</span>
+                      {data.game.white} – {data.game.black} <span className="font-normal text-chesscom-500">· {resultText(data.game.result, t)}</span>
                     </div>
                     <button onClick={() => setSheetOpen(false)} className="btn-ghost h-9 w-9 shrink-0 p-0" aria-label={t('common.close', { defaultValue: 'Close' })}><X className="h-5 w-5" /></button>
                   </div>
@@ -872,7 +879,7 @@ export default function GameAnalyzer() {
       <div className="min-w-0 truncate text-right text-sm text-chesscom-500">
         <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{data.game.white}</span> vs{' '}
         <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{data.game.black}</span>
-        <span className="ml-2">· {data.game.result}</span>
+        <span className="ml-2">· {resultText(data.game.result, t)}</span>
         {data.game.start_fen && <span className="ml-2 rounded-full bg-chesscom-100 px-2 py-0.5 text-[11px] dark:bg-chesscom-800">{t('review.fromPosition')}</span>}
       </div>
     </div>
@@ -964,7 +971,7 @@ export default function GameAnalyzer() {
           the side columns allow (`aspect-square` keeps it square). */}
       <div className="flex min-w-0 flex-1 items-start justify-center">
         <div className="relative flex w-full items-stretch justify-center gap-2">
-          <EvalBar cp={shownEvalCp} orientation={orientation} />
+          {gameplay.eval_bar && <EvalBar cp={shownEvalCp} orientation={orientation} />}
           <div
             className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} max-w-[calc(100vh-5.5rem)]`}
           >

@@ -10,6 +10,7 @@ import { wsHandshakeAllowed } from '../auth/hostGuard.js';
 import { StockfishEngine } from '../chess/stockfish.js';
 import { hintBudget, searchHint, startAnalysisEngine, stopHintSearch } from '../chess/hintSearch.js';
 import { db } from '../db.js';
+import { botRates, findBot, type BotPlayer } from '../chess/bots.js';
 import { analyzePgn, analyzePgnFull, saveAnalysis } from '../routes/analyze.js';
 import { kickAutoReview } from '../autoReview.js';
 import { runAnalysisJob } from '../analysisJobs.js';
@@ -55,6 +56,11 @@ const DIFFICULTY: Record<Difficulty, DifficultyConfig> = {
                                                              // as seen further down. ~qrakhen 2026-08-12
 };
 
+/** The plain engine's strength; anything unknown plays as medium. */
+function engineLevel(value: unknown): Difficulty {
+  return typeof value === 'string' && Object.hasOwn(DIFFICULTY, value) ? (value as Difficulty) : 'medium';
+}
+
 async function applyDifficulty(engine: StockfishEngine, conf: DifficultyConfig): Promise<void> {
   if (conf.uciElo !== null) {
     await engine.setOption('UCI_LimitStrength', 'true');
@@ -83,7 +89,8 @@ let nextHintId = 0;
 interface CloneState {
   id: number;
   username: string;
-  model: OpponentModel;
+  /** Null for one of our own bots (chess/bots.ts): a style and a rating, but no games behind it. */
+  model: OpponentModel | null;
   rates: StyleRates;
   rating: number | null;
   /** The clone's colour. */
@@ -99,8 +106,16 @@ function loadClone(userId: number, modelId: number, userColor: 'white' | 'black'
   };
 }
 
+/** One of the bots with a name: it picks its moves the way a clone does. */
+function namedBot(bot: BotPlayer | null, userColor: 'white' | 'black'): CloneState | null {
+  return bot && {
+    id: 0, username: bot.name, model: null, rates: botRates(bot.style),
+    rating: bot.rating, color: userColor === 'white' ? 'black' : 'white',
+  };
+}
+
 function cloneInfo(clone: CloneState | null) {
-  return clone ? { id: clone.id, username: clone.username, rating: clone.rating } : null;
+  return clone?.model ? { id: clone.id, username: clone.username, rating: clone.rating } : null;
 }
 
 interface BotSession {
@@ -115,7 +130,8 @@ interface BotSession {
   liveHints: LiveHints;
   /** The latest hint sent, recorded in liveHints once the page confirms it was shown. */
   hintOffer: { id: number; ply: number; hint: LiveHint } | null;
-  difficulty: Difficulty;
+  /** A strength of the plain engine, or the id of a bot with a name. */
+  difficulty: string;
   userColor: 'white' | 'black';
   /** The preset key ('blitz', 'untimed', ...) — persisted so a resumed game
    *  comes back with the same clock, and echoed to the client on resume. */
@@ -341,7 +357,7 @@ function snapshot(session: BotSession): void {
     whiteTimeMs: session.whiteTimeMs,
     blackTimeMs: session.blackTimeMs,
     lastMoveAt: session.lastMoveAt,
-    opponentModelId: session.clone?.id ?? null,
+    opponentModelId: session.clone?.model ? session.clone.id : null,
   });
 }
 
@@ -437,7 +453,8 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
           if (session.analysisEngine) session.analysisEngine.quit().catch(() => { /* ignore */ });
           session = null;
         }
-        const difficulty = (msg.difficulty as Difficulty) ?? 'medium';
+        const bot = findBot(msg.difficulty);
+        const difficulty = bot?.id ?? engineLevel(msg.difficulty);
         // From a position: you play the colour you ask for (Game Review: your
         // own, from any move), else the side to move (Lab, "try this move
         // again"). When it isn't your turn, the bot moves first (below).
@@ -451,18 +468,17 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         const tcKey = (msg.time_control as string) ?? 'untimed';
         const tc = TIME_CONTROLS[tcKey] ?? null;
         const modelId = typeof msg.opponent_model === 'number' ? msg.opponent_model : null;
-        const clone = modelId !== null ? loadClone(user.id, modelId, userColor) : null;
+        const clone = modelId !== null ? loadClone(user.id, modelId, userColor) : namedBot(bot, userColor);
         if (modelId !== null && !clone) { send(ws, 'error', { message: 'opponent_not_found' }); return; }
 
         const engine = new StockfishEngine();
         await engine.start();
-        const conf = DIFFICULTY[difficulty];
         await engine.setOption('Threads', '1');
         await engine.setOption('Hash', '32');
         // A clone weakens itself by how it picks among the candidates, so its
         // engine searches at full strength.
         if (clone) await engine.setOption('UCI_LimitStrength', 'false');
-        else await applyDifficulty(engine, conf);
+        else await applyDifficulty(engine, DIFFICULTY[engineLevel(difficulty)]);
         await engine.newGame();
 
         session = {
@@ -524,19 +540,20 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
           session = null;
         }
 
-        const difficulty = (row.difficulty in DIFFICULTY ? row.difficulty : 'medium') as Difficulty;
+        const bot = findBot(row.difficulty);
+        const difficulty = bot?.id ?? engineLevel(row.difficulty);
         const tcKey = row.time_control;
         const tc = TIME_CONTROLS[tcKey] ?? null;
         // The scouted player may have been deleted since: the game goes on
         // against the plain bot rather than not at all.
-        const clone = row.opponent_model_id ? loadClone(user.id, row.opponent_model_id, row.user_color) : null;
+        const clone = row.opponent_model_id ? loadClone(user.id, row.opponent_model_id, row.user_color) : namedBot(bot, row.user_color);
 
         const engine = new StockfishEngine();
         await engine.start();
         await engine.setOption('Threads', '1');
         await engine.setOption('Hash', '32');
         if (clone) await engine.setOption('UCI_LimitStrength', 'false');
-        else await applyDifficulty(engine, DIFFICULTY[difficulty]);
+        else await applyDifficulty(engine, DIFFICULTY[engineLevel(difficulty)]);
         await engine.newGame();
 
         // Clocks come back exactly as they were at the last move, and the
@@ -708,7 +725,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
  *  how often they chose it here, for the "their move in 7 of 10 games" line. */
 async function cloneMove(session: BotSession, clone: CloneState): Promise<{ uci: string; book: { games: number; total: number } | null } | null> {
   const fen = session.chess.fen();
-  const book = sampleBookMove(clone.model, clone.color, fen);
+  const book = clone.model && sampleBookMove(clone.model, clone.color, fen);
   if (book) {
     // A move straight from memory still shouldn't land before you let go of the piece.
     await new Promise((r) => setTimeout(r, 350 + Math.random() * 650));
@@ -721,7 +738,10 @@ async function cloneMove(session: BotSession, clone: CloneState): Promise<{ uci:
       return { uci: wild, book: null };
     }
   }
+  // Our own bots think for a moment, so their move doesn't land on top of yours.
+  const pause = clone.model ? null : new Promise((r) => setTimeout(r, Math.min(300 + Math.random() * 700, botMoveTimeLeftMs(session) / 20)));
   const ev = await session.engine.evaluateMulti(fen, cloneDepth(clone.rating), 5);
+  await pause;
   const probe = new Chess(fen);
   const cands = [];
   for (const c of ev.candidates) {
@@ -743,7 +763,7 @@ async function playBotMove(ws: WebSocket, session: BotSession) {
     if (!picked) return;
     return applyBotMove(ws, session, picked.uci, picked.book);
   }
-  const conf = DIFFICULTY[session.difficulty];
+  const conf = DIFFICULTY[engineLevel(session.difficulty)];
   // Strength is now baked in via UCI_LimitStrength/UCI_Elo at session start —
   // we only pass the search budget here.
   const timeMod = session.timeControl ? 
@@ -801,15 +821,16 @@ async function endBotGame(ws: WebSocket, session: BotSession, result: '1-0' | '0
   clearLiveBotGame(session.user.id);
 
   const userId = session.user.id;
-  const botName = session.clone ? `${session.clone.username} (clone)` : `Stockfish (${session.difficulty})`;
+  const botName = session.clone ? (session.clone.model ? `${session.clone.username} (clone)` : `${session.clone.username} (bot)`) : `Stockfish (${session.difficulty})`;
   const white = session.userColor === 'white' ? session.user.profile.display_name : botName;
   const black = session.userColor === 'black' ? session.user.profile.display_name : botName;
-  const event = session.clone ? 'Local game vs clone' : 'Local game vs bot';
+  const event = session.clone?.model ? 'Local game vs clone' : 'Local game vs bot';
 
   session.chess.header('Event', session.startFen ? `${event}, from a position` : event);
   session.chess.header('White', white);
   session.chess.header('Black', black);
   session.chess.header('Result', result);
+  session.chess.header('Termination', reason);
   session.chess.header('Date', new Date().toISOString().slice(0, 10).replace(/-/g, '.'));
   const pgn = session.chess.pgn();
 
@@ -1204,6 +1225,7 @@ async function endPvpGame(session: PvpSession, result: '1-0' | '0-1' | '1/2-1/2'
   session.chess.header('White', session.white.display_name);
   session.chess.header('Black', session.black.display_name);
   session.chess.header('Result', result);
+  session.chess.header('Termination', reason);
   session.chess.header('Date', new Date().toISOString().slice(0, 10).replace(/-/g, '.'));
   const pgn = session.chess.pgn();
 

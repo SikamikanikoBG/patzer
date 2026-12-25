@@ -60,6 +60,30 @@ describe('profile theme', () => {
   );
 });
 
+describe('board, pieces, bio and gameplay', () => {
+  const patch = (body: object) => settings.request('/profile', {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify(body),
+  });
+  const row = () => db.prepare('SELECT board_theme, piece_set, bio, gameplay_json FROM profiles WHERE user_id = 1').get() as Record<string, string>;
+
+  it('stores any well-formed board and piece set', async () => {
+    expect((await patch({ board_theme: 'walnut', piece_set: 'staunton' })).status).toBe(200);
+    expect(row()).toMatchObject({ board_theme: 'walnut', piece_set: 'staunton' });
+    expect((await patch({ piece_set: '"><script>' })).status).toBe(400);
+  });
+  it('merges the gameplay switches and refuses unknown ones', async () => {
+    await patch({ gameplay: { auto_queen: true } });
+    await patch({ gameplay: { premoves: false } });
+    expect(JSON.parse(row().gameplay_json!)).toEqual({ auto_queen: true, premoves: false });
+    expect((await patch({ gameplay: { cheat: true } })).status).toBe(400);
+  });
+  it('keeps a bio of up to 50 characters', async () => {
+    expect((await patch({ bio: 'Castles late.' })).status).toBe(200);
+    expect(row().bio).toBe('Castles late.');
+    expect((await patch({ bio: 'x'.repeat(51) })).status).toBe(400);
+  });
+});
+
 describe('profile GitHub star', () => {
   const saved = () => (db.prepare('SELECT show_github_star FROM profiles WHERE user_id = 1').get() as { show_github_star: number }).show_github_star;
 

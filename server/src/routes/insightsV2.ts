@@ -16,6 +16,7 @@
 
 import { Hono } from 'hono';
 import { db } from '../db.js';
+import { ratingSeries } from '../chess/gameFacts.js';
 import { requireAuth } from '../auth/middleware.js';
 import { SCORING_VERSION } from '../chess/classifier.js';
 import type { AnalyzedMove, Classification, GamePhase, PhaseSplit, Color } from '../types.js';
@@ -48,6 +49,10 @@ const BRILLIANT_LIST = 10;
 router.get('/', (c) => {
   const me = c.get('user');
   const limit = Math.min(Number(c.req.query('limit') ?? 200), 500);
+  // ?days=30 looks at the last month only; without it, everything.
+  const asked = Number(c.req.query('days'));
+  const days = [7, 30, 90, 365].includes(asked) ? asked : null;
+  const since = days ? new Date(Date.now() - days * 86_400_000).toISOString() : '';
 
   // Activity heatmap — last 365 days. Aggregated server-side so the wire
   // payload is at most ~365 rows even on heavy users.
@@ -63,19 +68,8 @@ router.get('/', (c) => {
     ORDER BY day ASC
   `).all(me.id) as DayRow[];
 
-  // Rating trajectory — per time_class series of (date, rating_after).
-  interface TrajRow { time_class: string; created_at: string; rating_after: number }
-  const trajRows = db.prepare(`
-    SELECT time_class, created_at, rating_after
-    FROM rating_history
-    WHERE user_id = ?
-    ORDER BY created_at ASC
-  `).all(me.id) as TrajRow[];
-  const trajectory: Record<string, { t: string; r: number }[]> = { bullet: [], blitz: [], rapid: [], daily: [] };
-  for (const r of trajRows) {
-    const arr = trajectory[r.time_class];
-    if (arr) arr.push({ t: r.created_at, r: Math.round(r.rating_after) });
-  }
+  // Rating trajectory — per time_class series of (date, rating).
+  const trajectory = ratingSeries(me.id, days);
 
   // Per-time-class W/D/L + average accuracy from analyses (player's side).
   interface TcRow {
@@ -93,9 +87,9 @@ router.get('/', (c) => {
                     WHEN g.user_color='black' AND a.scoring_version >= ? THEN a.accuracy_black
                     ELSE NULL END) AS avg_acc
     FROM games g LEFT JOIN analyses a ON a.game_id = g.id
-    WHERE g.user_id = ? AND g.result IS NOT NULL AND g.start_fen IS NULL
+    WHERE g.user_id = ? AND g.result IS NOT NULL AND g.start_fen IS NULL AND COALESCE(g.end_time, '') >= ?
     GROUP BY g.time_class
-  `).all(SCORING_VERSION, SCORING_VERSION, me.id) as TcRow[];
+  `).all(SCORING_VERSION, SCORING_VERSION, me.id, since) as TcRow[];
   const time_class_stats: Record<string, { games: number; wins: number; draws: number; losses: number; avg_accuracy: number | null }> = {};
   for (const r of tcRows) {
     const k = r.time_class ?? 'other';
@@ -115,10 +109,10 @@ router.get('/', (c) => {
            g.eco, g.opening_name, a.moves_json, a.phase_split_json, g.white, g.black,
            CASE WHEN g.user_color='white' THEN a.accuracy_white ELSE a.accuracy_black END AS accuracy_user
     FROM analyses a JOIN games g ON g.id = a.game_id
-    WHERE g.user_id = ? AND a.scoring_version >= ? AND g.start_fen IS NULL
+    WHERE g.user_id = ? AND a.scoring_version >= ? AND g.start_fen IS NULL AND COALESCE(g.end_time, '') >= ?
     ORDER BY g.end_time DESC, g.id DESC
     LIMIT ?
-  `).all(me.id, SCORING_VERSION, limit) as AnalysisRow[];
+  `).all(me.id, SCORING_VERSION, since, limit) as AnalysisRow[];
 
   // Taxonomy buckets — every bucket counts user-side moves only.
   const tax = {
@@ -148,6 +142,11 @@ router.get('/', (c) => {
   // Accuracy trend — most recent N games (ascending for the chart)
   const accTrend: { t: string; acc: number; result: string | null }[] = [];
 
+  // Skills per time control (Profile → Stats): how accurate you are in each part
+  // of the game, and how many of the tactical chances you got you took.
+  interface Skill { games: number; opening: number[]; middlegame: number[]; endgame: number[]; found: number; missed: number }
+  const skills = new Map<string, Skill>();
+
   for (const r of rows) {
     const userColor: Color = r.user_color ?? 'white';
     const moves = JSON.parse(r.moves_json) as AnalyzedMove[];
@@ -164,6 +163,18 @@ router.get('/', (c) => {
     if (split?.endgame) {
       const acc = userColor === 'white' ? split.endgame.accuracy_white : split.endgame.accuracy_black;
       phaseAcc.endgame.sum += acc; phaseAcc.endgame.n++;
+    }
+
+    const pools = ['all', r.time_class ?? 'other'].map((k) => {
+      if (!skills.has(k)) skills.set(k, { games: 0, opening: [], middlegame: [], endgame: [], found: 0, missed: 0 });
+      return skills.get(k)!;
+    });
+    for (const s of pools) {
+      s.games++;
+      for (const phase of ['opening', 'middlegame', 'endgame'] as const) {
+        const part = split?.[phase];
+        if (part) s[phase].push(userColor === 'white' ? part.accuracy_white : part.accuracy_black);
+      }
     }
 
     if (r.accuracy_user != null && r.end_time) {
@@ -191,6 +202,10 @@ router.get('/', (c) => {
       const side: Color = m.ply % 2 === 1 ? 'white' : 'black';
       if (side !== userColor) continue;
       if (m.classification in quality) quality[m.classification]++;
+      for (const s of pools) {
+        if (m.classification === 'brilliant' || m.classification === 'great') s.found++;
+        else if (m.classification === 'miss') s.missed++;
+      }
       if (m.classification === 'brilliant' && brilliant.length < BRILLIANT_LIST) {
         brilliant.push({ game_id: r.game_id, ply: m.ply, san: m.san, end_time: r.end_time, opponent: userColor === 'white' ? r.black : r.white });
       }
@@ -234,7 +249,19 @@ router.get('/', (c) => {
       avg_accuracy: e.acc_n > 0 ? Math.round((e.acc_sum / e.acc_n) * 10) / 10 : null,
     }));
 
+  const mean = (v: number[]) => (v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null);
+  const skillTable = Object.fromEntries([...skills].map(([k, s]) => [k, {
+    games: s.games,
+    openings: mean(s.opening),
+    strategy: mean(s.middlegame),
+    endgames: mean(s.endgame),
+    tactics: s.found + s.missed > 0 ? Math.round((s.found / (s.found + s.missed)) * 1000) / 10 : null,
+    chances: s.found + s.missed,
+  }]));
+
   return c.json({
+    days,
+    skills: skillTable,
     games_analyzed: rows.length,
     activity_heatmap: heatmap,
     rating_trajectory: trajectory,

@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useGameplay } from '../lib/gameplay';
+import { fmtMoveTime } from '../lib/moveTimes';
 import { cn } from '../lib/utils';
 import { styleFor, MoveGlyph } from '../lib/classification';
 
@@ -14,13 +16,15 @@ interface Props {
   /** When set, only these plies stand out (a category picked in the Game
    *  Report); the rest of the list is dimmed. */
   highlight?: Set<number> | null;
+  /** Seconds spent on each move, by ply - 1. */
+  times?: (number | null)[] | null;
 }
 
 // Single move-pair row. Tints the row's left edge by the worst classification
 // of the two half-moves so a glance down the list reveals where the game
 // tilted (matches chess.com Game Review). No alternate-row striping —
 // chess.com uses only 1px hairlines between move pairs.
-export default function MoveRow({ num, white, black, current, onSelect, highlight }: Props) {
+export default function MoveRow({ num, white, black, current, onSelect, highlight, times }: Props) {
   const { t } = useTranslation();
   const wCur = white?.ply === current;
   const bCur = black?.ply === current;
@@ -60,17 +64,19 @@ export default function MoveRow({ num, white, black, current, onSelect, highligh
       )}
     >
       <div className="flex items-center justify-end pr-2 text-xs tabular-nums text-chesscom-400">{num}.</div>
-      <Half move={white} current={wCur} onSelect={onSelect} t={t} highlight={highlight} />
-      <Half move={black} current={bCur} onSelect={onSelect} t={t} highlight={highlight} />
+      <Half move={white} current={wCur} onSelect={onSelect} t={t} highlight={highlight} times={times} />
+      <Half move={black} current={bCur} onSelect={onSelect} t={t} highlight={highlight} times={times} />
     </div>
   );
 }
 
 function Half({
-  move, current, onSelect, t, highlight,
-}: { move?: Move; current: boolean; onSelect: (p: number) => void; t: (k: string) => string; highlight?: Set<number> | null }) {
+  move, current, onSelect, t, highlight, times,
+}: { move?: Move; current: boolean; onSelect: (p: number) => void; t: (k: string) => string; highlight?: Set<number> | null; times?: (number | null)[] | null }) {
+  const { move_icons: icons } = useGameplay();
   if (!move) return <div />;
   const style = styleFor(move.classification);
+  const time = times?.[move.ply - 1];
   const picked = !!highlight?.has(move.ply);
   const dimmed = !!highlight && !picked && !current;
   return (
@@ -87,7 +93,8 @@ function Half({
       )}
     >
       <span className="truncate font-medium tabular-nums">{move.san}</span>
-      {style && (
+      {time != null && <span className="ms-auto font-mono text-[11px] opacity-60">{fmtMoveTime(time)}</span>}
+      {style && icons && (
         <span
           className={cn(
             'move-badge flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white',

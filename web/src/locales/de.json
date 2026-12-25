@@ -2,7 +2,8 @@
   "app": {
     "name": "Patzer",
     "tagline": "Dein privates Chess.com.",
-    "home": "Start"
+    "home": "Start",
+    "other": "Mehr"
   },
   "common": {
     "save": "Speichern",
@@ -199,6 +200,20 @@
       "normalBot": "Lieber normaler Bot",
       "book": "Eigener Zug von {{name}} hier ({{san}}: {{games}}/{{total}} Partien)",
       "scout": "Gegen den Klon eines echten Spielers spielen"
+    },
+    "confirmMove": "Zug bestätigen",
+    "bots": {
+      "count": "{{n}} Bots",
+      "says": {
+        "steady": "Spielen wir eine schöne, ruhige Partie.",
+        "attacker": "Ich ziele immer auf den König. Pass auf deinen auf!",
+        "grabber": "Wenn eine Figur frei ist, nehme ich sie.",
+        "solid": "Um an mir vorbeizukommen, brauchst du Geduld.",
+        "queen": "Meine Dame kommt gern früh heraus.",
+        "knights": "Achte auf meine Springer. Die springen!",
+        "bishops": "Ich liebe lange Diagonalen.",
+        "pawns": "Kleine Bauern, vorwärts!"
+      }
     }
   },
   "review": {
@@ -440,7 +455,14 @@
       },
       "clear": "Filter löschen",
       "noMatch": "Keine Partien entsprechen diesen Filtern."
-    }
+    },
+    "open": "Analysieren",
+    "view": {
+      "list": "Liste",
+      "grid": "Raster"
+    },
+    "showMore": "Mehr anzeigen",
+    "moveCount": "{{n}} Züge"
   },
   "classification": {
     "brilliant": "Brillant",
@@ -641,7 +663,36 @@
       "classic": "Helle Glocken — die ursprünglichen Patzer-Töne.",
       "soft": "Warme Holz-Marimba-Töne, passend zu den Zug-Tönen."
     },
-    "soundSetPreview": "Anhören"
+    "soundSetPreview": "Anhören",
+    "section": {
+      "board": "Brett & Figuren",
+      "gameplay": "Spielablauf",
+      "interface": "Oberfläche"
+    },
+    "look": {
+      "boards": "Bretter",
+      "pieces": "Figuren",
+      "sounds": "Töne",
+      "themeOwn": "Das Design {{theme}} bringt eigene mit. Wähle unter Oberfläche „Classic“, um hier auszusuchen."
+    },
+    "bio": "Über dich",
+    "bioHelp": "Bis zu 50 Zeichen",
+    "gameplay": {
+      "auto_queen": "Immer in eine Dame umwandeln",
+      "autoQueenHelp": "Halte beim Ziehen Alt gedrückt, um eine andere Figur zu wählen.",
+      "confirm_resign": "Aufgeben bestätigen",
+      "confirm_move": "Jeden Zug bestätigen",
+      "legal_moves": "Mögliche Züge anzeigen",
+      "premoves": "Vorauszüge (Premoves)",
+      "focus_mode": "Fokusmodus: Menü während der Partie ausblenden",
+      "white_bottom": "Weiß immer unten",
+      "low_time_warning": "Ton bei knapper Zeit",
+      "eval_bar": "Bewertungsleiste",
+      "move_icons": "Zugbewertungen in der Zugliste",
+      "move_times": "Zeit pro Zug",
+      "puzzle_rating": "Wertung beim Lösen anzeigen",
+      "puzzle_timer": "Stoppuhr anzeigen"
+    }
   },
   "admin": {
     "users": "Benutzer",
@@ -1796,6 +1847,33 @@
       "lineMeta": "{{games}} Partien · Nebenvarianten: {{branches}}",
       "drill": "Trainieren",
       "drillName": "{{line}} (gegen {{name}})"
+    }
+  },
+  "profile": {
+    "tab": {
+      "overview": "Übersicht",
+      "games": "Partien",
+      "stats": "Statistik",
+      "awards": "Auszeichnungen"
+    },
+    "edit": "Profil bearbeiten",
+    "addBio": "Etwas über dich hinzufügen",
+    "offline": "offline",
+    "yourTheme": "Dein Brett",
+    "skill": {
+      "type": "Typ",
+      "rating": "Wertung",
+      "games": "Partien",
+      "openings": "Eröffnungen",
+      "tactics": "Taktik",
+      "strategy": "Strategie",
+      "endgames": "Endspiele"
+    },
+    "skillHelp": {
+      "openings": "Deine Genauigkeit in der Eröffnung",
+      "tactics": "Wie viele deiner taktischen Chancen du genutzt hast",
+      "strategy": "Deine Genauigkeit im Mittelspiel",
+      "endgames": "Deine Genauigkeit im Endspiel"
     }
   }
 }
