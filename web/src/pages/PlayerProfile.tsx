@@ -80,7 +80,7 @@ export default function PlayerProfile() {
       {/* Hero */}
       <motion.section
         initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-chesscom-900 via-[#3b4c2f] to-board-dark p-6 text-white shadow-lift sm:p-7"
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-chesscom-900 via-hero to-board-dark p-6 text-white shadow-lift sm:p-7"
       >
         <div className="flex flex-wrap items-center gap-4">
           <div className="relative">

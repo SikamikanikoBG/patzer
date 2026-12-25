@@ -22,7 +22,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  patch.mockResolvedValue({ ok: true });
+  patch.mockImplementation(async (_url: string, changes: object) => ({ profile: { ...useAuth.getState().user!.profile, ...changes } }));
   refresh.mockResolvedValue(undefined);
   useAuth.setState({
     loading: false,
@@ -57,6 +57,8 @@ beforeEach(() => {
         sound_set: 'classic',
         move_sound_set: 'classic',
         kid_piece_emotions: 0,
+        ui_theme: 'classic',
+        show_github_star: 1,
       },
     },
   });
