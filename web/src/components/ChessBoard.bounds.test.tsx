@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 // chessground needs a real layout engine; we only care about what ChessBoard
 // asks it to do, so the api is a spy.
@@ -79,4 +79,26 @@ describe('ChessBoard keeps chessground\'s cached bounds fresh', () => {
 it('keeps the board and promotion overlay left-to-right inside Arabic UI', () => {
   const { container } = render(<div dir="rtl"><ChessBoard fen={START} orientation="white" turnColor="white" movable /></div>);
   expect(container.querySelector('[dir="rtl"] > [dir="ltr"]')).not.toBeNull();
+});
+
+describe('ChessBoard promotion', () => {
+  const FEN = '7k/4P3/8/8/8/8/8/K7 w - - 0 1';
+  const drop = () => act(() => { api.set.mock.lastCall![0].movable.events.after('e7', 'e8'); });
+
+  it('can promote after closing the picker', () => {
+    const onMove = vi.fn();
+    const { container, getByTitle, queryByTitle } = render(<ChessBoard fen={FEN} turnColor="white" movable onMove={onMove} />);
+    drop();
+    api.set.mockClear();
+    fireEvent.click(container.querySelector('.cursor-pointer')!);
+    expect(queryByTitle('Q')).toBeNull();
+    // Chessground dropped the legal moves and passed the turn when the pawn moved.
+    const restored = api.set.mock.lastCall![0];
+    expect(restored).toMatchObject({ fen: FEN, turnColor: 'white', movable: { color: 'white' } });
+    expect(restored.movable.dests.get('e7')).toContain('e8');
+
+    drop();
+    fireEvent.click(getByTitle('Q'));
+    expect(onMove.mock.calls).toEqual([['e7e8q']]);
+  });
 });

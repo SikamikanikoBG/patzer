@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.39.1] — 2026-12-25
+
+### Fixed
+
+- **Promoting a pawn could get stuck.** Clicking beside the promotion menu closed it and left the board without any legal moves until the position was refreshed. You can now close it and promote again right away.
+
+### Added
+
+- **Watch the analysis happen.** While the engine works, the board in Game Review plays along to the move being analyzed and its name stands under the progress bar. Go to any move yourself and the board stays with you.
+
+### Changed
+
+- The promotion menu is a column over the square itself, with the queen on the promotion square, so clicking that square again picks her.
+
 ## [7.39.0] — 2026-12-25
 
 ### Changed: a new look for the Classic theme
