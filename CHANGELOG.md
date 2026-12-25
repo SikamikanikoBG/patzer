@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.38.0] — 2026-12-25
+
+*Merged contributions in this release — thank you, [@aminghuf](https://github.com/aminghuf), [@argyvag](https://github.com/argyvag) and [@ayrat555](https://github.com/ayrat555).*
+
 ### Added: try your own moves against the coach
 
 - **Try it yourself** in Game Review: play any move from the position and the coach tells you what it thinks of it as your opponent ("Ouch, that's a big mistake! I play: the queen takes the pawn on f7."), answers on the board, and it is your turn again. Take back, watch what your move leads to, see the better move, or go back to the game.
