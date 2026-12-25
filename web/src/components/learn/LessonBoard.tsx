@@ -72,25 +72,7 @@ export default function LessonBoard({
         onChange: (s) => {
           shapesRef.current = s;
         },
-        defaultSnapToValidMove: true
-      },
-      movable: { free: false, showDests: true, events: { after } },
-      events: { select: (key) => latest.current.onSquare?.(key) },
-    });apiRef.current = Chessground(ref.current, {
-      fen,
-      orientation,
-      coordinates: true,
-      animation: { enabled: true, duration: 220 },
-      highlight: { lastMove: true, check: true },
-      premovable: { enabled: false },
-      drawable: {
-        enabled: true,
-        visible: true,
-        eraseOnClick: false,
-        onChange: (s) => {
-          shapesRef.current = s;
-        },
-        defaultSnapToValidMove: true
+        defaultSnapToValidMove: true,
       },
       movable: { free: false, showDests: true, events: { after } },
       events: { select: (key) => latest.current.onSquare?.(key) },
@@ -133,7 +115,7 @@ export default function LessonBoard({
     });
     api.selectSquare(null);
     api.setAutoShapes(shapes ?? []);
-    api.setShapes(shapesRef.current)
+    api.setShapes(shapesRef.current);
   }, [fen, orientation, dests, lastMove, shapes, resetKey]);
 
   function pick(piece: PieceLetter) {
