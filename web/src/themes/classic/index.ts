@@ -1,3 +1,4 @@
+import './classic.css';
 import type { Theme, ThemeColors } from '../types';
 
 // Patzer's original chess.com-style look: the values that used to be literals
@@ -7,15 +8,16 @@ const colors: Omit<ThemeColors, 'pageBg' | 'pageFg'> = {
   neutral: {
     50: '#f7f6f5', 100: '#ebe9e7', 200: '#d6d2cd', 300: '#a09a93', 400: '#7d7670', 500: '#5d5955',
     600: '#4b4744',
-    // Dark-mode shades as chess.com's own app uses them: the page is the lightest
-    // dark, panels sit on it one step darker and wells inside a panel darker still.
-    700: '#3c3a37', 800: '#262522', 900: '#1f1e1b', 950: '#302e2b',
+    // Dark-mode shades as on chess.com's site: the page is the lightest dark
+    // (classic.css turns it into a gradient), panels sit on it one step darker
+    // and wells inside a panel darker still.
+    700: '#4a4844', 800: '#383733', 900: '#2a2926', 950: '#474642',
   },
   ink: { 700: '#3a3735', 800: '#312e2b', 900: '#262421' },
   brand: { 50: '#e8efd8', 100: '#d3e0b8', 300: '#abc986', 400: '#81b64c', 500: '#769656', 600: '#5d8a3a', 700: '#4e7837' },
   focus: { 50: '#fffaeb', 100: '#fff3c7', 300: '#ffd766', 500: '#ffc934', 600: '#e6a700', 700: '#a8780a' },
   panel: '#f1f1f0',
-  nav: '#262522',
+  nav: '#2f2d2a',
   arrows: { green: '#15781B', red: '#882020', blue: '#003088', yellow: '#e68f00' },
   hero: '#3b4c2f',
 };
@@ -26,7 +28,7 @@ const classic: Theme = {
   preview: { page: '#f1f1f0', surface: '#ffffff', accent: '#81b64c', boardLight: '#eeeed2', boardDark: '#769656' },
   colors: {
     light: { ...colors, pageBg: '#f1f1f0', pageFg: '#262421' },
-    dark: { ...colors, pageBg: '#302e2b', pageFg: '#ffffff' },
+    dark: { ...colors, pageBg: '#474642', pageFg: '#ffffff' },
   },
   shape: {
     fontSans: `system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`,

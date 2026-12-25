@@ -8,6 +8,7 @@ import fa from './fa.json';
 import de from './de.json';
 import learnEn from './learn/en.json';
 import learnDe from './learn/de.json';
+import learnBg from './learn/bg.json';
 import learnRu from './learn/ru.json';
 import learnFr from './learn/fr.json';
 import learnUk from './learn/uk.json';
@@ -52,6 +53,22 @@ describe('de locale', () => {
   });
 });
 
+// Bulgarian is complete too: same two plural forms as English.
+describe('bg locale', () => {
+  const enFlat = flatten(en as Tree);
+  const bgFlat = flatten(bg as Tree);
+
+  it('has every key that en has, and nothing else', () => {
+    expect(Object.keys(bgFlat).sort()).toEqual(Object.keys(enFlat).sort());
+  });
+
+  it('keeps every interpolation placeholder', () => {
+    for (const key of Object.keys(enFlat)) {
+      expect(placeholders(bgFlat[key] ?? ''), key).toEqual(placeholders(enFlat[key]!));
+    }
+  });
+});
+
 // French is a full locale like German: any missing key would silently put an
 // English sentence in the middle of a French screen, so we pin it here too.
 describe('fr locale', () => {
@@ -71,7 +88,7 @@ describe('fr locale', () => {
 
 // Lesson texts have their own namespace; missing keys must not silently put
 // English sentences into a translated lesson.
-describe.each([['de', learnDe], ['ru', learnRu], ['fr', learnFr], ['uk', learnUk], ['ar', learnAr], ['fa', learnFa]] as const)('%s lesson texts', (lang, texts) => {
+describe.each([['bg', learnBg], ['de', learnDe], ['ru', learnRu], ['fr', learnFr], ['uk', learnUk], ['ar', learnAr], ['fa', learnFa]] as const)('%s lesson texts', (lang, texts) => {
   const enFlat = flatten(learnEn as Tree);
   const translated = flatten(texts as Tree);
 

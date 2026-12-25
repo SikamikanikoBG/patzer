@@ -23,6 +23,10 @@ interface Props {
   resetKey?: number;
 }
 
+/** How long a piece takes to its new square. */
+const MOVE_MS = 240;
+const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 export type PieceLetter = 'q' | 'r' | 'b' | 'n';
 
 export default function ChessBoard({
@@ -88,10 +92,10 @@ export default function ChessBoard({
       orientation,
       turnColor,
       coordinates: true,
-      // No slide animation. In a real game the 200ms tween is dead time: you
-      // see the piece arrive later than the board already knows, and on a fast
-      // time control that reads as lag. Pieces appear where they are.
-      animation: { enabled: false, duration: 0 },
+      // Pieces glide to their square, so the eye can follow which one went
+      // where. Short enough for bullet: our own move is on the board before the
+      // server confirms it, and a piece you drag lands without a glide.
+      animation: { enabled: !prefersReducedMotion(), duration: MOVE_MS },
       highlight: { lastMove: true, check: true },
       movable: {
         ...(movable

@@ -920,13 +920,13 @@ export default function GameAnalyzer() {
   );
   const stepControls = (
     <div className="mt-3 flex items-center justify-center gap-1.5 sm:gap-2" dir="ltr">
-      <button onClick={() => nav(0)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.first')}><ChevronsLeft className="h-5 w-5" /></button>
-      <button onClick={() => nav((p) => Math.max(0, p - 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.prev')}><ChevronLeft className="h-5 w-5" /></button>
-      <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-chesscom-100 px-3 text-sm font-mono tabular-nums dark:bg-chesscom-800 sm:h-12 sm:min-w-[5.5rem]">
+      <button onClick={() => nav(0)} className="btn-secondary h-12 flex-1 p-0" title={t('review.first')}><ChevronsLeft className="h-5 w-5" /></button>
+      <button onClick={() => nav((p) => Math.max(0, p - 1))} className="btn-secondary h-12 flex-1 p-0" title={t('review.prev')}><ChevronLeft className="h-5 w-5" /></button>
+      <div className="flex h-12 min-w-[5rem] items-center justify-center rounded-xl bg-chesscom-100 px-3 text-sm font-mono tabular-nums dark:bg-chesscom-800">
         {ply} / {positions.length - 1}
       </div>
-      <button onClick={() => nav((p) => Math.min(positions.length - 1, p + 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.next')}><ChevronRight className="h-5 w-5" /></button>
-      <button onClick={() => nav(positions.length - 1)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.last')}><ChevronsRight className="h-5 w-5" /></button>
+      <button onClick={() => nav((p) => Math.min(positions.length - 1, p + 1))} className="btn-secondary h-12 flex-1 p-0" title={t('review.next')}><ChevronRight className="h-5 w-5" /></button>
+      <button onClick={() => nav(positions.length - 1)} className="btn-secondary h-12 flex-1 p-0" title={t('review.last')}><ChevronsRight className="h-5 w-5" /></button>
     </div>
   );
   // In its own column the move list fills the height between the players.

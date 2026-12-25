@@ -12,13 +12,19 @@ import { usePageFade } from '../lib/usePageFade';
 import { LogoMark, LogoLockup } from './Logo';
 import { LANGUAGES, normalizeLanguage, isRtl } from '../lib/languages';
 import { endSession } from '../lib/logout';
-import { useIsFill, useIsImmersive } from '../state/immersive';
+import { useIsFocused, useIsFill, useIsImmersive } from '../state/immersive';
 import { useAuthConfig } from '../lib/useAuthConfig';
+import { useTheme } from '../themes';
 
 // Layout — chess.com style: on a desktop a dark sidebar down the left with
 // the logo, every destination (icon and title) and the account at the bottom;
 // on tablets and phones a slim top bar whose menu opens the same list in a
 // drawer. The sidebar scrolls on its own if a short window can't fit it.
+
+const NAV_TINTS: Record<string, string> = {
+  '/': '#8fc35a', '/play': '#f0b878', '/review': '#7fb2e0', '/insights': '#b79ae6', '/train': '#f27a45',
+  '/learn': '#4fb9ea', '/openings': '#e6b450', '/plan': '#86c96a', '/players': '#d79f7c', '/lab': '#55c7b5',
+};
 
 interface LayoutProps {
   onOpenPalette?: () => void;
@@ -41,6 +47,8 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   // A game on a phone fills the screen with its own bottom bar.
   const immersive = useIsImmersive();
   const fill = useIsFill();
+  const focused = useIsFocused();
+  const tint = useTheme().id === 'classic';
 
   // Auto-close mobile drawer and the admin menu on route change
   useEffect(() => {
@@ -53,6 +61,11 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
     nav('/login');
   }
 
+  // chess.com's menu has colourful icons: each place gets its own colour, as the
+  // line and a light fill of the same icon. Other themes draw icons their way.
+  const iconTint = (to: string) => (tint && NAV_TINTS[to]
+    ? { color: NAV_TINTS[to], fill: NAV_TINTS[to], fillOpacity: 0.28 } : undefined);
+
   function SideItem({ to, icon: Icon, label }: { to: string; icon: React.ElementType; label: string }) {
     return (
       <NavLink
@@ -61,12 +74,12 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
         title={label}
         className={({ isActive }) =>
           cn(
-            'flex items-center gap-3 rounded-md px-3 py-2 text-[15px] font-bold transition-colors',
+            'flex items-center gap-3 rounded-md px-3 py-2 text-base font-bold transition-colors [@media(max-height:780px)]:py-1.5',
             isActive ? 'bg-black/30 text-white' : 'text-white/75 hover:bg-black/20 hover:text-white',
           )
         }
       >
-        <Icon className="h-6 w-6 shrink-0" strokeWidth={2.2} />
+        <Icon className="h-6 w-6 shrink-0" strokeWidth={2.2} style={iconTint(to)} />
         <span className="min-w-0 truncate">{label}</span>
       </NavLink>
     );
@@ -81,12 +94,12 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
           cn(
             'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
             isActive
-              ? 'bg-gold-500 text-chesscom-900'
-              : 'text-chesscom-200 hover:bg-chesscom-800 hover:text-white',
+              ? 'bg-black/30 text-white'
+              : 'text-white/80 hover:bg-black/20 hover:text-white',
           )
         }
       >
-        <Icon className="h-4 w-4" />
+        <Icon className="h-5 w-5" style={iconTint(to)} />
         <span>{label}</span>
       </NavLink>
     );
@@ -106,14 +119,14 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   ];
 
   return (
-    <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950', isRtl(uiLang) ? 'lg:pr-[184px]' : 'lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
+    <div className={cn('app-page flex flex-col bg-panel dark:bg-chesscom-950', !focused && (isRtl(uiLang) ? 'lg:pr-[184px]' : 'lg:pl-[184px]'), fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
       {/* Never over a board: there the chip by the version has to do. */}
       {!immersive && !fill && !/^\/(review\/[^/]+|(play|train|lab|openings|scout|learn)\b)/.test(location.pathname) && <UpdateNotice update={update} />}
       {/* Desktop sidebar — chess.com's left rail. */}
-      <aside className={cn("fixed inset-y-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-nav px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]", isRtl(uiLang) ? "right-0" : "left-0")}>
+      <aside className={cn("app-nav fixed inset-y-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-nav px-2 pb-3 pt-3 text-white [scrollbar-width:thin]", !focused && "lg:flex", isRtl(uiLang) ? "right-0" : "left-0")}>
         <NavLink to="/" className="mb-3 flex items-center gap-2 px-2 py-1">
           <LogoMark size={32} />
-          <span className="text-[22px] font-extrabold tracking-tight">{t('app.name')}</span>
+          <span className="font-display text-[24px] font-extrabold tracking-tight">{t('app.name')}</span>
         </NavLink>
         <nav aria-label={t('app.name')} className="space-y-0.5">
           {destinations.map((d) => <SideItem key={d.to} {...d} />)}
@@ -138,15 +151,6 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               <kbd className="font-mono text-[11px] text-white/45">⌘K</kbd>
             </button>
           )}
-          <div className="flex flex-wrap gap-0.5 px-1 py-1 text-[11px]">
-            {LANGUAGES.map((l) => (
-              <button
-                key={l.code}
-                onClick={() => i18n.changeLanguage(l.code)}
-                className={cn('flex-1 rounded px-1 py-0.5 font-bold transition-colors', uiLang === l.code ? 'bg-white/15 text-white' : 'text-white/45 hover:text-white')}
-              >{l.short}</button>
-            ))}
-          </div>
           <NavLink
             to="/settings"
             className={({ isActive }) => cn('flex items-center gap-2.5 rounded-md px-2 py-1.5', isActive ? 'bg-black/30' : 'hover:bg-black/20')}
@@ -160,6 +164,15 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
             <SettingsIcon className="h-4 w-4 shrink-0 text-white/60" />
           </NavLink>
           <div className="flex items-center gap-1">
+            <select
+              value={uiLang}
+              onChange={(e) => i18n.changeLanguage(e.target.value)}
+              aria-label={t('settings.language')}
+              title={t('settings.language')}
+              className="cursor-pointer rounded-md bg-transparent py-1.5 ps-1.5 text-xs font-bold text-white/60 hover:bg-black/20 hover:text-white focus:outline-none [&>option]:bg-chesscom-900"
+            >
+              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.short}</option>)}
+            </select>
             {onOpenShortcuts && (
               <button
                 onClick={onOpenShortcuts}
@@ -334,7 +347,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               >
                 {({ isActive }) => (
                   <>
-                    <Icon className={cn('h-6 w-6', isActive && 'text-green-400')} strokeWidth={2.2} />
+                    <Icon className={cn('h-6 w-6', isActive && 'text-green-400')} strokeWidth={2.2} style={isActive ? iconTint(to) : undefined} />
                     <span className="max-w-full truncate px-1">{label}</span>
                   </>
                 )}

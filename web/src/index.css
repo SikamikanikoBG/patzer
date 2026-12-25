@@ -285,11 +285,11 @@ cg-board square.last-move.premove-dest {
 
 /* chess.com's secondary text on its dark panels is a light grey (#bababa /
    #989795). Components written for the light theme use the mid greys
-   without a dark variant, which on #262522 were almost unreadable. The
+   without a dark variant, which on a dark panel were almost unreadable. The
    Pixel themes tune those greys themselves. */
-:where(:root:not([data-theme^='pixel'])).dark .text-chesscom-500 { color: #a3a09c; }
-:where(:root:not([data-theme^='pixel'])).dark .text-chesscom-400 { color: #8f8c88; }
-:where(:root:not([data-theme^='pixel'])).dark .text-chesscom-600 { color: #bababa; }
+:where(:root:not([data-theme^='pixel'])).dark :is(.text-chesscom-500, .text-ink-500) { color: #b7b4af; }
+:where(:root:not([data-theme^='pixel'])).dark :is(.text-chesscom-400, .text-ink-400) { color: #a5a29d; }
+:where(:root:not([data-theme^='pixel'])).dark :is(.text-chesscom-600, .text-ink-600) { color: #cbc8c3; }
 
 /* The Game Review coach (CoachCharacter.tsx). Every part turns around a point
    given in the 100×130 viewBox, so `transform-box: view-box`. */
