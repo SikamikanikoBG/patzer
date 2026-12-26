@@ -2,13 +2,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { patch, refresh } = vi.hoisted(() => ({
+const { patch, refresh, del } = vi.hoisted(() => ({
   patch: vi.fn(),
   refresh: vi.fn(),
+  del: vi.fn(),
 }));
 
 vi.mock('../api', () => ({
-  api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch, del: vi.fn() },
+  api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch, del },
 }));
 
 import { MemoryRouter } from 'react-router-dom';
@@ -25,6 +26,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   patch.mockImplementation(async (_url: string, changes: object) => ({ profile: { ...useAuth.getState().user!.profile, ...changes } }));
   refresh.mockResolvedValue(undefined);
+  del.mockResolvedValue({ ok: true });
   useAuth.setState({
     loading: false,
     setupRequired: false,
@@ -210,5 +212,26 @@ describe('Settings → avatar tooltips', () => {
     expect(screen.getByText('· Renard')).toBeDefined();
     const renardBtn = screen.getByRole('button', { name: 'Renard' });
     expect(within(renardBtn).getByRole('tooltip', { hidden: true }).textContent).toBe('Renard');
+  });
+});
+
+describe('Settings → Coach traces', () => {
+  it('deletes stored traces on demand without saving the rest of the form', async () => {
+    render(<MemoryRouter initialEntries={['/settings?section=coach']}><Settings /></MemoryRouter>);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete my traces' }));
+
+    await waitFor(() => expect(del).toHaveBeenCalledWith('/api/coach/traces'));
+    expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Traces deleted.');
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('reports when traces could not be deleted', async () => {
+    del.mockRejectedValueOnce(new Error('HTTP 500'));
+    render(<MemoryRouter initialEntries={['/settings?section=coach']}><Settings /></MemoryRouter>);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete my traces' }));
+
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Could not delete traces.');
   });
 });
