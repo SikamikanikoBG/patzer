@@ -2,7 +2,52 @@ import { getSetting } from '../db.js';
 import { recordUsage, usageFromOllama, usageFromOpenAi, type LlmPurpose, type LlmUsage } from './usage.js';
 import { coachTraceMessages, startCoachSpan, visibleCoachText } from './traces.js';
 
-export type LlmProvider = 'ollama' | 'vllm' | 'deepseek' | 'lmstudio' | 'gemini' | 'openrouter';
+export const LLM_PROVIDERS = ['ollama', 'vllm', 'deepseek', 'lmstudio', 'gemini', 'openrouter'] as const;
+export type LlmProvider = (typeof LLM_PROVIDERS)[number];
+
+// The coach from the environment (#132), for installs set up by compose alone.
+// COACH_PROVIDER picks the provider; COACH_URL, COACH_MODEL and COACH_API_KEY
+// belong to that provider and count only together with it. Otherwise a key
+// could end up at whichever provider is picked in the UI later. Compose passes
+// an unset variable on as an empty string, so empty means unset.
+export interface CoachEnv { provider: LlmProvider; url: string | null; model: string | null; apiKey: string | null }
+
+const envValue = (name: string): string | null => process.env[name]?.trim() || null;
+const isHttpUrl = (v: string): boolean => /^https?:\/\//i.test(v) && URL.canParse(v);
+
+export function coachEnv(): CoachEnv | null {
+  const name = envValue('COACH_PROVIDER')?.toLowerCase();
+  const provider = LLM_PROVIDERS.find((p) => p === name);
+  if (!provider) return null;
+  const url = envValue('COACH_URL');
+  return {
+    provider,
+    url: url && isHttpUrl(url) ? url : null,
+    model: envValue('COACH_MODEL'),
+    apiKey: envValue('COACH_API_KEY'),
+  };
+}
+
+/** What is wrong with the COACH_* variables, for the log at startup. Never
+ *  contains a value: a key pasted into the wrong variable must not be logged. */
+export function coachEnvProblems(): string[] {
+  const problems: string[] = [];
+  if (!coachEnv()) {
+    if (envValue('COACH_PROVIDER')) problems.push(`COACH_PROVIDER is not one of ${LLM_PROVIDERS.join(', ')}`);
+    const orphans = ['COACH_URL', 'COACH_MODEL', 'COACH_API_KEY'].filter((n) => envValue(n));
+    if (orphans.length) problems.push(`${orphans.join(', ')} ignored: a valid COACH_PROVIDER is needed too`);
+    return problems;
+  }
+  const url = envValue('COACH_URL');
+  if (url && !isHttpUrl(url)) problems.push('COACH_URL ignored: not an http(s) URL');
+  if (coachEnv()?.provider === 'ollama' && envValue('COACH_API_KEY')) problems.push('COACH_API_KEY ignored: Ollama takes no key');
+  return problems;
+}
+
+function coachEnvKey(provider: LlmProvider): string | null {
+  const env = coachEnv();
+  return env?.provider === provider ? env.apiKey : null;
+}
 
 // Reasoning models (Qwen3 and friends) emit a chain-of-thought that isn't
 // part of `content` but does eat into `max_tokens`, so a tight budget leaves
@@ -234,7 +279,7 @@ const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
 export interface LlmModel { name: string; size: number; details?: { parameter_size?: string } }
 
 export function llmProvider(): LlmProvider {
-  const p = getSetting('llm_provider');
+  const p = coachEnv()?.provider ?? getSetting('llm_provider');
   if (p === 'vllm') return 'vllm';
   if (p === 'deepseek') return 'deepseek';
   if (p === 'lmstudio') return 'lmstudio';
@@ -246,27 +291,28 @@ export function llmProvider(): LlmProvider {
 // DeepSeek API key — env wins (Docker secrets), DB setting as fallback. Never
 // returned to the client; the admin surface only reports whether one is set.
 export function deepseekApiKey(): string | null {
-  return process.env.DEEPSEEK_API_KEY || getSetting('deepseek_api_key') || null;
+  return process.env.DEEPSEEK_API_KEY || coachEnvKey('deepseek') || getSetting('deepseek_api_key') || null;
 }
 
 // Google AI Studio (Gemini) API key — env wins (Docker secrets), DB setting as fallback.
 // Never returned to the client; the admin surface only reports whether one is set.
 export function geminiApiKey(): string | null {
-  return process.env.GEMINI_API_KEY || getSetting('gemini_api_key') || null;
+  return process.env.GEMINI_API_KEY || coachEnvKey('gemini') || getSetting('gemini_api_key') || null;
 }
 
 // OpenRouter API key — env wins (Docker secrets), DB setting as fallback.
 // Never returned to the client; the admin surface only reports whether one is set.
 export function openrouterApiKey(): string | null {
-  return process.env.OPENROUTER_API_KEY || getSetting('openrouter_api_key') || null;
+  return process.env.OPENROUTER_API_KEY || coachEnvKey('openrouter') || getSetting('openrouter_api_key') || null;
 }
 
-// The key a hosted provider needs; local providers (Ollama, vLLM, LM Studio) have none.
-function hostedApiKey(provider: LlmProvider): string | null {
+// The key to send. Hosted providers need one; the local ones only have one when
+// COACH_API_KEY gives it (a vLLM behind a key, or any OpenAI-compatible server).
+function providerApiKey(provider: LlmProvider): string | null {
   if (provider === 'deepseek') return deepseekApiKey();
   if (provider === 'gemini') return geminiApiKey();
   if (provider === 'openrouter') return openrouterApiKey();
-  return null;
+  return coachEnvKey(provider);
 }
 
 // Ollama, vLLM, LM Studio, DeepSeek and Gemini are configured independently (own URL + model
@@ -276,7 +322,9 @@ function hostedApiKey(provider: LlmProvider): string | null {
 // or Google Gemini for a cloud model, configured once each.
 export function llmUrl(): string | null {
   const p = llmProvider();
-  const url = p === 'vllm' ? getSetting('vllm_url')
+  const fromEnv = coachEnv()?.url;
+  const url = fromEnv ? fromEnv
+    : p === 'vllm' ? getSetting('vllm_url')
     : p === 'deepseek' ? (getSetting('deepseek_url') || DEEPSEEK_BASE)
     : p === 'gemini' ? (getSetting('gemini_url') || GEMINI_BASE)
     : p === 'openrouter' ? (getSetting('openrouter_url') || OPENROUTER_BASE)
@@ -296,6 +344,8 @@ export function llmConfigured(): boolean {
 }
 
 export function llmModel(): string {
+  const fromEnv = coachEnv()?.model;
+  if (fromEnv) return fromEnv;
   const p = llmProvider();
   if (p === 'vllm') return getSetting('vllm_model') || '';
   if (p === 'deepseek') return getSetting('deepseek_model') || 'deepseek-chat';
@@ -363,7 +413,7 @@ function openAiEndpoint(base: string, provider: OpenAiLike, path: 'models' | 'ch
 }
 function openAiHeaders(provider: OpenAiLike, apiKey?: string): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  const key = apiKey || hostedApiKey(provider);
+  const key = apiKey || providerApiKey(provider);
   if (key) h.Authorization = `Bearer ${key}`;
   return h;
 }
@@ -377,10 +427,10 @@ export async function testConnection(url: string, provider: LlmProvider = llmPro
   try {
     if (isOpenAiLike(provider)) {
       const hosted = provider === 'deepseek' || provider === 'gemini' || provider === 'openrouter';
-      const key = apiKey || hostedApiKey(provider);
+      const key = apiKey || providerApiKey(provider);
       if (hosted && !key) return { ok: false, error: `${provider}_api_key_missing` };
       const res = await fetch(openAiEndpoint(base, provider, 'models'), {
-        headers: hosted ? { Authorization: `Bearer ${key ?? ''}` } : undefined,
+        headers: key ? { Authorization: `Bearer ${key}` } : undefined,
         signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) {

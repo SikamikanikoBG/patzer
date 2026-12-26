@@ -26,6 +26,7 @@ process.env.DB_PATH = join(dir, 'llm.db');
 const DEEPSEEK_KEY = 'sk-test-123';
 const GEMINI_KEY = 'AIza-test-gemini-key';
 const OPENROUTER_KEY = 'sk-or-test-456';
+const COACH_VARS = ['COACH_PROVIDER', 'COACH_URL', 'COACH_MODEL', 'COACH_API_KEY'];
 
 type LlmModule = typeof import('../src/coach/llm.js');
 type Router = { request: (path: string, init?: RequestInit) => Response | Promise<Response> };
@@ -208,6 +209,7 @@ beforeEach(() => {
   process.env.DEEPSEEK_API_KEY = DEEPSEEK_KEY;
   process.env.GEMINI_API_KEY = GEMINI_KEY;
   process.env.OPENROUTER_API_KEY = OPENROUTER_KEY;
+  for (const name of COACH_VARS) delete process.env[name];
   openrouterChatReply = null;
   vllmModels = [{ id: MODEL.vllm }];
   geminiCatalog = [MODEL.gemini];
@@ -909,6 +911,129 @@ describe('switching providers keeps each one\'s settings', () => {
     expect([llm.llmUrl(), llm.llmModel()]).toEqual([fakes.gemini.url, MODEL.gemini]);
     setSetting('llm_provider', 'ollama');
     expect([llm.llmUrl(), llm.llmModel()]).toEqual([fakes.ollama.url, MODEL.ollama]);
+  });
+});
+
+// COACH_PROVIDER, COACH_URL, COACH_MODEL and COACH_API_KEY (#132).
+describe('the coach from the environment', () => {
+  const KEY = 'sk-coach-789';
+  const auths = (f: Fake) => f.seen.map((s) => s.auth);
+  const setEnv = (provider: string, url = '', model = '', key = '') => Object.assign(process.env, {
+    COACH_PROVIDER: provider, COACH_URL: url, COACH_MODEL: model, COACH_API_KEY: key,
+  });
+  const system = async () => (await admin.request('/system', { headers: { Cookie: adminCookie } })).json() as Promise<Record<string, unknown>>;
+
+  beforeEach(() => {
+    useProvider('ollama', 'http://saved.invalid:11434');
+    for (const p of ['vllm', 'lmstudio', 'deepseek', 'gemini', 'openrouter']) {
+      setSetting(`${p}_url`, `http://saved-${p}.invalid`);
+      setSetting(`${p}_model`, `saved-${p}`);
+    }
+  });
+  afterAll(() => {
+    for (const name of COACH_VARS) delete process.env[name];
+    for (const p of ['ollama', 'vllm', 'lmstudio', 'deepseek', 'gemini', 'openrouter']) {
+      setSetting(`${p}_url`, '');
+      setSetting(`${p}_model`, '');
+    }
+  });
+
+  for (const p of Object.keys(MODEL) as Kind[]) {
+    it(`replaces the saved provider, URL and model with ${p}`, async () => {
+      const url = p === 'openrouter' ? `${fakes[p].url}/api/v1` : fakes[p].url;
+      setEnv(p, url, MODEL[p]);
+      expect([llm.llmProvider(), llm.llmUrl(), llm.llmModel()]).toEqual([p, url, MODEL[p]]);
+      expect(await llm.testModel(url, MODEL[p])).toMatchObject({ ok: true });
+      expect(fakes[p].seen.length).toBeGreaterThan(0);
+    });
+  }
+
+  it('keeps the saved URL and model of the provider when only COACH_PROVIDER is set', () => {
+    setEnv('vllm');
+    expect([llm.llmProvider(), llm.llmUrl(), llm.llmModel()]).toEqual(['vllm', 'http://saved-vllm.invalid', 'saved-vllm']);
+  });
+
+  it('counts empty variables as unset, the way compose passes them on', () => {
+    setEnv('');
+    expect(llm.coachEnv()).toBeNull();
+    expect(llm.coachEnvProblems()).toEqual([]);
+    expect([llm.llmProvider(), llm.llmUrl()]).toEqual(['ollama', 'http://saved.invalid:11434']);
+  });
+
+  it('sends COACH_API_KEY to vLLM and LM Studio, which get no key otherwise', async () => {
+    for (const p of ['vllm', 'lmstudio'] as const) {
+      setEnv(p, fakes[p].url, MODEL[p], KEY);
+      await llm.testConnection(fakes[p].url, p);
+      await llm.testModel(fakes[p].url, MODEL[p]);
+      expect(auths(fakes[p])).toEqual([`Bearer ${KEY}`, `Bearer ${KEY}`]);
+      fakes[p].seen.length = 0;
+      setEnv(p, fakes[p].url, MODEL[p]);
+      await llm.testConnection(fakes[p].url, p);
+      expect(auths(fakes[p])).toEqual([undefined]);
+    }
+  });
+
+  it('uses COACH_API_KEY before the saved key, and the provider\'s own variable before both', () => {
+    setSetting('deepseek_api_key', 'sk-saved');
+    setEnv('deepseek', '', '', KEY);
+    expect(llm.deepseekApiKey()).toBe(DEEPSEEK_KEY);
+    delete process.env.DEEPSEEK_API_KEY;
+    expect(llm.deepseekApiKey()).toBe(KEY);
+    delete process.env.COACH_API_KEY;
+    expect(llm.deepseekApiKey()).toBe('sk-saved');
+    setSetting('deepseek_api_key', '');
+  });
+
+  it('never gives COACH_API_KEY to another provider', async () => {
+    delete process.env.DEEPSEEK_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    setEnv('openrouter', '', '', KEY);
+    expect([llm.deepseekApiKey(), llm.geminiApiKey()]).toEqual([null, null]);
+    await llm.testConnection(fakes.vllm.url, 'vllm');
+    expect(auths(fakes.vllm)).toEqual([undefined]);
+  });
+
+  it('ignores the other variables without a valid COACH_PROVIDER, and says so without a value', () => {
+    for (const provider of ['', 'chatgpt']) {
+      setEnv(provider, fakes.vllm.url, 'some-model', KEY);
+      expect([llm.llmProvider(), llm.llmUrl(), llm.llmModel()]).toEqual(['ollama', 'http://saved.invalid:11434', MODEL.ollama]);
+      const problems = llm.coachEnvProblems().join('\n');
+      expect(problems).toContain('COACH_URL, COACH_MODEL, COACH_API_KEY ignored');
+      for (const value of ['chatgpt', fakes.vllm.url, 'some-model', KEY]) expect(problems).not.toContain(value);
+    }
+  });
+
+  it('reports a COACH_URL that is no http(s) URL and a key Ollama would not take', () => {
+    setEnv('ollama', KEY, '', KEY);
+    expect(llm.llmUrl()).toBe('http://saved.invalid:11434');
+    const problems = llm.coachEnvProblems();
+    expect(problems).toHaveLength(2);
+    expect(problems.join('\n')).not.toContain(KEY);
+  });
+
+  it('shows Admin → System what is in force, and never the key', async () => {
+    expect(await system()).toMatchObject({ coach_env: { provider: false, url: false, model: false, api_key: false } });
+    setEnv('vllm', fakes.vllm.url, MODEL.vllm, KEY);
+    const body = await system();
+    expect(body).toMatchObject({
+      llm_provider: 'vllm', vllm_url: fakes.vllm.url, vllm_model: MODEL.vllm,
+      coach_env: { provider: true, url: true, model: true, api_key: true },
+    });
+    expect(JSON.stringify(body)).not.toContain(KEY);
+  });
+
+  it('does not store the values of the variables when the form sends them back', async () => {
+    setEnv('vllm', fakes.vllm.url, MODEL.vllm);
+    const res = await admin.request('/system', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ llm_provider: 'vllm', vllm_url: fakes.vllm.url, vllm_model: MODEL.vllm, lmstudio_model: 'typed' }),
+    });
+    expect(res.status).toBe(200);
+    setEnv('');
+    expect(await system()).toMatchObject({
+      llm_provider: 'ollama', vllm_url: 'http://saved-vllm.invalid', vllm_model: 'saved-vllm', lmstudio_model: 'typed',
+    });
   });
 });
 

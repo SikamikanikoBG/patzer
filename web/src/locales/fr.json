@@ -825,6 +825,7 @@
     "deepseekUrl": "URL DeepSeek (facultative)",
     "deepseekModel": "Modèle DeepSeek",
     "deepseekKey": "Clé API DeepSeek",
+    "setByEnv": "Défini par la variable d'environnement {{name}}, non modifiable ici.",
     "deepseekKeyEnv": "Fournie par la variable d'environnement DEEPSEEK_API_KEY — ce champ est ignoré.",
     "deepseekKeySaved": "Une clé est enregistrée. Saisissez-en une nouvelle pour la remplacer, ou laissez vide pour la conserver.",
     "deepseekKeyHint": "Enregistrée dans les paramètres de ce serveur. Cliquez sur Enregistrer ci-dessous pour appliquer.",

@@ -34,6 +34,7 @@ import scoutRoutes from './routes/scout.js';
 import { attachPlayWebSocket } from './ws/play.js';
 import { attachLobbyWebSocket } from './ws/lobby.js';
 import { prepareSsoOnlyFirstRun, warnIfNoPublicBaseUrl } from './auth/oidc.js';
+import { coachEnvProblems } from './coach/llm.js';
 import { seedAdminFromEnv } from './auth/adminSeed.js';
 import { hostGuard } from './auth/hostGuard.js';
 
@@ -166,6 +167,7 @@ await seedAdminFromEnv();
 // SSO-only on a fresh install: no setup wizard, the first SSO login is the admin.
 prepareSsoOnlyFirstRun();
 warnIfNoPublicBaseUrl();
+for (const problem of coachEnvProblems()) console.warn(`[coach] ${problem}`);
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {
   console.log(`[chess] listening on http://${info.address}:${info.port}`);
