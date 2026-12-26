@@ -7,7 +7,7 @@ import { useUpdate } from '../lib/useUpdate';
 import { useAuth } from '../state/auth';
 import { cn } from '../lib/utils';
 import ChangelogModal from './ChangelogModal';
-import GitHubStar, { useShowGitHubStar } from './GitHubStar';
+import GitHubStar from './GitHubStar';
 import { usePageFade } from '../lib/usePageFade';
 import { LogoMark, LogoLockup } from './Logo';
 import { LANGUAGES, normalizeLanguage, isRtl } from '../lib/languages';
@@ -32,7 +32,6 @@ interface LayoutProps {
 }
 
 export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) {
-  const showStar = useShowGitHubStar();
   const { t, i18n } = useTranslation();
   const uiLang = normalizeLanguage(i18n.language);
   const { user, refresh } = useAuth();
@@ -215,6 +214,17 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               </button>
             )}
           </div>
+          {/* The one place the repo is advertised, and the version. Here and not
+              in a footer, which would take its height from the board. */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[11px] text-white/60" data-testid="rail-about">
+            <GitHubStar className="px-1 text-white/60 hover:bg-black/20 hover:text-white dark:text-white/60 dark:hover:text-white" />
+            {version && (
+              <button onClick={() => setShowChangelog(true)} className="rounded-md px-1 py-0.5 hover:bg-black/20 hover:text-white" title={t('common.viewChangelog')}>
+                Patzer v{version}
+              </button>
+            )}
+            <UpdateChip update={update} className="text-gold-400" />
+          </div>
         </div>
       </aside>
 
@@ -329,24 +339,6 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
           <Outlet />
         </div>
       </main>
-
-      {/* Footer, in the corner: the one place the repo is advertised, and the version. */}
-      <footer className="hidden px-4 py-3 text-xs text-chesscom-400 lg:block">
-        <div className="flex h-5 items-center justify-end gap-2">
-          <GitHubStar />
-          {version && showStar && <span aria-hidden="true">·</span>}
-          {version && (
-            <button
-              onClick={() => setShowChangelog(true)}
-              className="hover:text-chesscom-700 dark:hover:text-chesscom-200"
-              title={t('common.viewChangelog')}
-            >
-              Patzer v{version}
-            </button>
-          )}
-          <UpdateChip update={update} />
-        </div>
-      </footer>
 
       {/* Phone tab bar, like a mobile app: the four places used most, and
           everything else behind More. */}

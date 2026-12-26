@@ -600,7 +600,7 @@
     "saved": "تم الحفظ",
     "appearance": "المظهر",
     "showGithubStar": "إظهار «نجمة على GitHub»",
-    "showGithubStarDesc": "الرابط في أسفل الصفحة وفي سجل التغييرات. إيقافه يوقف أيضًا الطلب اليومي إلى GitHub لمعرفة العدد.",
+    "showGithubStarDesc": "الرابط في القائمة وفي سجل التغييرات. إيقافه يوقف أيضًا الطلب اليومي إلى GitHub لمعرفة العدد.",
     "uiTheme": "السمة",
     "siteTheme": "مظهر الموقع",
     "siteThemeLight": "فاتح",

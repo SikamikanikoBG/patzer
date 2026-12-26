@@ -550,7 +550,7 @@
     "saved": "Guardado",
     "appearance": "Apariencia",
     "showGithubStar": "Mostrar «Estrella en GitHub»",
-    "showGithubStarDesc": "El enlace del pie de página y del registro de cambios. Al desactivarlo también se deja de consultar a diario el recuento en GitHub.",
+    "showGithubStarDesc": "El enlace del menú y del registro de cambios. Al desactivarlo también se deja de consultar a diario el recuento en GitHub.",
     "uiTheme": "Estilo",
     "siteTheme": "Tema del sitio",
     "siteThemeLight": "Claro",

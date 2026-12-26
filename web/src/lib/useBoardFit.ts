@@ -1,12 +1,12 @@
 // How big a board may be so that all of it is on the screen: the height of the
-// window from where the board starts down to the footer. Put the ref on the
+// window from where the board starts down to the page padding. Put the ref on the
 // element the board starts at the top of; it gets the size as `--board-max`.
 
 import { useLayoutEffect, useRef } from 'react';
 
-/** Footer and page padding on a computer. */
-const BELOW_PX = 68;
-/** Header (or footer) and margins, for a board further down a long page. */
+/** Page padding on a computer. */
+const BELOW_PX = 24;
+/** Header and margins, for a board further down a long page. */
 const AROUND_PX = 88;
 
 /** `top`: where the board starts on the page. Under a long intro there is no
