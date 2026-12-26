@@ -24,3 +24,4 @@
  - Ugur Celik (ucsurf) — privately reported the password-reset link poisoning through a spoofed Host header (#178)
  - [ayrat555](https://github.com/ayrat555) — themes for the whole app: Pixel, Pixel Sunset and Heroes (#93)
  - [argyvag](https://github.com/argyvag) — drawing arrows and circles on lesson boards (#174)
+ - [karabarez](https://github.com/karabarez) — a taller board on computers, with the footer moved into the menu (#190)
