@@ -250,3 +250,52 @@ describe('Admin → System → sign-in turned off', () => {
     expect(screen.queryByText(/AUTH_MODE=none/)).toBeNull();
   });
 });
+
+describe('Admin → System → coach set by environment variables', () => {
+  const settings = (over: object) => get.mockImplementation(async (path: string) => path === '/api/admin/system'
+    ? { llm_provider: 'deepseek', deepseek_url: 'https://env.example', deepseek_model: 'env-model', deepseek_key_set: true, ...over }
+    : {});
+  const note = (name: string) => screen.queryByText(`Durch die Umgebungsvariable ${name} festgelegt und hier nicht änderbar.`);
+  const NAMES = ['COACH_PROVIDER', 'COACH_URL', 'COACH_MODEL', 'COACH_API_KEY'];
+  // The model field is replaced while the list loads, so wait for the one after it.
+  const loaded = (model: RegExp) => screen.findByDisplayValue(model);
+  const disabled = () => [
+    screen.getByRole('button', { name: 'vLLM' }),
+    screen.getByDisplayValue('https://env.example'),
+    screen.getByPlaceholderText('••••••••'),
+    screen.getByDisplayValue(/^env-model/),
+  ].map((el) => (el as HTMLInputElement).disabled);
+
+  it('locks the fields the variables set and names the variable at each', async () => {
+    settings({ coach_env: { provider: true, url: true, model: true, api_key: true } });
+    renderPage();
+    await loaded(/^env-model \(/);
+    expect(disabled()).toEqual([true, true, true, true]);
+    for (const name of NAMES) expect(note(name), name).not.toBeNull();
+  });
+
+  it('locks the model field too when the server lists no models', async () => {
+    post.mockImplementation(async () => ({ ok: false, error: 'unreachable' }));
+    settings({ coach_env: { provider: true, url: false, model: true, api_key: false } });
+    renderPage();
+    await screen.findByText('unreachable');
+    await loaded(/^env-model$/);
+    expect(disabled()).toEqual([true, false, false, true]);
+  });
+
+  it('names the provider\'s own key variable when both are set, as that one wins', async () => {
+    settings({ deepseek_env_override: true, coach_env: { provider: true, url: false, model: false, api_key: true } });
+    renderPage();
+    await loaded(/^env-model \(/);
+    expect(note('COACH_API_KEY')).toBeNull();
+    expect(screen.getByText(/DEEPSEEK_API_KEY/)).toBeDefined();
+  });
+
+  it('leaves everything editable without them', async () => {
+    settings({ coach_env: { provider: false, url: false, model: false, api_key: false } });
+    renderPage();
+    await loaded(/^env-model \(/);
+    expect(disabled()).toEqual([false, false, false, false]);
+    for (const name of NAMES) expect(note(name), name).toBeNull();
+  });
+});

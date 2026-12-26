@@ -825,6 +825,7 @@
     "deepseekUrl": "عنوان DeepSeek (اختياري)",
     "deepseekModel": "نموذج DeepSeek",
     "deepseekKey": "مفتاح API لـ DeepSeek",
+    "setByEnv": "محدَّد بواسطة متغير البيئة {{name}}، ولا يمكن تغييره هنا.",
     "deepseekKeyEnv": "يوفره متغير البيئة DEEPSEEK_API_KEY — يُتجاهل هذا الحقل.",
     "deepseekKeySaved": "يوجد مفتاح محفوظ. اكتب مفتاحًا جديدًا لاستبداله أو اترك الحقل فارغًا للاحتفاظ به.",
     "deepseekKeyHint": "محفوظ في إعدادات هذا الخادم. انقر حفظ أدناه لتثبيته.",

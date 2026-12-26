@@ -825,6 +825,7 @@
     "deepseekUrl": "DeepSeek-URL (optional)",
     "deepseekModel": "DeepSeek-Modell",
     "deepseekKey": "DeepSeek-API-Schlüssel",
+    "setByEnv": "Durch die Umgebungsvariable {{name}} festgelegt und hier nicht änderbar.",
     "deepseekKeyEnv": "Kommt aus der Umgebungsvariable DEEPSEEK_API_KEY — dieses Feld wird ignoriert.",
     "deepseekKeySaved": "Ein Schlüssel ist gespeichert. Gib einen neuen ein, um ihn zu ersetzen, oder lass das Feld leer, um ihn zu behalten.",
     "deepseekKeyHint": "Wird in den Servereinstellungen gespeichert. Klicke unten auf Speichern, um die Änderungen zu sichern.",

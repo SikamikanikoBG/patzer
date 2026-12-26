@@ -6,7 +6,7 @@ import { updateCheckEnabled, setUpdateCheckEnabled } from '../updates.js';
 import { requireAdmin } from '../auth/middleware.js';
 import { hashPassword } from '../auth/passwords.js';
 import { connectionHint } from '../coach/connectionHint.js';
-import { testConnection, testModel, llmUrl, llmStats, llmProvider, llmModel, deepseekApiKey, geminiApiKey, openrouterApiKey, geminiReasoningEffort, type LlmProvider } from '../coach/llm.js';
+import { coachEnv, testConnection, testModel, llmUrl, llmStats, llmProvider, llmModel, deepseekApiKey, geminiApiKey, openrouterApiKey, geminiReasoningEffort, type LlmProvider } from '../coach/llm.js';
 import { StockfishEngine } from '../chess/stockfish.js';
 import { DEFAULT_PRICES, priceFor, priceOverrides, setPriceOverrides, usageSummary } from '../coach/usage.js';
 import { isMailerConfigured, sendMail, verifyConnection, welcomeTemplate } from '../email/mailer.js';
@@ -254,6 +254,7 @@ router.post('/llm-prices', async (c) => {
 
 router.get('/system', async (c) => {
   const stats = llmStats();
+  const env = coachEnv();
   return c.json({
     llm_provider: llmProvider(),
     ollama_url: getSetting('ollama_url'),
@@ -278,6 +279,11 @@ router.get('/system', async (c) => {
     openrouter_model: getSetting('openrouter_model') ?? '',
     openrouter_key_set: !!openrouterApiKey(),
     openrouter_env_override: !!process.env.OPENROUTER_API_KEY,
+    // COACH_* variables win over the saved settings (#132). The fields they
+    // own show what is in force and are read-only in the UI.
+    ...(env?.url ? { [`${env.provider}_url`]: env.url } : {}),
+    ...(env?.model ? { [`${env.provider}_model`]: env.model } : {}),
+    coach_env: { provider: !!env, url: !!env?.url, model: !!env?.model, api_key: !!env?.apiKey },
     stockfish_path: getSetting('stockfish_path'),
     // Live runtime stats so admins can confirm which model the coach is
     // actually calling (the saved setting vs. what runtime resolved to may
@@ -359,7 +365,15 @@ router.patch('/system', async (c) => {
   if (!parsed.success) return c.json({ error: 'invalid_input', details: parsed.error.flatten() }, 400);
   const d = parsed.data;
 
-  const setStr = (k: string, v: string | undefined) => { if (v !== undefined) setSetting(k, v); };
+  // The form sends its read-only fields back with the values from COACH_*.
+  // Storing those would leave them behind after the variables are removed.
+  const env = coachEnv();
+  const envOwned = new Set<string>();
+  if (env) envOwned.add('llm_provider');
+  if (env?.url) envOwned.add(`${env.provider}_url`);
+  if (env?.model) envOwned.add(`${env.provider}_model`);
+
+  const setStr = (k: string, v: string | undefined) => { if (v !== undefined && !envOwned.has(k)) setSetting(k, v); };
   const setBool = (k: string, v: boolean | undefined) => { if (v !== undefined) setSetting(k, v ? '1' : '0'); };
 
   setStr('llm_provider', d.llm_provider);
