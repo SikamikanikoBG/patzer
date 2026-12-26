@@ -10,8 +10,10 @@ vi.mock('../api', () => ({
 vi.mock('../state/auth', () => ({
   useAuth: () => ({ user: { role: auth.role, profile: {} }, refresh: vi.fn() }),
 }));
-vi.mock('./UpdateNotice', () => ({ default: () => null, UpdateChip: () => null }));
-vi.mock('./GitHubStar', () => ({ useShowGitHubStar: () => true, default: () => null }));
+vi.mock('./UpdateNotice', () => ({ default: () => null, UpdateChip: () => <span>update chip</span> }));
+vi.mock('./GitHubStar', () => ({ useShowGitHubStar: () => true, default: () => <a href="#star">star chip</a> }));
+vi.mock('../lib/useUpdate', () => ({ useUpdate: () => ({ version: '7.40.0', update: null }) }));
+vi.mock('./ChangelogModal', () => ({ default: () => <div role="dialog">changelog</div> }));
 
 import i18n from '../i18n';
 import Layout from './Layout';
@@ -34,6 +36,20 @@ function renderNav(path = '/') {
 }
 
 const openOther = (nav: HTMLElement) => fireEvent.click(within(nav).getByRole('button', { name: i18n.t('app.other') }));
+
+describe('version, star and update chip', () => {
+  it('are in the desktop rail, not in a footer that takes height from the board', () => {
+    const nav = renderNav();
+    const rail = within(nav.closest('aside')!);
+    rail.getByRole('link', { name: 'star chip' });
+    rail.getByText('update chip');
+    expect(document.querySelector('footer')).toBeNull();
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    fireEvent.click(rail.getByRole('button', { name: 'Patzer v7.40.0' }));
+    expect(document.querySelector('[role="dialog"]')?.textContent).toBe('changelog');
+  });
+});
 
 describe('desktop navigation labels', () => {
   it('keeps translated titles visible when switching languages and back to English', async () => {

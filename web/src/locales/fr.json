@@ -600,7 +600,7 @@
     "saved": "Enregistré",
     "appearance": "Apparence",
     "showGithubStar": "Afficher « Star sur GitHub »",
-    "showGithubStarDesc": "Le lien en bas de page et dans le journal des modifications. Le désactiver arrête aussi la requête quotidienne à GitHub pour le compteur.",
+    "showGithubStarDesc": "Le lien dans le menu et dans le journal des modifications. Le désactiver arrête aussi la requête quotidienne à GitHub pour le compteur.",
     "uiTheme": "Thème",
     "siteTheme": "Thème du site",
     "siteThemeLight": "Clair",

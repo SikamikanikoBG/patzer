@@ -986,7 +986,7 @@ export default function GameAnalyzer() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-5.5rem)] min-h-[26rem] gap-4">
+    <div className="flex h-[calc(100vh-2.75rem)] min-h-[26rem] gap-4">
       {/* LEFT COLUMN (REVIEW_THREE_COLUMN_QUERY and up): players, moves and step controls. */}
       {isWide && (
         <div className="flex min-h-0 w-[300px] shrink-0 flex-col 2xl:w-[340px]">
@@ -1000,7 +1000,7 @@ export default function GameAnalyzer() {
         <div className="relative flex w-full items-stretch justify-center gap-2">
           {gameplay.eval_bar && <EvalBar cp={shownEvalCp} orientation={orientation} />}
           <div
-            className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} max-w-[calc(100vh-5.5rem)]`}
+            className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} max-w-[calc(100vh-2.75rem)]`}
           >
             <ChessBoard {...boardProps} />
             {boardBadge && (

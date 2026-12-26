@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A bigger board on a computer.** The star link, the version and the update notice moved from the footer into the menu, which gives the board 44 more pixels of height.
+
 ## [7.40.0] — 2026-12-25
 
 ### Added

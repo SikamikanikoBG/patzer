@@ -919,7 +919,7 @@ export default function Play() {
   // ---- SETUP screen ----
   if (phase === 'setup' && !pvpGameId) {
     return (
-      <div className="flex justify-center gap-6 lg:h-[calc(100vh-5.5rem)] lg:min-h-[26rem]">
+      <div className="flex justify-center gap-6 lg:h-[calc(100vh-2.75rem)] lg:min-h-[26rem]">
         {/* As on chess.com: the board you are about to play on, and the choices beside it. */}
         {isDesktop && (
           <div className="flex min-w-0 max-w-[calc(100vh-11rem)] flex-1 flex-col justify-center">
@@ -1236,7 +1236,7 @@ export default function Play() {
       {/* On lg+ the board is as large as in Game Review: the height of the
           window, with the clocks, coach, moves and buttons in the rail beside it.
           On a phone the clocks sit above and below a full-width board. */}
-      <div className="flex flex-col gap-4 lg:h-[calc(100vh-5.5rem)] lg:min-h-[26rem] lg:flex-row">
+      <div className="flex flex-col gap-4 lg:h-[calc(100vh-2.75rem)] lg:min-h-[26rem] lg:flex-row">
         {isDesktop && (
           <div className="flex w-[130px] shrink-0 flex-col justify-between xl:w-[190px]" data-testid="players-column">
             <div>
@@ -1257,7 +1257,7 @@ export default function Play() {
           {!isDesktop && <>{topClock}{noticesNode}{topCaptured}</>}
           <div className="my-2 flex justify-center lg:my-0">
             <div
-              className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'wood'} lg:max-w-[calc(100vh-5.5rem)]`}
+              className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'wood'} lg:max-w-[calc(100vh-2.75rem)]`}
             >
               <ChessBoard
                 fen={displayedFen}
