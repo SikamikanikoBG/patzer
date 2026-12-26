@@ -437,7 +437,10 @@
     "trace": {
       "capture": "Guardar mis trazas del entrenador en Jugar",
       "description": "Guarda las instrucciones, respuestas y comprobaciones del motor en esta instancia durante un máximo de 30 días o 200 solicitudes. Al desactivarlo, se eliminan.",
-      "download": "Descargar trazas OTLP"
+      "download": "Descargar trazas OTLP",
+      "delete": "Eliminar mis trazas del entrenador",
+      "deleted": "Trazas eliminadas.",
+      "deleteFailed": "No se pudieron eliminar las trazas."
     },
     "followup": {
       "askAboutHint": "Preguntar sobre esta pista",

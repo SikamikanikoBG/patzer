@@ -8,7 +8,7 @@ import { coachAdviceFollowup, coachExplain, coachFollowup, coachHint, coachHintF
 import { explainCoaching, fallbackText } from '../coach/coaching.js';
 import { tryMove } from '../coach/tryMove.js';
 import { replayHintLine } from '../coach/followup.js';
-import { coachTraceMessages, exportCoachTraces, traceCoachReply, withCoachTrace } from '../coach/traces.js';
+import { coachTraceMessages, deleteCoachTraces, exportCoachTraces, traceCoachReply, withCoachTrace } from '../coach/traces.js';
 import { LANGUAGES, type Audience, type Classification, type Language } from '../types.js';
 
 const router = new Hono();
@@ -22,6 +22,11 @@ router.get('/traces', (c) => {
   c.header('Cache-Control', 'no-store');
   c.header('Content-Disposition', 'attachment; filename="patzer-coach-traces.otlp.json"');
   return c.json(exportCoachTraces(c.get('user').id));
+});
+
+router.delete('/traces', (c) => {
+  deleteCoachTraces(c.get('user').id);
+  return c.json({ ok: true });
 });
 
 const conversationId = z.string().regex(/^[0-9a-f]{32}$/).optional();
