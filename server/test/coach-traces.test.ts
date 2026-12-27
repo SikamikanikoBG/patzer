@@ -13,6 +13,7 @@ type Router = { request: (path: string, init?: RequestInit) => Response | Promis
 let db: typeof import('../src/db.js')['db'];
 let traces: typeof import('../src/coach/traces.js');
 let settings: Router;
+let coach: Router;
 let cookie: string;
 let tablesBeforeTraces: number;
 let timersFromImport: number;
@@ -25,6 +26,7 @@ beforeAll(async () => {
   timersFromImport = timer.mock.calls.length;
   timer.mockRestore();
   settings = (await import('../src/routes/settings.js')).default;
+  coach = (await import('../src/routes/coach.js')).default;
   const { createSession, SESSION_COOKIE_NAME } = await import('../src/auth/sessions.js');
   db.prepare(`INSERT INTO users (id, username, password_hash, role) VALUES (1, 'ann', 'x', 'user'), (2, 'ben', 'x', 'user')`).run();
   db.prepare(`INSERT INTO profiles (user_id, display_name) VALUES (1, 'Ann'), (2, 'Ben')`).run();
@@ -47,6 +49,7 @@ const stored = (userId: number) =>
 const patch = (body: object) => settings.request('/profile', {
   method: 'PATCH', headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
 });
+const deleteTraces = () => coach.request('/traces', { method: 'DELETE', headers: { Cookie: cookie } });
 
 describe('saved coach traces', () => {
   it('creates the table with the rest of the schema and starts no timer on import', () => {
@@ -66,6 +69,33 @@ describe('saved coach traces', () => {
     await patch({ sound_enabled: false });
     await patch({ coach_trace_enabled: true });
     expect(stored(1)).toBe(2);
+  });
+
+  it('requires a signed-in player to delete stored traces', async () => {
+    const response = await coach.request('/traces', { method: 'DELETE' });
+    expect(response.status).toBe(401);
+    expect(stored(1)).toBe(2);
+  });
+
+  it('deletes the player\'s stored traces on demand, and only theirs, without turning capture off', async () => {
+    const response = await deleteTraces();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(stored(1)).toBe(0);
+    expect(stored(2)).toBe(1);
+    expect((db.prepare('SELECT coach_trace_enabled AS enabled FROM profiles WHERE user_id = 1').get() as { enabled: number }).enabled).toBe(1);
+  });
+
+  it('does not store a reply that was running when traces were deleted, even if capture stays on', async () => {
+    const user = { id: 1, profile: { coach_trace_enabled: 1 } } as Parameters<typeof traces.withCoachTrace>[0];
+    const turn = (run: () => Promise<void>) => traces.withCoachTrace(user, 'a'.repeat(32), 'advice', {}, run);
+    await turn(async () => {
+      const response = await deleteTraces();
+      expect(response.status).toBe(200);
+    });
+    expect(stored(1)).toBe(0);
+    await turn(async () => {});
+    expect(stored(1)).toBe(1);
   });
 
   it('does not store a reply that was still running when capture was turned off', async () => {
