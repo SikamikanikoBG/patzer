@@ -47,6 +47,12 @@ services:
       - ADMIN_USERNAME=${ADMIN_USERNAME:-}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
       - ADMIN_PASSWORD_FILE=${ADMIN_PASSWORD_FILE:-}
+      # AI coach from the environment (#132): wins over Admin → System, where
+      # these fields become read-only. Unset = configured in the UI.
+      - COACH_PROVIDER=${COACH_PROVIDER:-}
+      - COACH_URL=${COACH_URL:-}
+      - COACH_MODEL=${COACH_MODEL:-}
+      - COACH_API_KEY=${COACH_API_KEY:-}
       # PORT/HOST/DB_PATH/STOCKFISH_PATH have sensible defaults baked into the image.
     labels:
       # Opt this container in to the (label-enabled) Watchtower on the host, so

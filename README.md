@@ -329,6 +329,10 @@ All user-facing configuration is done **through the UI** and persisted in SQLite
 | `COOKIE_SECURE`  | `false` | Set to `true` when terminating TLS at a reverse proxy so session cookies are flagged `Secure`. |
 | `ENGINE_BACKEND` | `local` | `chessapi` sends Game Review positions to the hosted chess-api.com engine instead of the bundled Stockfish (opt-in — for a Pi or a public demo instance) |
 | `CHESSCOM_SYNC_MINUTES` | `15` | How often linked Chess.com accounts are synced, analyzed and reviewed in the background; `0` turns the timer off |
+| `COACH_PROVIDER` | (none) | Coach provider from the environment: `ollama`, `lmstudio`, `vllm` (also for any other OpenAI-compatible server), `deepseek`, `gemini` or `openrouter`. Wins over *Admin → System*, where the fields set this way become read-only |
+| `COACH_URL` | (none) | Server URL for `COACH_PROVIDER`; optional for `deepseek`, `gemini` and `openrouter`. Ignored without `COACH_PROVIDER` |
+| `COACH_MODEL` | (none) | Model for `COACH_PROVIDER`. Ignored without `COACH_PROVIDER` |
+| `COACH_API_KEY` | (none) | Key for `COACH_PROVIDER`; not used with `ollama`. The three provider keys below win over it. Ignored without `COACH_PROVIDER` |
 | `DEEPSEEK_API_KEY` | (none) | DeepSeek key for the coach; wins over the key saved in *Admin → System* (handy with Docker secrets) |
 | `OPENROUTER_API_KEY` | (none) | OpenRouter key for the coach; wins over the key saved in *Admin → System* (handy with Docker secrets) |
 | `GEMINI_API_KEY` | (none) | Google AI Studio (Gemini) key for the coach; wins over the key saved in *Admin → System* (handy with Docker secrets) |

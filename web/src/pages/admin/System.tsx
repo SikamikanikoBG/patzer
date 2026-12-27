@@ -26,6 +26,8 @@ interface SysSettings {
   openrouter_model?: string | null;
   openrouter_key_set?: boolean;
   openrouter_env_override?: boolean;
+  // Which COACH_* environment variables are in force; their fields are read-only.
+  coach_env?: { provider: boolean; url: boolean; model: boolean; api_key: boolean };
   stockfish_path: string | null;
   last_model_used?: string | null;
   last_error?: string | null;
@@ -62,6 +64,15 @@ interface MailState {
   smtp_secure: boolean;
   smtp_user: string;
   smtp_from: string;
+}
+
+function EnvNote({ name }: { name: string }) {
+  const { t } = useTranslation();
+  return (
+    <p className="mt-1 flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+      <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {t('admin.setByEnv', { name })}
+    </p>
+  );
 }
 
 export default function AdminSystem() {
@@ -126,6 +137,7 @@ export default function AdminSystem() {
         openrouter_url: d.openrouter_url ?? '', openrouter_model: d.openrouter_model ?? '',
         openrouter_key_set: !!d.openrouter_key_set,
         openrouter_env_override: !!d.openrouter_env_override,
+        coach_env: d.coach_env,
         stockfish_path: d.stockfish_path ?? '',
       });
       setRuntime({
@@ -197,6 +209,11 @@ export default function AdminSystem() {
   }
 
   const provider = s.llm_provider ?? 'ollama';
+  const coachEnv = s.coach_env;
+  // The provider's own variable (DEEPSEEK_API_KEY, …) wins over COACH_API_KEY
+  // and has its own note.
+  const ownKeyEnv = provider === 'deepseek' ? deepseekEnvOverride : provider === 'gemini' ? geminiEnvOverride : provider === 'openrouter' ? openrouterEnvOverride : false;
+  const keyFromCoachEnv = !!coachEnv?.api_key && !ownKeyEnv;
   const activeUrl = provider === 'vllm' ? (s.vllm_url ?? '') : provider === 'lmstudio' ? (s.lmstudio_url ?? '') : provider === 'deepseek' ? (s.deepseek_url ?? '') : provider === 'gemini' ? (s.gemini_url ?? '') : provider === 'openrouter' ? (s.openrouter_url ?? '') : (s.ollama_url ?? '');
   const activeModel = provider === 'vllm' ? (s.vllm_model ?? '') : provider === 'lmstudio' ? (s.lmstudio_model ?? '') : provider === 'deepseek' ? (s.deepseek_model ?? '') : provider === 'gemini' ? (s.gemini_model ?? '') : provider === 'openrouter' ? (s.openrouter_model ?? '') : (s.ollama_model ?? '');
   // Hosted providers' URLs are optional — empty means the official endpoint.
@@ -358,22 +375,25 @@ export default function AdminSystem() {
               <button
                 key={p}
                 onClick={() => setS({ ...s, llm_provider: p })}
+                disabled={coachEnv?.provider}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  provider === p ? 'bg-accent-500 text-white' : 'text-ink-500 hover:text-ink-700 dark:hover:text-ink-200'
+                  provider === p ? 'bg-accent-500 text-white' : coachEnv?.provider ? 'text-ink-500 opacity-50' : 'text-ink-500 hover:text-ink-700 dark:hover:text-ink-200'
                 }`}
               >
                 {providerLabel(p)}
               </button>
             ))}
           </div>
+          {coachEnv?.provider && <EnvNote name="COACH_PROVIDER" />}
           <div>
             <label className="label mb-1 block">{urlLabel}</label>
             <div className="flex gap-2">
-              <input className="input" value={activeUrl} onChange={(e) => setActiveUrl(e.target.value)} placeholder={urlPlaceholder} />
+              <input className="input" value={activeUrl} onChange={(e) => setActiveUrl(e.target.value)} placeholder={urlPlaceholder} disabled={coachEnv?.url} />
               <button onClick={() => fetchModels(activeUrlForTest)} className="btn-secondary text-sm" disabled={!activeUrlForTest || loadingModels}>
                 {loadingModels ? <Loader2 className="h-4 w-4 animate-spin" /> : t('common.test')}
               </button>
             </div>
+            {coachEnv?.url && <EnvNote name="COACH_URL" />}
             {ollamaStatus && (
               <div className={`mt-2 flex items-center gap-1 text-sm ${ollamaStatus.ok ? 'text-accent-600' : 'text-bad'}`}>
                 {ollamaStatus.ok ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
@@ -385,12 +405,14 @@ export default function AdminSystem() {
           {provider === 'deepseek' && (
             <div>
               <label className="label mb-1 block">{t('admin.deepseekKey')}</label>
-              <input className="input" type="password" autoComplete="new-password" value={deepseekKey}
+              <input className="input" type="password" autoComplete="new-password" value={deepseekKey} disabled={keyFromCoachEnv}
                 onChange={(e) => {
                   setDeepseekKey(e.target.value);
                   if (ollamaStatus && !ollamaStatus.ok) setOllamaStatus(null);
                 }} placeholder={deepseekKeySet ? '••••••••' : 'sk-…'} />
-              {deepseekEnvOverride ? (
+              {keyFromCoachEnv ? (
+                <EnvNote name="COACH_API_KEY" />
+              ) : deepseekEnvOverride ? (
                 <p className="mt-1 flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400"><AlertCircle className="h-3.5 w-3.5" /> {t('admin.deepseekKeyEnv')}</p>
               ) : deepseekKeySet && !deepseekKey ? (
                 <p className="mt-1 text-xs text-ink-400">{t('admin.deepseekKeySaved')}</p>
@@ -412,12 +434,14 @@ export default function AdminSystem() {
                   {t('admin.getOpenrouterKey')} ↗
                 </a>
               </div>
-              <input className="input" type="password" autoComplete="new-password" value={openrouterKey}
+              <input className="input" type="password" autoComplete="new-password" value={openrouterKey} disabled={keyFromCoachEnv}
                 onChange={(e) => {
                   setOpenrouterKey(e.target.value);
                   if (ollamaStatus && !ollamaStatus.ok) setOllamaStatus(null);
                 }} placeholder={openrouterKeySet ? '••••••••' : 'sk-or-…'} />
-              {openrouterEnvOverride ? (
+              {keyFromCoachEnv ? (
+                <EnvNote name="COACH_API_KEY" />
+              ) : openrouterEnvOverride ? (
                 <p className="mt-1 flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400"><AlertCircle className="h-3.5 w-3.5" /> {t('admin.openrouterKeyEnv')}</p>
               ) : openrouterKeySet && !openrouterKey ? (
                 <p className="mt-1 text-xs text-ink-400">{t('admin.openrouterKeySaved')}</p>
@@ -440,12 +464,14 @@ export default function AdminSystem() {
                     {t('admin.getGeminiKey')} ↗
                   </a>
                 </div>
-                <input className="input" type="password" autoComplete="new-password" value={geminiKey}
+                <input className="input" type="password" autoComplete="new-password" value={geminiKey} disabled={keyFromCoachEnv}
                   onChange={(e) => {
                     setGeminiKey(e.target.value);
                     if (ollamaStatus && !ollamaStatus.ok) setOllamaStatus(null);
                   }} placeholder={geminiKeySet ? '••••••••' : 'AIza…'} />
-                {geminiEnvOverride ? (
+                {keyFromCoachEnv ? (
+                  <EnvNote name="COACH_API_KEY" />
+                ) : geminiEnvOverride ? (
                   <p className="mt-1 flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400"><AlertCircle className="h-3.5 w-3.5" /> {t('admin.geminiKeyEnv')}</p>
                 ) : geminiKeySet && !geminiKey ? (
                   <p className="mt-1 text-xs text-ink-400">{t('admin.geminiKeySaved')}</p>
@@ -516,7 +542,7 @@ export default function AdminSystem() {
                 <Loader2 className="h-4 w-4 animate-spin" /> {t('admin.loadingModels', { provider: providerLabel(provider) })}
               </div>
             ) : models.length > 0 ? (
-              <select className="input" value={activeModel} onChange={(e) => setActiveModel(e.target.value)}>
+              <select className="input" value={activeModel} onChange={(e) => setActiveModel(e.target.value)} disabled={coachEnv?.model}>
                 {/* The saved model isn't on this server (another URL, or it was
                     removed). Without its own option the browser showed the first
                     model while the saved one stayed — and with a single model
@@ -528,10 +554,11 @@ export default function AdminSystem() {
               </select>
             ) : (
               <div className="space-y-1">
-                <input className="input" value={activeModel} onChange={(e) => setActiveModel(e.target.value)} placeholder={modelPlaceholder} />
+                <input className="input" value={activeModel} onChange={(e) => setActiveModel(e.target.value)} placeholder={modelPlaceholder} disabled={coachEnv?.model} />
                 <p className="text-xs text-ink-400">{t('admin.noModels')}</p>
               </div>
             )}
+            {coachEnv?.model && <EnvNote name="COACH_MODEL" />}
           </div>
           {/* Runtime panel — shows the model the coach actually called last, so
               admins can verify the saved setting is being honored. Updates only
