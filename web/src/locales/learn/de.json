@@ -2,22 +2,27 @@
   "courses": {
     "pieces": {
       "title": "Die Figuren",
+      "title_kid": "Das Land der Figuren",
       "desc": "Lerne das Brett kennen und wie jede Figur zieht."
     },
     "rules": {
       "title": "Die Regeln",
+      "title_kid": "Die Stadt der Regeln",
       "desc": "Schlagen, Schach, Schachmatt, Rochade und die anderen Sonderregeln."
     },
     "basic-mates": {
       "title": "Mattsetzen – die Grundlagen",
+      "title_kid": "Das Matt-Schloss",
       "desc": "Matt in einem Zug, das Grundreihenmatt und die Grundmatts mit Dame und Türmen."
     },
     "tactics-1": {
       "title": "Erste Taktik",
+      "title_kid": "Der Wald der Tricks",
       "desc": "Hängende Figuren, Gabel, Fesselung, Spieß, der Schwachpunkt f7, Freibauern – und wie man sich verteidigt."
     },
     "openings-1": {
       "title": "Eröffnungsgrundsätze",
+      "title_kid": "Raketenstart",
       "desc": "So beginnst du eine Partie: Zentrum, Entwicklung, Königssicherheit – und die Fallen, die du kennen solltest."
     },
     "tactics-2": {
@@ -158,7 +163,9 @@
     "intro_kid": "Dein König steht im Schach – was jetzt? Drei Ideen: weglaufen, etwas dazwischenstellen oder den Angreifer schlagen!",
     "run": "Dein König steht im Schach und hat keine Helfer. Zieh ihn auf ein sicheres Feld.",
     "block": "Der König kann nicht weg – aber du kannst eine Figur dazwischenstellen.",
-    "take": "Ein Springer gibt Schach. Gegen ein Springerschach kann man nichts dazwischenstellen – schlag ihn!"
+    "block_kid": "Der König kann nicht weg! Stell eine Figur dazwischen, wie einen Schild.",
+    "take": "Ein Springer gibt Schach. Gegen ein Springerschach kann man nichts dazwischenstellen – schlag ihn!",
+    "take_kid": "Ein Springer hüpft über alles, da hilft kein Schild. Schlag ihn!"
   },
   "checkmate": {
     "title": "Schachmatt",
@@ -184,7 +191,9 @@
     "intro_kid": "Die Rochade ist ein Spezialzug: Der König macht zwei Schritte zur Seite, und der Turm läuft um ihn herum auf seine andere Seite. Jetzt sitzt der König sicher in seiner Burg!",
     "short": "Mach die kurze Rochade! Zieh den König zwei Felder nach rechts (oder setz ihn auf den Turm) – der Turm kommt von selbst mit.",
     "long": "Jetzt die **lange Rochade**, zum **Damenflügel** – der Seite, auf der die Dame anfängt: Der König zieht zwei Felder nach links.",
+    "long_kid": "Jetzt zur anderen Seite! Zieh den König zwei Felder nach links, der Turm kommt mit.",
     "rules": "Das ist die **lange** Rochade. Rochieren darfst du nur, wenn:\n• König und dieser Turm noch **nicht gezogen** haben,\n• **nichts** zwischen ihnen steht,\n• der König **nicht im Schach** steht und weder über ein **angegriffenes Feld** zieht noch auf einem landet.",
+    "rules_kid": "Wann darfst du rochieren?\n• König und Turm haben sich noch nicht bewegt,\n• niemand steht dazwischen,\n• niemand greift den König oder die Felder auf seinem Weg an.",
     "why": "Warum darf Weiß hier **nicht** kurz rochieren?",
     "why_check": "Der König steht im Schach",
     "why_through": "Der König müsste über ein angegriffenes Feld ziehen",
@@ -198,7 +207,9 @@
     "intro": "Eine Sonderregel: Zieht ein gegnerischer Bauer **zwei Felder** vor und landet **direkt neben** deinem Bauern, darfst du ihn schlagen, als wäre er nur ein Feld gezogen. Das heißt **en passant** (französisch für „im Vorbeigehen“). Schau zu: Schwarz zieht d7–d5, und Weiß schlägt auf d6.",
     "intro_kid": "Ein geheimer Bauerntrick! Springt ein gegnerischer Bauer zwei Felder und landet direkt neben deinem Bauern, darf dein Bauer ihn trotzdem schlagen – so, als wäre er nur einen Schritt gegangen.",
     "ep1": "Schwarz hat gerade d7–d5 gezogen. Schlage en passant!",
+    "ep1_kid": "Der schwarze Bauer ist gerade mit einem großen Schritt an deinem vorbeigelaufen. Fang ihn! Zieh schräg auf das Feld hinter ihm.",
     "ep2": "Jetzt spielst du Schwarz. Weiß hat gerade c2–c4 gezogen – schlage en passant!",
+    "ep2_kid": "Jetzt spielst du mit Schwarz. Der weiße Bauer ist gerade an deinem vorbeigelaufen. Fang ihn genauso!",
     "when": "Angenommen, du hast den Moment verpasst und zuerst einen anderen Zug gemacht. Darfst du danach noch en passant schlagen?",
     "when_yes": "Ja, jederzeit",
     "when_no": "Nein, nur sofort",
@@ -229,7 +240,8 @@
     "q2_done": "Richtig – Matt! Der König steht im Schach, und der weiße König deckt die Dame.",
     "avoid": "Matt in einem Zug – aber Vorsicht: Viele Züge wären hier Patt!",
     "avoid_done": "Schachmatt! Wäre die Dame stattdessen nach c7 gezogen, wäre es Patt gewesen – prüfe immer, ob der gegnerische König noch einen Zug hat.",
-    "other": "Remis ist eine Partie auch, wenn:\n• dieselbe **Stellung dreimal** vorkommt,\n• **50 Züge** lang kein Bauer zieht und nichts geschlagen wird,\n• keine Seite genug Material zum Mattsetzen hat – wie hier, König und Läufer gegen König,\n• oder sich beide auf Remis **einigen**."
+    "other": "Remis ist eine Partie auch, wenn:\n• dieselbe **Stellung dreimal** vorkommt,\n• **50 Züge** lang kein Bauer zieht und nichts geschlagen wird,\n• keine Seite genug Material zum Mattsetzen hat – wie hier, König und Läufer gegen König,\n• oder sich beide auf Remis **einigen**.",
+    "other_kid": "Niemand gewinnt auch, wenn:\n• dreimal dasselbe Bild auf dem Brett steht,\n• 50 Züge lang nichts geschlagen wird und kein Bauer zieht,\n• zu wenige Figuren übrig sind, um einen König zu fangen, so wie hier,\n• beide Spieler sagen: Unentschieden!"
   },
   "values": {
     "title": "Was sind die Figuren wert?",
@@ -259,6 +271,7 @@
     "target": "Beim Zug **Sc3** zieht ein Springer auf ein Feld. Tippe auf dieses Feld.",
     "target_kid": "Sc3: Der Springer springt auf … welches Feld? Tippe es an!",
     "symbols": "Ein paar Zeichen dazu:\n• **x** = schlägt: **Sxe5** – der Springer schlägt auf e5\n• **+** = Schach, **#** = Schachmatt\n• **0-0** = kurze Rochade, **0-0-0** = lange Rochade\n• **e8=D** = der Bauer wird zur Dame\n• **1.** zählt die Züge; **…** vor einem Zug heißt: Schwarz hat ihn gespielt (**1…e5**).",
+    "symbols_kid": "Schach hat eigene Geheimzeichen:\n• x heißt: schlägt. Nxe5: Der Springer schlägt auf e5\n• + ist Schach, # ist Matt\n• O-O ist die Rochade\n• e8=Q: Der Bauer wird zur Dame",
     "q1": "Weiß spielt **Sxe5**. Was bedeutet das?",
     "q1_takes": "Der Springer schlägt die Figur auf e5",
     "q1_moves": "Der Springer zieht nach e5, ohne zu schlagen",
@@ -287,6 +300,7 @@
     "intro_kid": "Der König versteckt sich hinter seinen Bauern – aber die sind auch eine Mauer, über die er nicht kommt! Ein Turm auf der hintersten Reihe setzt matt.",
     "m1": "Jetzt du: Setze auf der Grundreihe matt!",
     "luft": "Die Verteidigung: Gib deinem König **Luft**. Hier hat Schwarz …h6 gespielt – jetzt ist Te8 nur Schach, denn der König kann nach **h7** ausweichen. Denk daran auch bei deinem eigenen König!",
+    "luft_kid": "So schützt du deinen König: Mach ihm ein kleines Fenster auf! Der schwarze Bauer ist einen Schritt gegangen, jetzt kann der König nach h7 schlüpfen. Mach das auch für deinen König!",
     "task": "{{side}} am Zug. Brich auf die Grundreihe durch und setze in **zwei Zügen** matt – manchmal musst du dafür erst etwas **opfern** (absichtlich eine Figur hergeben)!",
     "task_kid": "{{side}} am Zug. Zwei Züge, und der König sitzt hinter seinen eigenen Bauern fest – manchmal musst du erst eine Figur verschenken!"
   },
@@ -296,7 +310,8 @@
     "intro": "Mit zwei Türmen ist Mattsetzen leicht: Ein Turm **sperrt** eine Reihe ab, der andere gibt auf der nächsten Reihe **Schach**. Der König muss jedes Mal zurückweichen, und die Türme steigen ihm hinterher wie auf einer Treppe – bis zum Matt am Rand.",
     "intro_kid": "Zwei Türme sind wie eine Treppe: Einer sperrt, der andere gibt Schach – Schritt für Schritt muss der König zurück, bis er am Rand festsitzt. Schachmatt!",
     "m1": "Mach es fertig: Matt in einem Zug mit den zwei Türmen.",
-    "play": "Jetzt spiel es gegen Patzer aus: Setze den schwarzen König mit deinen zwei Türmen matt. Tipp: Halte die Türme weit weg vom König, damit er sie nicht angreifen kann."
+    "play": "Jetzt spiel es gegen Patzer aus: Setze den schwarzen König mit deinen zwei Türmen matt. Tipp: Halte die Türme weit weg vom König, damit er sie nicht angreifen kann.",
+    "play_kid": "Jetzt spiel es gegen mich! Fang den schwarzen König mit deinen zwei Türmen. Halt sie weit weg von ihm, sonst schnappt er sie sich."
   },
   "queen-mate": {
     "title": "Matt mit Dame und König",
@@ -309,7 +324,8 @@
     "patt_stalemate": "Patt – also Remis",
     "patt_check": "Nur Schach",
     "patt_done": "Richtig – Patt! Der König steht nicht im Schach, hat aber keinen Zug. De8 oder Df8 wäre Matt gewesen.",
-    "play": "Jetzt du: Setze den schwarzen König mit Dame und König matt – Patzer verteidigt sich. Lass dir die Dame nicht nehmen und vermeide das Patt!"
+    "play": "Jetzt du: Setze den schwarzen König mit Dame und König matt – Patzer verteidigt sich. Lass dir die Dame nicht nehmen und vermeide das Patt!",
+    "play_kid": "Du bist dran! Fang den schwarzen König mit Dame und König. Pass auf zwei Dinge auf: Verlier die Dame nicht, und lass ihm immer einen Zug, bis es matt ist."
   },
   "rook-mate": {
     "title": "Matt mit Turm und König",
@@ -317,7 +333,8 @@
     "intro": "Mit nur einem Turm muss dein König mithelfen. Der Turm **sperrt** den schwarzen König ab, dein König läuft heran, bis sich die beiden Könige **gegenüberstehen** – dann gibt der Turm am Rand Schach. Hier ist Th8 matt.",
     "intro_kid": "Ein Turm allein schafft es nicht – dein König muss helfen! Wenn sich die Könige gegenüberstehen und der Turm am Rand Schach gibt: Schachmatt!",
     "m1": "Matt in einem Zug.",
-    "play": "Jetzt das Ganze: Setze mit Turm und König matt. Dränge den schwarzen König Reihe für Reihe an den Rand – lass dir Zeit, du hast genug Züge."
+    "play": "Jetzt das Ganze: Setze mit Turm und König matt. Dränge den schwarzen König Reihe für Reihe an den Rand – lass dir Zeit, du hast genug Züge.",
+    "play_kid": "Jetzt die ganze Jagd mit nur einem Turm! Schieb den schwarzen König Schritt für Schritt an den Rand, dein König hilft mit. Keine Eile, du hast viele Züge."
   },
   "hanging": {
     "title": "Hängende Figuren",
@@ -341,6 +358,7 @@
     "intro": "Eine **Fesselung** greift eine Figur an, hinter der eine wertvollere steht. Ist die Figur dahinter der **König**, darf die gefesselte Figur gar nicht ziehen. Hier fesselt Lb5 den schwarzen Springer an seinen König.",
     "intro_kid": "Eine Fesselung klebt eine Figur fest! Der Springer würde gern wegziehen, aber dann würde der Läufer den König angreifen – also darf er nicht.",
     "use": "Eine gefesselte Figur kann auch nicht verteidigen. Dieser Bauer auf g7 kann weder ziehen noch schlagen, denn dann würde der Läufer den König auf h8 angreifen. Achte in den Aufgaben auf gefesselte Verteidiger!",
+    "use_kid": "So eine festgeklemmte Figur kann ihre Freunde nicht beschützen! Der Bauer auf g7 darf sich gar nicht bewegen, sonst trifft der Läufer den König. Such in den Aufgaben nach festgeklemmten Wächtern!",
     "task": "{{side}} am Zug. Fessle eine Figur – oder nutze eine Fesselung – und gewinne Material!",
     "task_kid": "{{side}} am Zug. Kleb eine Figur fest – und gewinn etwas!"
   },
@@ -403,6 +421,7 @@
     "rim_illegal": "Sh3 ist nicht erlaubt",
     "rim_done": "Richtig! „Springer am Rand bringt Kummer und Schand“: Von h3 erreicht er höchstens 4 Felder, von f3 bis zu 8 – auch im Zentrum.",
     "bishop": "Entwickle jetzt deinen Läufer – auf ein Feld, von dem aus er ins gegnerische Lager zielt.",
+    "bishop_kid": "Jetzt weck den Läufer auf! Schick ihn auf ein Feld, von dem er auf die schwarzen Figuren schaut.",
     "bishop_done": "Gut! Lc4 zielt auf f7, Lb5 setzt den Springer auf c6 unter Druck – beides sind klassische Züge.",
     "twice": "Solltest du in der Eröffnung ohne guten Grund dieselbe Figur zweimal ziehen?",
     "twice_yes": "Ja, das ist egal",
@@ -420,7 +439,8 @@
     "queen_knights": "Die Springer entwickeln",
     "queen_castle": "Früh rochieren",
     "queen_done": "Richtig! Eine frühe Dame wird von den gegnerischen Figuren gejagt – und jedes Mal, wenn sie fliehen muss, entwickelt dein Gegner eine Figur umsonst.",
-    "castle2": "Deine Dame und die Figuren am Damenflügel sind draußen. Diesmal rochierst du **lang**!"
+    "castle2": "Deine Dame und die Figuren am Damenflügel sind draußen. Diesmal rochierst du **lang**!",
+    "castle2_kid": "Die Dame und ihre Freunde sind schon draußen. Versteck den König jetzt auf der linken Seite!"
   },
   "traps": {
     "title": "Eröffnungsfallen",

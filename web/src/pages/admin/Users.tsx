@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, Pencil, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Plus, Trash2, X } from 'lucide-react';
 import { api } from '../../api';
 import { useAuth } from '../../state/auth';
 import { humanizeError } from '../../lib/errors';
@@ -22,6 +22,7 @@ export default function AdminUsers() {
   const { user: me } = useAuth();
   const qc = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
+  const [passwordFor, setPasswordFor] = useState<UserRow | null>(null);
 
   const { data } = useQuery({
     queryKey: ['admin', 'users'],
@@ -100,7 +101,15 @@ export default function AdminUsers() {
                 </td>
                 <td className="px-4 py-2 uppercase text-xs">{u.language}</td>
                 <td className="px-4 py-2 capitalize">{u.audience}</td>
-                <td className="px-4 py-2 text-right">
+                <td className="whitespace-nowrap px-4 py-2 text-right">
+                  {/* An account made by single sign-on has no password of its own. */}
+                  {u.created_via !== 'sso' && (
+                    <button
+                      onClick={() => setPasswordFor(u)}
+                      title={t('admin.setPassword')}
+                      aria-label={`${t('admin.setPassword')}: ${u.display_name}`}
+                      className="btn-ghost p-1.5"><KeyRound className="h-4 w-4" /></button>
+                  )}
                   {me?.id !== u.id && (
                     <button
                       onClick={() => { if (confirm(t('admin.deleteConfirm', { name: u.display_name }))) del.mutate(u.id); }}
@@ -115,7 +124,77 @@ export default function AdminUsers() {
 
       <InvitesSection />
 
+      {passwordFor && <SetPasswordModal user={passwordFor} self={passwordFor.id === me?.id} onClose={() => setPasswordFor(null)} />}
       {showCreate && <CreateUserModal onClose={() => setShowCreate(false)} onCreated={() => qc.invalidateQueries({ queryKey: ['admin', 'users'] })} />}
+    </div>
+  );
+}
+
+/** For a forgotten password when Patzer can't send email: the admin picks a new
+ *  one and passes it on. */
+function SetPasswordModal({ user, self, onClose }: { user: UserRow; self: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [err, setErr] = useState('');
+  const ok = password.length >= 10;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ok || busy) return;
+    setBusy(true); setErr('');
+    try {
+      await api.patch(`/api/admin/users/${user.id}`, { password });
+      setDone(true);
+    } catch (e2) { setErr(humanizeError(e2, t)); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
+      <form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="set-password-title" className="card w-full max-w-md p-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 id="set-password-title" className="min-w-0 truncate text-lg font-semibold">{t('admin.setPassword')}: {user.display_name}</h2>
+          <button type="button" onClick={onClose} aria-label={t('common.close')} className="btn-ghost p-1.5"><X className="h-4 w-4" /></button>
+        </div>
+        {done ? (
+          <div className="space-y-4">
+            <p role="status" className="text-sm">{t(self ? 'admin.passwordSetSelf' : 'admin.passwordSet', { name: user.display_name })}</p>
+            {!self && <p className="select-all break-all rounded-lg bg-ink-50 px-3 py-2 font-mono text-base dark:bg-ink-900">{password}</p>}
+            <div className="flex justify-end"><button type="button" autoFocus onClick={onClose} className="btn-primary">{t('common.close')}</button></div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <label className="block text-sm font-medium" htmlFor="set-password-input">{t('auth.newPassword')}</label>
+            <div className="relative">
+              <input
+                id="set-password-input"
+                className="input pr-11"
+                type={visible ? 'text' : 'password'}
+                autoComplete="new-password"
+                autoCapitalize="none"
+                spellCheck={false}
+                autoFocus
+                maxLength={200}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button type="button" onClick={() => setVisible(!visible)} aria-label={t(visible ? 'admin.hidePassword' : 'admin.showPassword')} className="absolute inset-y-0 right-0 px-3 text-ink-400 hover:text-ink-700 dark:hover:text-ink-200">
+                {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            <p className={`text-xs ${password && !ok ? 'text-bad' : 'text-ink-400'}`}>{t('auth.passwordHint')}</p>
+            <p className="text-sm text-ink-500">{t(self ? 'admin.setPasswordHelpSelf' : 'admin.setPasswordHelp', { name: user.display_name })}</p>
+            {err && <div role="alert" className="text-sm text-bad">{err}</div>}
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={onClose} className="btn-ghost">{t('common.cancel')}</button>
+              <button type="submit" disabled={!ok || busy} className="btn-primary">{t('auth.setNewPassword')}</button>
+            </div>
+          </div>
+        )}
+      </form>
     </div>
   );
 }

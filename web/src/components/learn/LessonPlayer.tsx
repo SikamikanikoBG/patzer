@@ -18,6 +18,7 @@ import { useBoardFit } from '../../lib/useBoardFit';
 import CoachCharacter from '../CoachCharacter';
 import LessonBoard, { type Flash } from './LessonBoard';
 import LessonIcon, { PieceIcon } from './LessonIcon';
+import ReadToMe from './ReadToMe';
 import { api } from '../../api';
 import { useAuth } from '../../state/auth';
 import i18n from '../../i18n';
@@ -26,6 +27,7 @@ import { playSound, soundForMove } from '../../lib/sounds';
 import { speak, cancel as cancelSpeech } from '../../lib/tts';
 import { cn } from '../../lib/utils';
 import type { LessonRef } from '../../learn/content';
+import { courseTitleKey, HELP_AFTER, SHOW_AFTER, useIsKid, useReader, worldOf } from '../../learn/kid';
 import {
   isRightMove, judgeOwnMove, judgeReply, legalDests, lessonStars, levelOf, levelPiece, moveStepDone,
   moveStepStart, parseUci, play, shortestStars, sideToMove, starsDests, starsMove, starsStart, wrongReason,
@@ -46,14 +48,21 @@ type Tone = 'neutral' | 'good' | 'bad' | 'hint';
  *  lesson has one — the same lesson in simpler words, not a separate tree. */
 function useLessonText(lessonId: string) {
   const { t } = useTranslation('learn');
-  const { user } = useAuth();
-  const kid = user?.profile.audience === 'kid';
+  const kid = useIsKid();
   const has = useCallback((key: string) => i18n.exists(`${lessonId}.${key}`, { ns: 'learn' }), [lessonId]);
   const text = useCallback((key: string, opts?: Record<string, unknown>) => {
     const full = `${lessonId}.${key}`;
     return kid && i18n.exists(`${full}_kid`, { ns: 'learn' }) ? t(`${full}_kid`, opts) : t(full, opts);
   }, [t, kid, lessonId]);
   return { text, has };
+}
+
+/** What to say for a right answer. Kids get a different cheer each time. */
+function useCheer() {
+  const { t } = useTranslation();
+  const kid = useIsKid();
+  const [n] = useState(() => 1 + Math.floor(Math.random() * 4));
+  return kid ? t(`learn.kid.cheer${n}`) : t('learn.right');
 }
 
 // ---- Screen frame --------------------------------------------------------------
@@ -103,6 +112,7 @@ function Frame({ board, text, tone = 'neutral', note, actions, extra, choices }:
 
 function CoachBubble({ text, tone, note, onSpeak }: { text: string; tone: Tone; note?: React.ReactNode; onSpeak: () => void }) {
   const { t } = useTranslation();
+  const kid = useIsKid();
   const ring = {
     neutral: 'border-chesscom-200 dark:border-chesscom-700',
     good: 'border-green-400 bg-green-50/60 dark:bg-green-500/10',
@@ -112,7 +122,7 @@ function CoachBubble({ text, tone, note, onSpeak }: { text: string; tone: Tone; 
   return (
     <div className="flex items-start gap-3">
       {/* The same teacher as in Game Review and the puzzles. */}
-      <CoachCharacter size={60} mood={tone === 'good' ? 'happy' : tone === 'bad' ? 'worried' : 'neutral'} pointing={tone === 'neutral'} className="shrink-0 self-end" />
+      <CoachCharacter size={kid ? 78 : 60} mood={tone === 'good' ? 'happy' : tone === 'bad' ? 'worried' : 'neutral'} pointing={tone === 'neutral'} className="shrink-0 self-end" />
       <motion.div
         key={text}
         initial={{ opacity: 0, y: 6 }}
@@ -121,7 +131,7 @@ function CoachBubble({ text, tone, note, onSpeak }: { text: string; tone: Tone; 
         className={cn('relative min-w-0 flex-1 rounded-xl border bg-white p-3.5 shadow-soft dark:bg-chesscom-800', ring)}
       >
         <div className="flex items-start gap-2">
-          <p className="min-w-0 flex-1 whitespace-pre-line text-[15px] leading-relaxed text-chesscom-800 dark:text-chesscom-100">
+          <p className={cn('min-w-0 flex-1 whitespace-pre-line leading-relaxed text-chesscom-800 dark:text-chesscom-100', kid ? 'text-lg font-medium' : 'text-[15px]')}>
             <RichText text={text} />
           </p>
           <button
@@ -141,7 +151,7 @@ function CoachBubble({ text, tone, note, onSpeak }: { text: string; tone: Tone; 
               animate={tone === 'bad' ? { opacity: 1, x: [0, -6, 6, -4, 4, 0] } : { opacity: 1, x: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.35 }}
-              className="mt-2 border-t border-chesscom-100 pt-2 text-sm dark:border-chesscom-700"
+              className={cn('mt-2 border-t border-chesscom-100 pt-2 dark:border-chesscom-700', kid ? 'text-base' : 'text-sm')}
             >
               {note}
             </motion.div>
@@ -237,15 +247,19 @@ export interface PlayerProps {
   bestStars: number;
   totalStars: number;
   next: LessonRef | null;
+  /** Every other lesson of the course is done: this one finishes it. */
+  lastOfCourse?: boolean;
   onOpenLesson: (id: string) => void;
   onExit: () => void;
 }
 
-export default function LessonPlayer({ refInfo, resume, bestStars, totalStars, next, onOpenLesson, onExit }: PlayerProps) {
+export default function LessonPlayer({ refInfo, resume, bestStars, totalStars, next, lastOfCourse = false, onOpenLesson, onExit }: PlayerProps) {
   const { t } = useTranslation();
   const { t: tl } = useTranslation('learn');
   const { user } = useAuth();
   const qc = useQueryClient();
+  const kid = useIsKid();
+  const reader = useReader();
   const { lesson, course, level } = refInfo;
   const { text, has } = useLessonText(lesson.id);
   const steps = lesson.steps;
@@ -258,7 +272,7 @@ export default function LessonPlayer({ refInfo, resume, bestStars, totalStars, n
   const [solved, setSolved] = useState<null | { clean: boolean }>(null);
   // With the best result and the star total from before this run: saving
   // updates both props, and the end screen shows what this run changed.
-  const [finished, setFinished] = useState<null | { stars: 1 | 2 | 3; bestBefore: number; totalBefore: number }>(null);
+  const [finished, setFinished] = useState<null | { stars: 1 | 2 | 3; bestBefore: number; totalBefore: number; sticker: boolean }>(null);
   const [run, setRun] = useState(0);
   // The last explanation before a task, to look up again while solving it.
   const [recall, setRecall] = useState(false);
@@ -302,7 +316,7 @@ export default function LessonPlayer({ refInfo, resume, bestStars, totalStars, n
       save({ step: index + 1, flawed: nextFlawed });
     } else {
       const stars = lessonStars(tasks, nextFlawed);
-      setFinished({ stars, bestBefore: bestStars, totalBefore: totalStars });
+      setFinished({ stars, bestBefore: bestStars, totalBefore: totalStars, sticker: lastOfCourse });
       save({ stars });
       playSound('promotion');
     }
@@ -333,14 +347,12 @@ export default function LessonPlayer({ refInfo, resume, bestStars, totalStars, n
 
   // Auto-read each new step aloud when the profile has text-to-speech on —
   // the same words the bubble shows (puzzles share the lesson's task text).
+  const stepText = () => (step.type === 'move'
+    ? text(has(step.id) ? step.id : 'task', { side: t(sideToMove(moveStepStart(step).fen) === 'white' ? 'learn.white' : 'learn.black') })
+    : text(step.id));
   useEffect(() => {
-    if (finished || !user?.profile.tts_enabled) return;
-    if (step.type === 'move' && !has(step.id)) {
-      const side = t(sideToMove(moveStepStart(step).fen) === 'white' ? 'learn.white' : 'learn.black');
-      speakText(text('task', { side }));
-    } else {
-      speakText(text(step.id));
-    }
+    if (finished || !(kid ? reader.on : user?.profile.tts_enabled)) return;
+    speakText(stepText());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, run, finished]);
 
@@ -351,6 +363,7 @@ export default function LessonPlayer({ refInfo, resume, bestStars, totalStars, n
         stars={finished.stars}
         bestBefore={finished.bestBefore}
         totalBefore={finished.totalBefore}
+        sticker={kid && finished.sticker}
         next={next}
         onNext={() => next && onOpenLesson(next.lesson.id)}
         onAgain={restart}
@@ -362,24 +375,26 @@ export default function LessonPlayer({ refInfo, resume, bestStars, totalStars, n
   const header = (
     <div className="card p-3">
       <div className="flex items-center gap-2">
-        <button onClick={onExit} className="rounded-md p-1.5 text-chesscom-500 hover:bg-chesscom-100 hover:text-chesscom-800 dark:hover:bg-chesscom-700 dark:hover:text-chesscom-100" title={t('learn.backToCourse')} aria-label={t('learn.backToCourse')}>
-          <ArrowLeft className="h-4 w-4" />
+        <button onClick={onExit} className="rounded-md p-1.5 text-chesscom-500 hover:bg-chesscom-100 hover:text-chesscom-800 dark:hover:bg-chesscom-700 dark:hover:text-chesscom-100" title={t(kid ? 'learn.kid.toMap' : 'learn.backToCourse')} aria-label={t(kid ? 'learn.kid.toMap' : 'learn.backToCourse')}>
+          <ArrowLeft className={kid ? 'h-6 w-6' : 'h-4 w-4'} />
         </button>
         <LessonIcon icon={lesson.icon} level={level.id} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[11px] font-semibold uppercase tracking-wider text-chesscom-500">
-            {tl(`courses.${course.id}.title`)}
+            {tl(courseTitleKey(course.id, kid))}
           </div>
-          <div className="truncate text-sm font-semibold text-chesscom-900 dark:text-chesscom-100">{text('title')}</div>
+          <div className={cn('truncate font-semibold text-chesscom-900 dark:text-chesscom-100', kid ? 'text-lg' : 'text-sm')}>{text('title')}</div>
         </div>
         <span className="shrink-0 font-mono text-xs tabular-nums text-chesscom-500">{index + 1}/{steps.length}</span>
+        {kid && reader.available && <ReadToMe compact on={reader.on} onToggle={() => reader.toggle(stepText())} />}
       </div>
       <div className="mt-2.5 flex gap-1" aria-hidden>
         {steps.map((s, i) => (
           <div
             key={s.id}
             className={cn(
-              'h-1.5 flex-1 rounded-full transition-colors duration-300',
+              kid ? 'h-3' : 'h-1.5',
+              'flex-1 rounded-full transition-colors duration-300',
               i < index ? 'bg-green-400' : i === index ? (solved ? 'bg-green-400' : 'bg-gold-500') : 'bg-chesscom-100 dark:bg-chesscom-700',
             )}
           />
@@ -411,7 +426,7 @@ export default function LessonPlayer({ refInfo, resume, bestStars, totalStars, n
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       onClick={advance}
-      className="btn-primary w-full py-3 text-base"
+      className={cn('btn-primary w-full', kid ? 'py-4 text-xl' : 'py-3 text-base')}
       autoFocus
     >
       {index + 1 < steps.length ? t('learn.continue') : t('learn.finish')} <ArrowRight className="h-4 w-4" />
@@ -499,6 +514,8 @@ function StarsView({ step, lessonId, onSolved, onReopen }: StepProps<StarsStep>)
   const { t } = useTranslation();
   const { text } = useLessonText(lessonId);
   const [state, setState] = useState<StarsState>(() => starsStart(step));
+  const kid = useIsKid();
+  const cheer = useCheer();
   const [hint, setHint] = useState<string | null>(null);
   const [hinted, setHinted] = useState(false);
   const [done, setDone] = useState(false);
@@ -544,8 +561,8 @@ function StarsView({ step, lessonId, onSolved, onReopen }: StepProps<StarsStep>)
 
   const over = done && state.moves > step.par;
   const note = done
-    ? <Note tone="good">{over ? t('learn.starsOver', { n: state.moves, par: step.par }) : t('learn.starsPerfect', { count: state.moves })}</Note>
-    : <Note tone={hint ? 'hint' : 'neutral'}>{t('learn.starsCount', { n: state.moves, par: step.par, left: state.left.length })}</Note>;
+    ? <Note tone="good">{over ? t('learn.starsOver', { n: state.moves, par: step.par }) : kid ? cheer : t('learn.starsPerfect', { count: state.moves })}</Note>
+    : <Note tone={hint ? 'hint' : 'neutral'}>{kid ? t('learn.kid.starsLeft', { n: state.left.length }) : t('learn.starsCount', { n: state.moves, par: step.par, left: state.left.length })}</Note>;
 
   return (
     <Frame
@@ -589,6 +606,9 @@ function SquareView({ step, lessonId, onSolved }: StepProps<SquareStep>) {
   const [found, setFound] = useState<Sq[]>([]);
   const [wrong, setWrong] = useState<Sq | null>(null);
   const [slipped, setSlipped] = useState(false);
+  const kid = useIsKid();
+  const cheer = useCheer();
+  const [misses, setMisses] = useState(0);
   const { flashes, flash } = useFlashes();
   const done = found.length === step.answer.length;
 
@@ -598,6 +618,7 @@ function SquareView({ step, lessonId, onSolved }: StepProps<SquareStep>) {
       const now = [...found, sq];
       setFound(now);
       setWrong(null);
+      setMisses(0);
       flash(sq, 'good');
       if (now.length === step.answer.length) {
         playSound('game_start');
@@ -609,6 +630,8 @@ function SquareView({ step, lessonId, onSolved }: StepProps<SquareStep>) {
       flash(sq, 'bad');
       setWrong(sq);
       setSlipped(true);
+      setMisses(misses + 1);
+      if (kid && misses + 1 >= HELP_AFTER) showHint();
     }
   }
 
@@ -620,7 +643,9 @@ function SquareView({ step, lessonId, onSolved }: StepProps<SquareStep>) {
 
   const many = step.answer.length > 1;
   const note = done
-    ? <Note tone="good">{t('learn.right')}</Note>
+    ? <Note tone="good">{cheer}</Note>
+    : wrong && kid && misses >= HELP_AFTER
+      ? <Note tone="hint">{t('learn.kid.helpSquare')}</Note>
     : wrong
       ? <Note tone="bad">{t(step.movesOf ? 'learn.cannotGoThere' : 'learn.notThisSquare', { sq: wrong })}</Note>
       : many ? <Note tone="neutral">{t('learn.foundCount', { n: found.length, total: step.answer.length })}</Note> : undefined;
@@ -628,7 +653,7 @@ function SquareView({ step, lessonId, onSolved }: StepProps<SquareStep>) {
   return (
     <Frame
       text={text(step.id)}
-      tone={done ? 'good' : wrong ? 'bad' : 'neutral'}
+      tone={done ? 'good' : wrong ? (kid && misses >= HELP_AFTER ? 'hint' : 'bad') : 'neutral'}
       note={note}
       board={
         <LessonBoard
@@ -664,6 +689,9 @@ function MoveView({ step, lessonId, onSolved }: StepProps<MoveStep>) {
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<'play' | 'bad' | 'good' | 'shown'>('play');
+  const kid = useIsKid();
+  const cheer = useCheer();
+  const [misses, setMisses] = useState(0);
   // Why the last wrong move was wrong, when the position can tell.
   const [why, setWhy] = useState<ReturnType<typeof wrongReason>>(null);
   const [hintLevel, setHintLevel] = useState(0);
@@ -706,6 +734,9 @@ function MoveView({ step, lessonId, onSolved }: StepProps<MoveStep>) {
     if (!right) {
       setStatus('bad');
       setSlipped(true);
+      setMisses(misses + 1);
+      // Kids don't have to ask: after a few tries the piece shows, then the move.
+      if (kid && misses + 1 >= HELP_AFTER) setHintLevel(misses + 1 >= SHOW_AFTER ? 2 : Math.max(hintLevel, 1));
       playSound('click');
       const reason = solving ? null : wrongReason(step, fen, uci);
       setWhy(reason);
@@ -730,6 +761,7 @@ function MoveView({ step, lessonId, onSolved }: StepProps<MoveStep>) {
     setFen(r.fen);
     setLastMove([r.move.from, r.move.to]);
     setHintLevel(0);
+    setMisses(0);
     setWhy(null);
     if (moveStepDone(step, index, r.fen)) {
       setStatus(solving ? 'shown' : 'good');
@@ -754,36 +786,40 @@ function MoveView({ step, lessonId, onSolved }: StepProps<MoveStep>) {
   const shapes = useMemo(() => {
     const base = !lastMove || index === 0 ? stepShapes(step) : [];
     if (!expected || finished || (hintLevel === 0 && !solving)) return base;
-    if (hintLevel === 1 && !solving) return [...base, { orig: expected.slice(0, 2) as Key, brush: 'paleBlue' }];
-    return [...base, { orig: expected.slice(0, 2) as Key, dest: expected.slice(2, 4) as Key, brush: 'paleBlue' }];
-  }, [step, expected, finished, hintLevel, solving, lastMove, index]);
+    const brush = kid ? 'yellow' : 'paleBlue';
+    if (hintLevel === 1 && !solving) return [...base, { orig: expected.slice(0, 2) as Key, brush }];
+    return [...base, { orig: expected.slice(0, 2) as Key, dest: expected.slice(2, 4) as Key, brush }];
+  }, [step, expected, finished, hintLevel, solving, lastMove, index, kid]);
 
   // Lichess puzzles share one task text per lesson.
   const side = t(player === 'white' ? 'learn.white' : 'learn.black');
   const task = has(step.id) ? text(step.id, { side }) : text('task', { side });
-  const doneText = has(`${step.id}_done`) ? text(`${step.id}_done`) : loadBoard(fen).isCheckmate() ? t('learn.mate') : t('learn.right');
+  const doneText = has(`${step.id}_done`) ? text(`${step.id}_done`) : loadBoard(fen).isCheckmate() ? t('learn.mate') : cheer;
 
   const wrongText = why === 'stalemate' ? t('learn.wrongStalemate')
     : why === 'onlyCheck' ? t('learn.wrongOnlyCheck')
       : why === 'noCheck' ? t('learn.wrongNoCheck')
-        : solving ? t('learn.hintArrow') : t('learn.wrongMove');
+        : solving ? t('learn.hintArrow') : t(kid ? 'learn.kid.oops' : 'learn.wrongMove');
+  const hintText = hintLevel === 1 ? t(kid ? 'learn.kid.helpPiece' : 'learn.hintPiece') : t(kid ? 'learn.kid.helpArrow' : 'learn.hintArrow');
+  // A kid who gets help should see a friendly coach, not a worried one.
+  const helped = kid && status === 'bad' && hintLevel > 0 && !solving;
   const note = status === 'good'
     ? <Note tone="good">{doneText}</Note>
     : status === 'shown'
       ? <Note tone="hint">{doneText} {t('learn.solutionShown')}</Note>
       : status === 'bad'
-        ? <Note tone="bad">{wrongText}</Note>
+        ? helped ? <Note tone="hint">{wrongText} {hintText}</Note> : <Note tone="bad">{wrongText}</Note>
         : solving
           ? <Note tone="hint">{busy ? t('learn.opponentMoves') : t('learn.hintArrow')}</Note>
           : hintLevel > 0
-            ? <Note tone="hint">{hintLevel === 1 ? t('learn.hintPiece') : t('learn.hintArrow')}</Note>
+            ? <Note tone="hint">{hintText}</Note>
             : busy && index > 0 ? <Note tone="neutral">{t('learn.opponentMoves')}</Note>
               : index > 0 ? <Note tone="good">{t('learn.goodKeepGoing')}</Note> : undefined;
 
   return (
     <Frame
       text={task}
-      tone={status === 'good' ? 'good' : status === 'bad' ? 'bad' : status === 'shown' || solving || hintLevel > 0 ? 'hint' : 'neutral'}
+      tone={status === 'good' ? 'good' : status === 'bad' && !helped ? 'bad' : helped || status === 'shown' || solving || hintLevel > 0 ? 'hint' : 'neutral'}
       note={note}
       board={
         <LessonBoard
@@ -796,7 +832,7 @@ function MoveView({ step, lessonId, onSolved }: StepProps<MoveStep>) {
           resetKey={resetKey}
         />
       }
-      extra={step.src && (
+      extra={step.src && !kid && (
         <div className="px-1 text-[11px] text-chesscom-400">
           {t('learn.fromLichess')}{' '}
           <a href={`https://lichess.org/training/${step.src}`} target="_blank" rel="noopener noreferrer" className="underline hover:text-chesscom-600 dark:hover:text-chesscom-200">
@@ -1013,6 +1049,7 @@ function PlayView({ step, lessonId, onSolved, onReopen }: StepProps<PlayStep>) {
 function QuizView({ step, lessonId, onSolved }: StepProps<QuizStep>) {
   const { t } = useTranslation();
   const { text } = useLessonText(lessonId);
+  const kid = useIsKid();
   const [wrong, setWrong] = useState<string[]>([]);
   const [right, setRight] = useState(false);
 
@@ -1051,7 +1088,8 @@ function QuizView({ step, lessonId, onSolved }: StepProps<QuizStep>) {
                 transition={{ duration: 0.3 }}
                 disabled={right || isWrong}
                 className={cn(
-                  'flex items-center gap-2 rounded-lg border px-3.5 py-3 text-left text-sm font-medium transition-colors',
+                  'flex items-center gap-2 rounded-lg border px-3.5 text-left font-medium transition-colors',
+                  kid ? 'py-4 text-lg' : 'py-3 text-sm',
                   isRight ? 'border-green-400 bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300'
                     : isWrong ? 'border-move-mistake/60 bg-move-mistake/5 text-chesscom-400 line-through'
                       : 'border-chesscom-200 bg-white hover:border-gold-500 hover:bg-gold-50 dark:border-chesscom-700 dark:bg-chesscom-800 dark:hover:bg-chesscom-700',
@@ -1070,11 +1108,13 @@ function QuizView({ step, lessonId, onSolved }: StepProps<QuizStep>) {
 
 // ---- The end of a lesson ------------------------------------------------------------
 
-function LessonDone({ refInfo, stars, bestBefore, totalBefore, next, onNext, onAgain, onExit }: {
+function LessonDone({ refInfo, stars, bestBefore, totalBefore, sticker, next, onNext, onAgain, onExit }: {
   refInfo: LessonRef;
   stars: 1 | 2 | 3;
   bestBefore: number;
   totalBefore: number;
+  /** Kids mode: this lesson finished its world. */
+  sticker: boolean;
   next: LessonRef | null;
   onNext: () => void;
   onAgain: () => void;
@@ -1083,6 +1123,7 @@ function LessonDone({ refInfo, stars, bestBefore, totalBefore, next, onNext, onA
   const { t } = useTranslation();
   const { text } = useLessonText(refInfo.lesson.id);
   const { t: tl } = useTranslation('learn');
+  const kid = useIsKid();
   const gained = Math.max(0, stars - bestBefore);
   const totalAfter = totalBefore + gained;
   const before = levelOf(totalBefore);
@@ -1115,11 +1156,25 @@ function LessonDone({ refInfo, stars, bestBefore, totalBefore, next, onNext, onA
               </motion.div>
             ))}
           </div>
-          <div className="mt-3 text-sm text-white/80">{t(`learn.starsResult.${stars}`)}</div>
-          {stars < 3 && <div className="mt-1 text-xs text-white/60">{t('learn.starsRule')}</div>}
+          <div className="mt-3 text-sm text-white/80">{t(kid ? `learn.kid.result${stars}` : `learn.starsResult.${stars}`)}</div>
+          {stars < 3 && !kid && <div className="mt-1 text-xs text-white/60">{t('learn.starsRule')}</div>}
         </div>
 
         <div className="space-y-4 p-5">
+          {sticker && (
+            <motion.div
+              initial={{ scale: 0, rotate: -25 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ delay: 1.1, type: 'spring', stiffness: 260, damping: 13 }}
+              className="mx-auto flex w-fit items-center gap-3 rounded-2xl bg-gold-500/15 px-4 py-3 ring-2 ring-gold-500"
+            >
+              <span className="text-5xl" aria-hidden>{worldOf(refInfo.course.id).emoji}</span>
+              <span className="text-left">
+                <span className="block text-lg font-bold">{t('learn.kid.newSticker')}</span>
+                <span className="block text-sm text-chesscom-500">{tl(courseTitleKey(refInfo.course.id, true))}</span>
+              </span>
+            </motion.div>
+          )}
           <div>
             <div className="flex items-center justify-between text-xs text-chesscom-500">
               <span className="flex items-center gap-1.5 font-semibold text-chesscom-800 dark:text-chesscom-100">
@@ -1154,18 +1209,18 @@ function LessonDone({ refInfo, stars, bestBefore, totalBefore, next, onNext, onA
 
           <div className="space-y-2">
             {next && (
-              <button onClick={onNext} className="btn-primary w-full py-3 text-base" autoFocus>
+              <button onClick={onNext} className={cn('btn-primary w-full', kid ? 'py-4 text-lg' : 'py-3 text-base')} autoFocus>
                 {t('learn.nextLesson')}: {tl(`${next.lesson.id}.title`)} <ArrowRight className="h-4 w-4" />
               </button>
             )}
-            {trainer && (
+            {trainer && !kid && (
               <Link to={`/openings?tab=trainer&line=${trainer}`} className="btn-secondary w-full text-sm">
                 <BookMarked className="h-4 w-4" /> {t('learn.practiceInTrainer')}
               </Link>
             )}
             <div className="flex gap-2">
               <button onClick={onAgain} className="btn-ghost flex-1 text-sm"><RotateCcw className="h-4 w-4" /> {t('learn.again')}</button>
-              <button onClick={onExit} className="btn-ghost flex-1 text-sm"><List className="h-4 w-4" /> {t('learn.toCourse')}</button>
+              <button onClick={onExit} className="btn-ghost flex-1 text-sm"><List className="h-4 w-4" /> {t(kid ? 'learn.kid.toMap' : 'learn.toCourse')}</button>
             </div>
           </div>
         </div>

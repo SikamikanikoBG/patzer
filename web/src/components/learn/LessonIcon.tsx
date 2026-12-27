@@ -35,6 +35,12 @@ export function isKnownIcon(icon: string): boolean {
   return icon in SYMBOLS || /^[KQRBNP]$/.test(icon);
 }
 
+/** Just the piece or symbol, without the badge around it. */
+export function LessonGlyph({ icon, color, className }: { icon: string; color: 'white' | 'black'; className?: string }) {
+  const Symbol = SYMBOLS[icon];
+  return Symbol ? <Symbol className={className} /> : <PieceIcon piece={icon} color={color} className={className} />;
+}
+
 export const LEVEL_COLORS: Record<LevelId, { solid: string; soft: string; text: string }> = {
   basics: { solid: '#81b64c', soft: 'rgba(129,182,76,0.16)', text: '#5d8a3a' },
   beginner: { solid: '#5b8baf', soft: 'rgba(91,139,175,0.16)', text: '#46708f' },

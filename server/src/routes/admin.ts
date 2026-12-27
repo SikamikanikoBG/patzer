@@ -1,10 +1,12 @@
 import { Hono } from 'hono';
+import { getCookie } from 'hono/cookie';
 import { z } from 'zod';
 import { db, getSetting, setSetting } from '../db.js';
 import { config } from '../config.js';
 import { updateCheckEnabled, setUpdateCheckEnabled } from '../updates.js';
 import { requireAdmin } from '../auth/middleware.js';
 import { hashPassword } from '../auth/passwords.js';
+import { destroyUserSessions, SESSION_COOKIE_NAME } from '../auth/sessions.js';
 import { connectionHint } from '../coach/connectionHint.js';
 import { coachEnv, testConnection, testModel, llmUrl, llmStats, llmProvider, llmModel, deepseekApiKey, geminiApiKey, openrouterApiKey, geminiReasoningEffort, type LlmProvider } from '../coach/llm.js';
 import { StockfishEngine } from '../chess/stockfish.js';
@@ -123,7 +125,14 @@ router.patch('/users/:id', async (c) => {
 
   if (d.password) {
     const hash = await hashPassword(d.password);
-    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, id);
+    const me = c.get('user');
+    db.transaction(() => {
+      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, id);
+      // Like a reset by email: whoever was signed in with the old password is
+      // out. Changing your own keeps the browser you are doing it from.
+      destroyUserSessions(id, id === me.id ? getCookie(c, SESSION_COOKIE_NAME) : undefined);
+    })();
+    console.log(`[auth] password_set_by_admin user_id=${id} admin_id=${me.id}`);
   }
   if (d.role) {
     // Block demoting the only admin — the same guard DELETE has — otherwise a
