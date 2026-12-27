@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { CheckCircle2, AlertCircle, Save, Sparkles, Cpu, Loader2, FlaskConical, Mail, UserPlus, Send } from 'lucide-react';
 import { api } from '../../api';
 import LlmUsage from './LlmUsage';
+import TextToSpeech, { type TextToSpeechHandle } from './TextToSpeech';
 
 interface SysSettings {
   llm_provider?: 'ollama' | 'vllm' | 'deepseek' | 'lmstudio' | 'gemini' | 'openrouter';
@@ -77,6 +78,7 @@ function EnvNote({ name }: { name: string }) {
 
 export default function AdminSystem() {
   const { t } = useTranslation();
+  const ttsRef = useRef<TextToSpeechHandle>(null);
   const [s, setS] = useState<SysSettings>({ llm_provider: 'ollama', ollama_url: '', ollama_model: '', vllm_url: '', vllm_model: '', gemini_reasoning_effort: 'none', stockfish_path: '' });
   const [runtime, setRuntime] = useState<{ last_model_used: string | null; last_error: string | null; p95_ms: number | null; call_count: number } | null>(null);
   const [models, setModels] = useState<string[]>([]);
@@ -311,6 +313,7 @@ export default function AdminSystem() {
     // engine fields, so a changed signup mode was silently lost unless "Save
     // email settings" further down was clicked instead.
     await saveMail();
+    if (ttsRef.current && !await ttsRef.current.save()) return;
     setSaved(true); setTimeout(() => setSaved(false), 1500);
   }
 
@@ -585,6 +588,8 @@ export default function AdminSystem() {
       </section>
 
       <LlmUsage />
+
+      <TextToSpeech ref={ttsRef} />
 
       <section className="card overflow-hidden">
         <div className="flex items-center gap-3 border-b border-ink-100 bg-ink-50/60 px-5 py-3 dark:border-ink-700 dark:bg-ink-900/40">

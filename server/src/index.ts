@@ -31,6 +31,7 @@ import { startCoachTracePruning } from './coach/traces.js';
 import { terminateAllActiveEngines } from './chess/stockfish.js';
 import learnRoutes from './routes/learn.js';
 import scoutRoutes from './routes/scout.js';
+import ttsRoutes from './routes/tts.js';
 import { attachPlayWebSocket } from './ws/play.js';
 import { attachLobbyWebSocket } from './ws/lobby.js';
 import { prepareSsoOnlyFirstRun, warnIfNoPublicBaseUrl } from './auth/oidc.js';
@@ -121,6 +122,7 @@ app.route('/api/plan', planRoutes);
 app.route('/api/achievements', achievementsRoutes);
 app.route('/api/learn', learnRoutes);
 app.route('/api/scout', scoutRoutes);
+app.route('/api/tts', ttsRoutes);
 
 // In production, serve the built web app
 import { existsSync, readFileSync } from 'node:fs';

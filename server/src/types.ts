@@ -37,6 +37,8 @@ export interface Profile extends HintPreferences {
   coach_trace_enabled?: number;
   tts_enabled: number;
   tts_voice: string | null;
+  /** The player's own pick (see tts.ts); null = the server's default. */
+  tts_service: string | null;
   tts_rate: number;
   tts_pitch: number;
   board_theme: string;

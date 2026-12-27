@@ -353,7 +353,7 @@ All user-facing configuration is done **through the UI** and persisted in SQLite
 | `OIDC_AUTO_PROVISION` | `false` | Create an account for someone the provider lets in who has none yet |
 | `OIDC_MATCH_BY` | `none` | Link a first SSO login to an existing account by `username` (case-insensitive) or verified `email`, or `none` |
 
-System settings (coach provider and model, Stockfish path override, who can sign up) live in *Admin → System*; invites in *Admin → Users*.
+System settings (coach provider and model, [text-to-speech services](docs/TTS.md), Stockfish path override, who can sign up) live in *Admin → System*; invites in *Admin → Users*.
 Per-profile settings (language, audience, coach behavior, TTS voice, sound sets, Chess.com / Lichess usernames) live in *Settings*.
 
 ## Play Coach traces
@@ -387,7 +387,7 @@ Estimated Elo comes from average centipawn loss on a piecewise curve calibrated 
 - **Web:** React 18 · Vite · Tailwind CSS · [chessground](https://github.com/lichess-org/chessground) · framer-motion · react-i18next · TanStack Query
 - **Coach:** [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai) or [vLLM](https://docs.vllm.ai) (default model: `gemma3:1b`; something like `qwen2.5:7b` gives a nicer voice)
 - **Tests:** [vitest](https://vitest.dev) unit suites + an end-to-end PvP run against a real server
-- **TTS:** browser Web Speech API (uses installed OS voices)
+- **TTS:** browser Web Speech API (uses installed OS voices), or a service: Piper, Kokoro and other OpenAI-compatible servers, ElevenLabs, Google Cloud, Azure ([setup](docs/TTS.md))
 - **Persistence:** single SQLite file in `./data/`
 
 ## Troubleshooting

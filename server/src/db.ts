@@ -155,6 +155,8 @@ ensureColumn('profiles', 'sound_set', `TEXT NOT NULL DEFAULT 'classic'`);
 ensureColumn('profiles', 'move_sound_set', `TEXT NOT NULL DEFAULT 'classic'`);
 // Settings → Gameplay: the switches the player changed, as JSON.
 ensureColumn('profiles', 'gameplay_json', `TEXT NOT NULL DEFAULT '{}'`);
+// Text-to-speech service this player picked; NULL = the server's default.
+ensureColumn('profiles', 'tts_service', 'TEXT');
 ensureColumn('profiles', 'bio', `TEXT NOT NULL DEFAULT ''`);
 ensureColumn('games', 'opponent_user_id', `INTEGER REFERENCES users(id) ON DELETE SET NULL`);
 // PvP clock persistence — without these a refresh during a blitz game silently

@@ -13,7 +13,7 @@ import { applyPieceSet, findPieceSet, PIECE_SETS, pieceUrl, type PieceSet } from
 import { readGameplay, type GameplayKey } from '../lib/gameplay';
 import ChessBoard from '../components/ChessBoard';
 import { PieceIcon } from '../components/learn/LessonIcon';
-import { getVoices, onVoicesReady, speak } from '../lib/tts';
+import VoiceSettings from '../components/VoiceSettings';
 import { moveSoundsReady, playSound, setMoveSoundSet, setSoundSet } from '../lib/sounds';
 
 export const AVATARS = [
@@ -87,14 +87,13 @@ const SEARCH_KEYS: Record<(typeof SECTIONS)[number]['id'], string[]> = {
   profile: ['settings.bio', 'settings.avatar', 'settings.displayName'],
   interface: ['settings.language', 'settings.siteTheme', 'settings.uiTheme'],
   coach: ['settings.coachBehavior', 'settings.coachDesc'],
-  voice: ['settings.tts', 'settings.ttsVoice', 'settings.ttsRate'],
+  voice: ['settings.tts', 'settings.ttsService', 'settings.ttsVoice', 'settings.ttsRate'],
 };
 
 export default function Settings() {
   const { t, i18n } = useTranslation();
   const { user, refresh, setUser } = useAuth();
   const [form, setForm] = useState<Profile | null>(null);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [saved, setSaved] = useState(false);
   const [find, setFind] = useState('');
   const [dirty, setDirty] = useState(false);
@@ -104,7 +103,6 @@ export default function Settings() {
   const [traceStatus, setTraceStatus] = useState<'idle' | 'deleting' | 'deleted' | 'failed'>('idle');
 
   useEffect(() => { if (user) setForm({ ...user.profile }); }, [user]);
-  useEffect(() => onVoicesReady(() => setVoices(getVoices())), []);
 
   useAppearancePreview(form);
 
@@ -181,6 +179,7 @@ export default function Settings() {
       ...(hintChanged ? hintLimit : {}),
       tts_enabled: !!form.tts_enabled,
       tts_voice: form.tts_voice,
+      tts_service: form.tts_service ?? null,
       tts_rate: form.tts_rate,
       tts_pitch: form.tts_pitch,
       board_theme: form.board_theme,
@@ -205,7 +204,6 @@ export default function Settings() {
   }
 
   const formTheme = findTheme(form.ui_theme);
-  const langVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(form.language));
 
   // Play check then game-end in the given set, then fall back to the saved
   // set so an unsaved preview doesn't leak into the next game.
@@ -544,34 +542,7 @@ export default function Settings() {
           <Toggle on={!!form.tts_enabled} onChange={(on) => set('tts_enabled', on ? 1 : 0)} label={t('settings.ttsEnable')} help={t('settings.ttsDesc')} />
           {!!form.tts_enabled && (
             <>
-              <div>
-                <label className="label mb-1 block">{t('settings.ttsVoice')}</label>
-                <select className="input" value={form.tts_voice ?? ''} onChange={(e) => set('tts_voice', e.target.value || null)}>
-                  <option value="">{t('settings.ttsVoiceNone')}</option>
-                  {langVoices.map((v) => (
-                    <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>
-                  ))}
-                </select>
-                {langVoices.length === 0 && (
-                  <p className="mt-1 text-xs text-ink-400">{t('settings.ttsNoVoices')}</p>
-                )}
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="label mb-1 block">{t('settings.ttsRate')}: <span className="font-mono text-ink-700 dark:text-ink-200">{form.tts_rate.toFixed(2)}</span></label>
-                  <input type="range" min={0.5} max={2} step={0.05} value={form.tts_rate} onChange={(e) => set('tts_rate', Number(e.target.value))} className="w-full" />
-                </div>
-                <div>
-                  <label className="label mb-1 block">{t('settings.ttsPitch')}: <span className="font-mono text-ink-700 dark:text-ink-200">{form.tts_pitch.toFixed(2)}</span></label>
-                  <input type="range" min={0} max={2} step={0.05} value={form.tts_pitch} onChange={(e) => set('tts_pitch', Number(e.target.value))} className="w-full" />
-                </div>
-              </div>
-              <button onClick={() => {
-                const text = i18n.getFixedT(form.language)('settings.ttsPreviewText');
-                speak(text, { voice: form.tts_voice, rate: form.tts_rate, pitch: form.tts_pitch, lang: form.language });
-              }} className="btn-secondary self-start text-sm">
-                <Volume2 className="h-4 w-4" /> {t('settings.ttsPreview')}
-              </button>
+              <VoiceSettings form={form} set={set} />
             </>
           )}
         </div>

@@ -10,6 +10,10 @@ import { destroyUserSessions, SESSION_COOKIE_NAME } from '../auth/sessions.js';
 import { connectionHint } from '../coach/connectionHint.js';
 import { coachEnv, testConnection, testModel, llmUrl, llmStats, llmProvider, llmModel, deepseekApiKey, geminiApiKey, openrouterApiKey, geminiReasoningEffort, type LlmProvider } from '../coach/llm.js';
 import { StockfishEngine } from '../chess/stockfish.js';
+import {
+  TTS_CHOICES, TTS_FIELDS, TTS_SECRETS, TTS_SERVICES, TtsError, configuredServices, defaultChoice, forgetVoices,
+  isConfigured, languagesOf, listVoices, setDefaultChoice, speech, ttsConfig,
+} from '../tts.js';
 import { DEFAULT_PRICES, priceFor, priceOverrides, setPriceOverrides, usageSummary } from '../coach/usage.js';
 import { isMailerConfigured, sendMail, verifyConnection, welcomeTemplate } from '../email/mailer.js';
 import {
@@ -443,6 +447,71 @@ router.post('/test/email', async (c) => {
     html: '<p>This is a test email from your <b>Patzer</b> server. SMTP is working. ♟</p>',
   });
   return c.json({ ok: res.ok, error: res.error });
+});
+
+// ---- Text-to-speech ----
+
+const ttsSettings = () => {
+  const cfg = ttsConfig();
+  return {
+    default: defaultChoice(),
+    configured: configuredServices(),
+    // A key is never returned, only whether there is one.
+    ...Object.fromEntries(TTS_FIELDS.map((f) => (TTS_SECRETS.includes(f) ? [`${f}_set`, !!cfg[f]] : [f, cfg[f]]))),
+  };
+};
+router.get('/tts', (c) => c.json(ttsSettings()));
+
+const httpUrl = z.string().trim().url().regex(/^https?:\/\//i).or(z.literal(''));
+const ttsFieldsSchema = z.object({
+  tts_piper_url: httpUrl,
+  tts_openai_url: httpUrl,
+  tts_openai_model: z.string().trim().max(120),
+  tts_elevenlabs_model: z.string().trim().max(120),
+  // Becomes part of a host name.
+  tts_azure_region: z.string().trim().toLowerCase().regex(/^[a-z0-9]{0,40}$/),
+  // '' forgets the saved key; leaving the field out keeps it. No line breaks: it goes into a header.
+  tts_openai_key: z.string().trim().max(500).regex(/^[\x21-\x7e]*$/),
+  tts_elevenlabs_key: z.string().trim().max(500).regex(/^[\x21-\x7e]*$/),
+  tts_google_key: z.string().trim().max(500).regex(/^[\x21-\x7e]*$/),
+  tts_azure_key: z.string().trim().max(500).regex(/^[\x21-\x7e]*$/),
+}).partial();
+
+router.patch('/tts', async (c) => {
+  const parsed = ttsFieldsSchema.extend({ default: z.enum(TTS_CHOICES).optional() }).safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: 'invalid_input', details: parsed.error.flatten() }, 400);
+  const { default: choice, ...fields } = parsed.data;
+  for (const f of TTS_FIELDS) {
+    const v = fields[f];
+    if (v !== undefined) setSetting(f, v);
+  }
+  if (choice) setDefaultChoice(choice);
+  forgetVoices();
+  return c.json(ttsSettings());
+});
+
+// Tries a service with what is in the form, saved or not, and sends back a
+// sentence to listen to.
+router.post('/test/tts', async (c) => {
+  const parsed = ttsFieldsSchema.extend({
+    service: z.enum(TTS_SERVICES), lang: z.enum(LANGUAGES), text: z.string().trim().min(1).max(200),
+  }).safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ ok: false, error: 'invalid_input' }, 400);
+  const { service, lang, text, ...unsaved } = parsed.data;
+  const cfg = ttsConfig(unsaved);
+  if (!isConfigured(service, cfg)) return c.json({ ok: false, error: 'not_configured' });
+  forgetVoices();
+  try {
+    const voices = await listVoices(service, cfg);
+    const languages = await languagesOf(service, cfg);
+    if (!voices.length || !languages.length) return c.json({ ok: false, error: 'no_voice' });
+    // Without a voice for the admin's language there is nothing to play, but the service works.
+    if (!languages.includes(lang)) return c.json({ ok: true, languages });
+    const { data } = await speech(service, { text, lang }, cfg);
+    return c.json({ ok: true, languages, audio: data.toString('base64') });
+  } catch (e) {
+    return c.json({ ok: false, error: e instanceof TtsError ? e.message : 'failed' });
+  }
 });
 
 // ---- Health checks ----

@@ -643,7 +643,7 @@
     "soundEffectsDesc": "Joue un son pour les coups, les prises, les échecs, le roque et la fin de partie.",
     "blunderWarning": "Avertissement de gaffe avant le coup",
     "blunderWarningDesc": "Lorsque vous jouez, le moteur vérifie rapidement votre coup. S'il ressemble à une erreur ou une gaffe, il vous demande confirmation avant de valider. Recommandé pour les enfants et les débutants.",
-    "ttsDesc": "Le coach peut lire ses explications à haute voix. Utilise les voix de votre système d'exploitation.",
+    "ttsDesc": "Le coach et les leçons peuvent être lus à haute voix.",
     "ttsNoVoices": "Aucune voix trouvée pour cette langue. Installez le pack de langue de l'OS pour voir plus d'options.",
     "unsaved": "Modifications non enregistrées",
     "noChanges": "Aucune modification",
@@ -697,7 +697,13 @@
       "puzzle_rating": "Afficher le classement pendant la résolution",
       "puzzle_timer": "Afficher un chronomètre"
     },
-    "search": "Rechercher un réglage"
+    "search": "Rechercher un réglage",
+    "ttsService": "Lu par",
+    "ttsServiceDefault": "Choix du serveur ({{name}})",
+    "ttsBrowser": "Voix de cet appareil",
+    "ttsCloudNote": "Le texte lu est envoyé à {{name}}.",
+    "ttsServiceDown": "Le service ne répond pas pour le moment. En attendant, la voix de cet appareil lit.",
+    "ttsServiceNoVoice": "Ce service n'a pas de voix pour votre langue ; la voix de cet appareil lit donc."
   },
   "admin": {
     "users": "Utilisateurs",
@@ -918,6 +924,40 @@
       "badPrice": "Saisissez les deux prix de {{model}} sous forme de nombres positifs ou nuls.",
       "unavailable": "Les chiffres d'utilisation ne sont pas disponibles sur ce serveur.",
       "dailyTable": "Afficher sous forme de tableau"
+    },
+    "tts": {
+      "title": "Synthèse vocale",
+      "desc": "Les voix qui lisent à haute voix. Configurez un ou plusieurs services ; chaque joueur choisit le sien dans Paramètres → Voix.",
+      "local": "Sur vos machines",
+      "cloud": "Cloud",
+      "ready": "Configuré",
+      "url": "Adresse du serveur",
+      "model": "Modèle",
+      "key": "Clé API",
+      "region": "Région",
+      "optional": "facultatif",
+      "keySaved": "La clé est enregistrée. Saisissez-en une nouvelle pour la remplacer.",
+      "keyRemove": "Supprimer la clé",
+      "keyRemoved": "La clé sera supprimée à l'enregistrement.",
+      "cloudNote": "Le texte lu, noms des joueurs compris, est envoyé à ce service, qui peut le facturer.",
+      "test": "Tester et écouter",
+      "testOk": "Ça marche. Langues : {{languages}}",
+      "testNoLang": "Ça marche, mais sans voix pour votre langue. Langues : {{languages}}",
+      "default": "Service de lecture par défaut",
+      "defaultHelp": "Pour ceux qui n'ont rien choisi. S'il ne répond pas ou n'a pas de voix pour la langue, la voix de l'appareil lit.",
+      "help": {
+        "piper": "Gratuit, fonctionne sur un ordinateur ordinaire et propose des voix dans de nombreuses langues. Lancez le serveur HTTP de Piper avec les voix voulues et saisissez son adresse.",
+        "openai": "Pour les serveurs dotés de l'API vocale d'OpenAI, comme Kokoro-FastAPI ou LocalAI. Kokoro est très naturel en anglais, mais n'a pas de voix pour le bulgare, l'allemand, le russe, l'ukrainien, l'arabe et le persan.",
+        "elevenlabs": "Des voix très naturelles dans de nombreuses langues. Créez une clé dans votre compte ElevenLabs.",
+        "google": "Activez l'API Cloud Text-to-Speech dans votre projet Google Cloud et créez une clé API.",
+        "azure": "Créez une ressource Speech dans le portail Azure et copiez sa clé et sa région."
+      },
+      "err": {
+        "unreachable": "Le service ne répond pas. Vérifiez l'adresse. Si Patzer tourne dans Docker, localhost est le conteneur lui-même : utilisez l'adresse de la machine.",
+        "timeout": "Le service a mis trop de temps à répondre.",
+        "no_voice": "Le service n'a de voix pour aucune des langues de Patzer.",
+        "invalid_input": "Quelque chose n'est pas valide. Vérifiez l'adresse, la clé et la région."
+      }
     }
   },
   "palette": {

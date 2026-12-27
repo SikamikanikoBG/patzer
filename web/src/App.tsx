@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from './state/auth';
 import { useLobby } from './state/lobby';
 import { setMoveSoundSet, setSoundEnabled, setSoundSet, unlockAudio } from './lib/sounds';
+import { loadSpeechService, resetSpeechService } from './lib/tts';
 import Layout from './components/Layout';
 import Setup from './pages/Setup';
 import Login from './pages/Login';
@@ -56,6 +57,13 @@ export default function App() {
     return () => { /* keep connection during navigation; disconnect on logout */ };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, user?.profile.sound_enabled, user?.profile.sound_set, user?.profile.move_sound_set]);
+
+  // Which text-to-speech service reads to this player
+  useEffect(() => {
+    if (user) void loadSpeechService();
+    else resetSpeechService();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.profile.tts_service]);
 
   // Unlock Web Audio on first user interaction (browser policy)
   useEffect(() => {

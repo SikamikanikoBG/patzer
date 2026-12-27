@@ -290,6 +290,9 @@ export function unlockAudio() {
   if (b && b.c.state === 'suspended') void b.c.resume();
 }
 
+/** The page's one AudioContext, already allowed to play by the first click. */
+export function audioContext(): AudioContext | null { return ensureBus()?.c ?? null; }
+
 export function playSound(kind: SoundKind) {
   if (!enabled) return;
   const b = ensureBus();
