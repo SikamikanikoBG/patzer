@@ -8,7 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Set up the coach from the environment**: `COACH_PROVIDER`, `COACH_URL`, `COACH_MODEL` and `COACH_API_KEY` win over the saved settings, and the fields they set are read-only in Admin → System. The key also works for a vLLM or other OpenAI-compatible server that needs one (#132, thanks @voida6).
+- **Set up the coach from the environment**: `COACH_PROVIDER`, `COACH_URL`, `COACH_MODEL` and `COACH_API_KEY` win over the saved settings, and the fields they set are read-only in Admin → System. The key also works for a vLLM or other OpenAI-compatible server that needs one (#193, thanks @voida6).
+
+## [7.41.0] — 2026-12-27
+
+### Added
+
+- **Delete your Play Coach traces** from Settings → Coach without turning trace capture off (#192, thanks @BalderSKY).
 
 ## [7.40.1] — 2026-12-26
 

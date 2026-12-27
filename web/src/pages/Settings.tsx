@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES, type Language } from '../lib/languages';
-import { Volume2, Save, User as UserIcon, Palette, Sparkles, Check, Grid2x2, Gamepad2, Settings as SettingsIcon, AudioLines, Search } from 'lucide-react';
+import { Volume2, Save, User as UserIcon, Palette, Sparkles, Check, Grid2x2, Gamepad2, Settings as SettingsIcon, AudioLines, Search, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { useAuth, HINT_LIMITS, type HintPreferences, type Profile, type SiteTheme, type SoundSet, type MoveSoundSet } from '../state/auth';
 import { useStarPreview } from '../components/GitHubStar';
@@ -101,6 +101,7 @@ export default function Settings() {
   const [hoveredAvatarKey, setHoveredAvatarKey] = useState<AvatarKey | null>(null);
   const [hintTesting, setHintTesting] = useState(false);
   const [hintTestResult, setHintTestResult] = useState<{ depth: number; elapsed_ms: number; line_plies: number } | 'failed' | null>(null);
+  const [traceStatus, setTraceStatus] = useState<'idle' | 'deleting' | 'deleted' | 'failed'>('idle');
 
   useEffect(() => { if (user) setForm({ ...user.profile }); }, [user]);
   useEffect(() => onVoicesReady(() => setVoices(getVoices())), []);
@@ -143,6 +144,17 @@ export default function Settings() {
       setHintTestResult('failed');
     } finally {
       setHintTesting(false);
+    }
+  }
+
+  async function deleteTraces() {
+    if (traceStatus === 'deleting') return;
+    setTraceStatus('deleting');
+    try {
+      await api.del<{ ok: boolean }>('/api/coach/traces');
+      setTraceStatus('deleted');
+    } catch {
+      setTraceStatus('failed');
     }
   }
 
@@ -516,7 +528,14 @@ export default function Settings() {
             ))}
           </div>
           <Toggle on={!!form.coach_trace_enabled} onChange={(on) => set('coach_trace_enabled', on ? 1 : 0)} label={t('coach.trace.capture')} help={t('coach.trace.description')} />
-          <a href="/api/coach/traces" download className="btn-secondary text-sm">{t('coach.trace.download')}</a>
+          <div className="flex flex-wrap items-center gap-2">
+            <a href="/api/coach/traces" download className="btn-secondary text-sm">{t('coach.trace.download')}</a>
+            <button type="button" onClick={deleteTraces} disabled={traceStatus === 'deleting'} aria-busy={traceStatus === 'deleting'} className="btn-danger text-sm">
+              <Trash2 className="h-4 w-4" /> {t('coach.trace.delete')}
+            </button>
+            {traceStatus === 'deleted' && <span role="status" className="text-xs text-chesscom-500">{t('coach.trace.deleted')}</span>}
+            {traceStatus === 'failed' && <span role="alert" className="text-xs text-bad">{t('coach.trace.deleteFailed')}</span>}
+          </div>
         </div>
       )}
 

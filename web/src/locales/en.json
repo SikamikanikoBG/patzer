@@ -482,7 +482,10 @@
     "trace": {
       "capture": "Save my Play Coach traces",
       "description": "Store prompts, replies, and engine checks on this instance for up to 30 days or 200 requests. Turning this off deletes them.",
-      "download": "Download OTLP traces"
+      "download": "Download OTLP traces",
+      "delete": "Delete my traces",
+      "deleted": "Traces deleted.",
+      "deleteFailed": "Could not delete traces."
     },
     "followup": {
       "askAboutHint": "Ask about this hint",
