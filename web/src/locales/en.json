@@ -643,7 +643,7 @@
     "soundEffectsDesc": "Play piece-move, capture, check, castle and game-end sounds.",
     "blunderWarning": "Blunder warning before move",
     "blunderWarningDesc": "When playing, the engine quickly checks your move. If it looks like a mistake or blunder, ask before committing. Recommended for kids and beginners.",
-    "ttsDesc": "Coach can read its explanations aloud. Uses your operating system's voices.",
+    "ttsDesc": "The coach and the lessons can be read aloud.",
     "ttsNoVoices": "No voices found for this language. Install the OS language pack to see more options.",
     "unsaved": "Unsaved changes",
     "noChanges": "No changes",
@@ -697,7 +697,13 @@
       "puzzle_rating": "Show ratings while solving",
       "puzzle_timer": "Show a timer"
     },
-    "search": "Search settings"
+    "search": "Search settings",
+    "ttsService": "Read by",
+    "ttsServiceDefault": "Server default ({{name}})",
+    "ttsBrowser": "This device's voices",
+    "ttsCloudNote": "The text being read is sent to {{name}}.",
+    "ttsServiceDown": "The service does not answer right now. Until it does, this device's voice reads.",
+    "ttsServiceNoVoice": "This service has no voice for your language, so this device's voice reads."
   },
   "admin": {
     "users": "Users",
@@ -918,6 +924,40 @@
       "badPrice": "Enter both prices for {{model}} as numbers of 0 or more.",
       "unavailable": "Usage figures are not available from this server.",
       "dailyTable": "Show as a table"
+    },
+    "tts": {
+      "title": "Text-to-speech",
+      "desc": "The voices that read aloud. Set up one or more services; each player picks theirs in Settings → Voice.",
+      "local": "On your own machines",
+      "cloud": "Cloud",
+      "ready": "Set up",
+      "url": "Server address",
+      "model": "Model",
+      "key": "API key",
+      "region": "Region",
+      "optional": "optional",
+      "keySaved": "The key is saved. Enter a new one to replace it.",
+      "keyRemove": "Remove key",
+      "keyRemoved": "The key will be removed when you save.",
+      "cloudNote": "The text being read, players' names included, is sent to this service, which may charge for it.",
+      "test": "Test and listen",
+      "testOk": "It works. Languages: {{languages}}",
+      "testNoLang": "It works, but has no voice for your language. Languages: {{languages}}",
+      "default": "Default voice service",
+      "defaultHelp": "For everyone who has not picked their own. If it does not answer or has no voice for the language, the device's own voice reads.",
+      "help": {
+        "piper": "Free, runs on an ordinary computer, and has a Bulgarian voice among many others. Start Piper's HTTP server with the voices you want and enter its address.",
+        "openai": "For servers with OpenAI's speech API, such as Kokoro-FastAPI or LocalAI. Kokoro sounds very natural in English, but has no voices for Bulgarian, German, Russian, Ukrainian, Arabic or Persian.",
+        "elevenlabs": "Very natural voices in many languages. Create a key in your ElevenLabs account.",
+        "google": "Turn on the Cloud Text-to-Speech API in your Google Cloud project and create an API key for it.",
+        "azure": "Create a Speech resource in the Azure portal and copy its key and region."
+      },
+      "err": {
+        "unreachable": "The service does not answer. Check the address; if Patzer runs in Docker, localhost is the container itself, so use the machine's address.",
+        "timeout": "The service took too long to answer.",
+        "no_voice": "The service has no voices for any of Patzer's languages.",
+        "invalid_input": "Something here is not valid. Check the address, the key and the region."
+      }
     }
   },
   "palette": {

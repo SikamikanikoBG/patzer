@@ -5,6 +5,7 @@ import { requireAuth } from '../auth/middleware.js';
 import { HINT_LIMITS, LANGUAGES, type Profile } from '../types.js';
 import { hintBudget, searchHint } from '../chess/hintSearch.js';
 import { deleteCoachTraces } from '../coach/traces.js';
+import { TTS_CHOICES } from '../tts.js';
 import { StockfishEngine } from '../chess/stockfish.js';
 
 const router = new Hono();
@@ -51,7 +52,8 @@ const profileSchema = z.object({
   coach_behavior: z.enum(['silent', 'on_demand', 'always_on_pedagogical']).optional(),
   coach_trace_enabled: z.boolean().optional(),
   tts_enabled: z.boolean().optional(),
-  tts_voice: z.string().nullable().optional(),
+  tts_voice: z.string().max(200).nullable().optional(),
+  tts_service: z.enum(TTS_CHOICES).nullable().optional(),
   tts_rate: z.number().min(0.5).max(2).optional(),
   tts_pitch: z.number().min(0).max(2).optional(),
   // Boards, pieces and themes: any well-formed id. The web app owns the lists and falls back on an unknown one.

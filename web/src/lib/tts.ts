@@ -1,4 +1,8 @@
-// Wrapper around the browser Web Speech API. On Edge/Chrome/Windows this uses
+// Reading aloud: through the text-to-speech service the player or the admin
+// picked (server/src/tts.ts), or else the browser's own voices, which also step
+// in when the service fails or has no voice for the language.
+//
+// The browser part wraps the Web Speech API. On Edge/Chrome/Windows this uses
 // installed Windows SAPI voices; on macOS uses system voices; on Android Chrome
 // uses Android voices. Always sets utterance.lang explicitly so the OS picks an
 // appropriate voice when our preferred one isn't available.
@@ -6,6 +10,7 @@
 import { stripMarkdown, stripReasoning } from './markdown';
 
 import { bcp47For, type Language } from './languages';
+import { audioContext } from './sounds';
 
 export function getVoices(): SpeechSynthesisVoice[] {
   if (typeof speechSynthesis === 'undefined') return [];
@@ -25,7 +30,48 @@ export function voicesForLang(lang: Language): SpeechSynthesisVoice[] {
   return getVoices().filter((v) => v.lang.toLowerCase().startsWith(prefix));
 }
 
-export interface SpeakOpts { voice?: string | null; rate?: number; pitch?: number; lang?: Language }
+export interface SpeakOpts {
+  voice?: string | null; rate?: number; pitch?: number; lang?: Language;
+  /** 'browser' or a service to use instead of the one in force (Settings → Preview). */
+  service?: string;
+}
+
+/** Something being read; `onend` is called when it is over. */
+export interface Speech { onend: ((...args: never[]) => unknown) | null }
+
+// ---- The service in force ----
+
+export interface SpeechInfo { services: string[]; default: string; active: string; languages: Language[] }
+const BROWSER: SpeechInfo = { services: [], default: 'browser', active: 'browser', languages: [] };
+let info = BROWSER;
+const infoListeners = new Set<() => void>();
+
+function setInfo(next: SpeechInfo) {
+  info = next;
+  infoListeners.forEach((cb) => cb());
+}
+
+/** Ask the server what this player hears. Called on sign-in and after a change. */
+export async function loadSpeechService(): Promise<void> {
+  try {
+    const res = await fetch('/api/tts', { credentials: 'same-origin' });
+    const next = res.ok ? await res.json() as SpeechInfo : null;
+    setInfo(Array.isArray(next?.languages) ? next : BROWSER);
+  } catch { setInfo(BROWSER); }
+}
+export function resetSpeechService() { setInfo(BROWSER); }
+
+/** Is there any voice for this language, from the service or the browser? */
+export function canSpeak(lang: Language): boolean {
+  return info.languages.includes(lang) || voicesForLang(lang).length > 0;
+}
+
+/** Runs `cb` when the answer to canSpeak() may have changed. */
+export function onSpeechChange(cb: () => void): () => void {
+  infoListeners.add(cb);
+  const off = onVoicesReady(cb);
+  return () => { infoListeners.delete(cb); off(); };
+}
 
 function pickVoice(opts: SpeakOpts): SpeechSynthesisVoice | undefined {
   const voices = getVoices();
@@ -50,7 +96,121 @@ function pickVoice(opts: SpeakOpts): SpeechSynthesisVoice | undefined {
 // was simply ignored and it carried on reading the line out.
 let generation = 0;
 
-export function speak(text: string, opts: SpeakOpts = {}): SpeechSynthesisUtterance | null {
+export function speak(text: string, opts: SpeakOpts = {}): Speech | null {
+  const service = opts.service ?? (opts.lang && info.languages.includes(opts.lang) ? info.active : 'browser');
+  if (service === 'browser') {
+    generation++; // whatever a service was still preparing is out of date
+    stopAudio();
+    return speakInBrowser(text, opts);
+  }
+  const clean = stripMarkdown(stripReasoning(text));
+  if (!clean) return null;
+  cancel();
+  const speech: Speech = { onend: null };
+  void speakWithService(clean, opts, speech);
+  return speech;
+}
+
+// ---- Through a service ----
+
+let playing: AudioBufferSourceNode | null = null;
+let fetching: AbortController | null = null;
+
+function stopAudio() {
+  fetching?.abort();
+  fetching = null;
+  try { playing?.stop(); } catch { /* not started yet */ }
+  playing = null;
+}
+
+/** Pieces of a sentence or two: the first one is heard sooner, and none is too
+ *  long for a service. */
+export function speechParts(text: string, max = 280): string[] {
+  const parts: string[] = [];
+  let part = '';
+  for (const sentence of text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?…؟。:;])\s/)) {
+    // A single long sentence is cut between words.
+    for (const piece of sentence.length <= max ? [sentence] : sentence.match(new RegExp(`.{1,${max}}(?:\\s|$)|.{1,${max}}`, 'g')) ?? []) {
+      if (part && part.length + piece.length + 1 > max) { parts.push(part); part = ''; }
+      part = part ? `${part} ${piece.trim()}` : piece.trim();
+    }
+  }
+  if (part) parts.push(part);
+  return parts;
+}
+
+async function fetchAudio(ctx: AudioContext, text: string, opts: SpeakOpts, signal: AbortSignal): Promise<AudioBuffer> {
+  const res = await fetch('/api/tts/speak', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'patzer' },
+    body: JSON.stringify({ text, lang: opts.lang ?? 'en', voice: opts.voice, rate: opts.rate, service: opts.service }),
+    signal,
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return ctx.decodeAudioData(await res.arrayBuffer());
+}
+
+function play(ctx: AudioContext, buffer: AudioBuffer): Promise<void> {
+  return new Promise((resolve) => {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.onended = () => resolve();
+    playing = source;
+    source.start();
+  });
+}
+
+/** Play a sentence the server sent back with a test. */
+export async function playAudio(data: ArrayBuffer): Promise<void> {
+  const ctx = audioContext();
+  if (!ctx) return;
+  cancel();
+  const startedAt = generation;
+  if (ctx.state === 'suspended') void ctx.resume();
+  const buffer = await ctx.decodeAudioData(data);
+  if (startedAt === generation) await play(ctx, buffer);
+}
+
+async function speakWithService(text: string, opts: SpeakOpts, speech: Speech) {
+  const startedAt = generation;
+  const parts = speechParts(text);
+  const abort = new AbortController();
+  fetching = abort;
+  let done = 0;
+  try {
+    const ctx = audioContext();
+    if (!ctx) throw new Error('no audio');
+    if (ctx.state === 'suspended') void ctx.resume();
+    let next = fetchAudio(ctx, parts[0]!, opts, abort.signal);
+    for (; done < parts.length; done++) {
+      const buffer = await next;
+      if (startedAt !== generation) return;
+      // Before the first click a page may not make a sound; do not save it up for later.
+      if (ctx.state === 'suspended') break;
+      const following = parts[done + 1];
+      if (following) {
+        next = fetchAudio(ctx, following, opts, abort.signal);
+        next.catch(() => { /* handled when its turn comes */ });
+      }
+      await play(ctx, buffer);
+      if (startedAt !== generation) return;
+    }
+    speech.onend?.();
+  } catch (e) {
+    if (startedAt !== generation) return;
+    console.warn('[tts] service failed, using the browser voice', (e as Error).message);
+    // The rest of the text, in the voice the device has.
+    const rest = speakInBrowser(parts.slice(done).join(' '), { ...opts, voice: null });
+    if (rest) rest.onend = () => speech.onend?.();
+    else speech.onend?.();
+  }
+}
+
+// ---- Through the browser ----
+
+function speakInBrowser(text: string, opts: SpeakOpts): SpeechSynthesisUtterance | null {
   if (typeof speechSynthesis === 'undefined') return null;
   const clean = stripMarkdown(stripReasoning(text));
   if (!clean) return null;
@@ -61,7 +221,7 @@ export function speak(text: string, opts: SpeakOpts = {}): SpeechSynthesisUttera
     const off = onVoicesReady(() => {
       off();
       if (queuedAt !== generation) return; // cancelled while we waited
-      speak(text, opts);
+      speakInBrowser(text, opts);
     });
     return null;
   }
@@ -97,5 +257,6 @@ export function speak(text: string, opts: SpeakOpts = {}): SpeechSynthesisUttera
 
 export function cancel() {
   generation++;
+  stopAudio();
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }

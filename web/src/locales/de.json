@@ -643,7 +643,7 @@
     "soundEffectsDesc": "Töne für Züge, Schlagen, Schach, Rochade und Partieende abspielen.",
     "blunderWarning": "Patzer-Warnung vor dem Zug",
     "blunderWarningDesc": "Beim Spielen prüft die Engine deinen Zug kurz. Sieht er nach einem Fehler oder Patzer aus, wirst du vorher gefragt. Empfohlen für Kinder und Anfänger.",
-    "ttsDesc": "Der Coach kann seine Erklärungen vorlesen. Dafür werden die Stimmen deines Betriebssystems verwendet.",
+    "ttsDesc": "Der Coach und die Lektionen können vorgelesen werden.",
     "ttsNoVoices": "Keine Stimmen für diese Sprache gefunden. Installiere das Sprachpaket deines Betriebssystems, um mehr Auswahl zu haben.",
     "unsaved": "Ungespeicherte Änderungen",
     "noChanges": "Keine Änderungen",
@@ -697,7 +697,13 @@
       "puzzle_rating": "Wertung beim Lösen anzeigen",
       "puzzle_timer": "Stoppuhr anzeigen"
     },
-    "search": "Einstellungen durchsuchen"
+    "search": "Einstellungen durchsuchen",
+    "ttsService": "Vorgelesen von",
+    "ttsServiceDefault": "Standard des Servers ({{name}})",
+    "ttsBrowser": "Stimmen dieses Geräts",
+    "ttsCloudNote": "Der vorgelesene Text wird an {{name}} gesendet.",
+    "ttsServiceDown": "Der Dienst antwortet gerade nicht. Solange liest die Stimme dieses Geräts.",
+    "ttsServiceNoVoice": "Dieser Dienst hat keine Stimme für deine Sprache, deshalb liest die Stimme dieses Geräts."
   },
   "admin": {
     "users": "Benutzer",
@@ -918,6 +924,40 @@
       "badPrice": "Beide Preise für {{model}} als Zahlen ab 0 eingeben.",
       "unavailable": "Nutzungsdaten sind auf diesem Server nicht verfügbar.",
       "dailyTable": "Als Tabelle anzeigen"
+    },
+    "tts": {
+      "title": "Sprachausgabe",
+      "desc": "Die Stimmen, die vorlesen. Richte einen oder mehrere Dienste ein; jeder Spieler wählt seinen unter Einstellungen → Stimme.",
+      "local": "Auf eigenen Rechnern",
+      "cloud": "Cloud",
+      "ready": "Eingerichtet",
+      "url": "Serveradresse",
+      "model": "Modell",
+      "key": "API-Schlüssel",
+      "region": "Region",
+      "optional": "optional",
+      "keySaved": "Der Schlüssel ist gespeichert. Gib einen neuen ein, um ihn zu ersetzen.",
+      "keyRemove": "Schlüssel entfernen",
+      "keyRemoved": "Der Schlüssel wird beim Speichern entfernt.",
+      "cloudNote": "Der vorgelesene Text, auch die Namen der Spieler, wird an diesen Dienst gesendet, der dafür Geld verlangen kann.",
+      "test": "Testen und anhören",
+      "testOk": "Funktioniert. Sprachen: {{languages}}",
+      "testNoLang": "Funktioniert, hat aber keine Stimme für deine Sprache. Sprachen: {{languages}}",
+      "default": "Standarddienst zum Vorlesen",
+      "defaultHelp": "Für alle, die nichts gewählt haben. Antwortet er nicht oder fehlt eine Stimme für die Sprache, liest die Stimme des Geräts.",
+      "help": {
+        "piper": "Kostenlos, läuft auf einem gewöhnlichen Computer und bietet Stimmen für viele Sprachen. Starte den HTTP-Server von Piper mit den gewünschten Stimmen und gib seine Adresse ein.",
+        "openai": "Für Server mit der Sprach-API von OpenAI, etwa Kokoro-FastAPI oder LocalAI. Kokoro klingt auf Englisch sehr natürlich, hat aber keine Stimmen für Deutsch, Bulgarisch, Russisch, Ukrainisch, Arabisch und Persisch.",
+        "elevenlabs": "Sehr natürliche Stimmen in vielen Sprachen. Erstelle einen Schlüssel in deinem ElevenLabs-Konto.",
+        "google": "Aktiviere die Cloud Text-to-Speech API in deinem Google-Cloud-Projekt und erstelle einen API-Schlüssel dafür.",
+        "azure": "Erstelle im Azure-Portal eine Speech-Ressource und kopiere Schlüssel und Region."
+      },
+      "err": {
+        "unreachable": "Der Dienst antwortet nicht. Prüfe die Adresse. Läuft Patzer in Docker, ist localhost der Container selbst; nimm dann die Adresse des Rechners.",
+        "timeout": "Der Dienst hat zu lange gebraucht.",
+        "no_voice": "Der Dienst hat keine Stimme für eine der Sprachen von Patzer.",
+        "invalid_input": "Hier stimmt etwas nicht. Prüfe Adresse, Schlüssel und Region."
+      }
     }
   },
   "palette": {

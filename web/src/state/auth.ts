@@ -29,6 +29,8 @@ export interface Profile extends HintPreferences {
   coach_trace_enabled?: number;
   tts_enabled: number;
   tts_voice: string | null;
+  /** Text-to-speech service this player picked; null = the server's default. */
+  tts_service?: string | null;
   tts_rate: number;
   tts_pitch: number;
   /** A board id from src/themes/boards.ts. */

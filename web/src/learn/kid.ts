@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import { useAuth } from '../state/auth';
 import { normalizeLanguage } from '../lib/languages';
-import { cancel, onVoicesReady, speak, voicesForLang } from '../lib/tts';
+import { canSpeak, cancel, onSpeechChange, speak } from '../lib/tts';
 
 export function useIsKid(): boolean {
   return useAuth((s) => s.user?.profile.audience === 'kid');
@@ -59,11 +59,11 @@ export function useReader() {
     return saved === null ? !!user?.profile.tts_enabled : saved === '1';
   });
   // Without a voice for the language the button would do nothing.
-  const [available, setAvailable] = useState(() => voicesForLang(lang).length > 0);
+  const [available, setAvailable] = useState(() => canSpeak(lang));
   useEffect(() => {
-    const look = () => setAvailable(voicesForLang(lang).length > 0);
+    const look = () => setAvailable(canSpeak(lang));
     look();
-    return onVoicesReady(look);
+    return onSpeechChange(look);
   }, [lang]);
 
   const profile = user?.profile;

@@ -225,7 +225,7 @@ describe('Admin → System → model', () => {
     fireEvent.click(tab);
 
     expect(screen.getByText('Thinking / Reasoning-Aufwand')).toBeDefined();
-    const select = screen.getByRole('combobox') as HTMLSelectElement;
+    const select = screen.getAllByRole('combobox')[0] as HTMLSelectElement;
     expect(select.value).toBe('none');
     expect(screen.getByText(/Thinking-Modelle/)).toBeDefined();
 

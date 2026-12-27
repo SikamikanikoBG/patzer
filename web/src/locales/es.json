@@ -628,7 +628,14 @@
       "puzzle_rating": "Mostrar la puntuación al resolver",
       "puzzle_timer": "Mostrar un cronómetro"
     },
-    "search": "Buscar ajustes"
+    "search": "Buscar ajustes",
+    "ttsDesc": "El entrenador y las lecciones se pueden leer en voz alta.",
+    "ttsService": "Lee",
+    "ttsServiceDefault": "Predeterminado del servidor ({{name}})",
+    "ttsBrowser": "Voces de este dispositivo",
+    "ttsCloudNote": "El texto que se lee se envía a {{name}}.",
+    "ttsServiceDown": "El servicio no responde ahora. Mientras tanto lee la voz de este dispositivo.",
+    "ttsServiceNoVoice": "Este servicio no tiene voz para tu idioma, así que lee la voz de este dispositivo."
   },
   "admin": {
     "users": "Usuarios",
@@ -779,6 +786,40 @@
       "badPrice": "Introduce ambos precios de {{model}} como números iguales o superiores a 0.",
       "unavailable": "Los datos de uso no están disponibles en este servidor.",
       "dailyTable": "Mostrar en una tabla"
+    },
+    "tts": {
+      "title": "Texto a voz",
+      "desc": "Las voces que leen en voz alta. Configura uno o varios servicios; cada jugador elige el suyo en Ajustes → Voz.",
+      "local": "En tus equipos",
+      "cloud": "En la nube",
+      "ready": "Configurado",
+      "url": "Dirección del servidor",
+      "model": "Modelo",
+      "key": "Clave API",
+      "region": "Región",
+      "optional": "opcional",
+      "keySaved": "La clave está guardada. Escribe otra para cambiarla.",
+      "keyRemove": "Quitar la clave",
+      "keyRemoved": "La clave se quitará al guardar.",
+      "cloudNote": "El texto que se lee, con los nombres de los jugadores, se envía a este servicio, que puede cobrar por ello.",
+      "test": "Probar y escuchar",
+      "testOk": "Funciona. Idiomas: {{languages}}",
+      "testNoLang": "Funciona, pero no tiene voz para tu idioma. Idiomas: {{languages}}",
+      "default": "Servicio de lectura predeterminado",
+      "defaultHelp": "Para quienes no hayan elegido el suyo. Si no responde o no tiene voz para el idioma, lee la voz del dispositivo.",
+      "help": {
+        "piper": "Gratis, funciona en un ordenador normal y tiene voces en muchos idiomas. Inicia el servidor HTTP de Piper con las voces que quieras y escribe su dirección.",
+        "openai": "Para servidores con la API de voz de OpenAI, como Kokoro-FastAPI o LocalAI. Kokoro suena muy natural en inglés, pero no tiene voces para búlgaro, alemán, ruso, ucraniano, árabe ni persa.",
+        "elevenlabs": "Voces muy naturales en muchos idiomas. Crea una clave en tu cuenta de ElevenLabs.",
+        "google": "Activa la API Cloud Text-to-Speech en tu proyecto de Google Cloud y crea una clave API.",
+        "azure": "Crea un recurso Speech en el portal de Azure y copia su clave y su región."
+      },
+      "err": {
+        "unreachable": "El servicio no responde. Revisa la dirección. Si Patzer está en Docker, localhost es el propio contenedor: usa la dirección del equipo.",
+        "timeout": "El servicio tardó demasiado en responder.",
+        "no_voice": "El servicio no tiene voces para ningún idioma de Patzer.",
+        "invalid_input": "Algo no es válido. Revisa la dirección, la clave y la región."
+      }
     }
   },
   "palette": {
