@@ -14,9 +14,11 @@ import { normalizeLanguage } from '../lib/languages';
 import { cn } from '../lib/utils';
 import BetaBadge from '../components/BetaBadge';
 import LessonPlayer, { LEARN_QUERY_KEY } from '../components/learn/LessonPlayer';
+import KidMap from '../components/learn/KidMap';
 import LessonIcon, { LEVEL_COLORS, PieceIcon } from '../components/learn/LessonIcon';
 import { loadCurriculum, loadLearnTexts, type Curriculum, type LessonRef } from '../learn/content';
 import { levelOf, levelPiece } from '../learn/engine';
+import { useIsKid } from '../learn/kid';
 import type { CourseDef, LevelDef } from '../learn/types';
 
 export interface LessonProgress {
@@ -62,6 +64,7 @@ export default function Learn() {
   const lessonId = params.get('lesson');
   const courseId = params.get('course');
   const { cur, failed } = useLearnContent();
+  const kid = useIsKid();
   const { data, isLoading, isError } = useQuery({ queryKey: LEARN_QUERY_KEY, queryFn: fetchLearnProgress });
 
   const progress = useMemo(() => new Map((data?.lessons ?? []).map((r) => [r.lesson_id, r])), [data]);
@@ -93,10 +96,15 @@ export default function Learn() {
         bestStars={row?.stars ?? 0}
         totalStars={totalStars}
         next={cur.lessons[ref.order + 1] ?? null}
+        lastOfCourse={!row?.completed_at && ref.course.lessons.every((l) => l.id === ref.lesson.id || progress.get(l.id)?.completed_at)}
         onOpenLesson={openLesson}
-        onExit={() => openCourse(ref.course.id)}
+        onExit={() => (kid ? setParams({}) : openCourse(ref.course.id))}
       />
     );
+  }
+
+  if (kid) {
+    return <KidMap cur={cur} progress={progress} totalStars={totalStars} next={suggestedLesson(cur, progress)} onOpenLesson={openLesson} />;
   }
 
   const course = courseId ? cur.courseById.get(courseId) : undefined;

@@ -132,6 +132,8 @@ export default function Login() {
                     )}
                   </div>
                 )}
+                {/* No mail server, no reset link: an admin can set a new password (Admin → Users). */}
+                {!config.email_enabled && <p className="text-center text-xs text-ink-500">{t('auth.forgotAskAdmin')}</p>}
               </>
             )}
           </form>

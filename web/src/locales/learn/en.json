@@ -2,22 +2,27 @@
   "courses": {
     "pieces": {
       "title": "The pieces",
+      "title_kid": "Land of the pieces",
       "desc": "Meet the board and learn how every piece moves."
     },
     "rules": {
       "title": "The rules",
+      "title_kid": "Rule City",
       "desc": "Capturing, check, checkmate, castling and the other special rules."
     },
     "basic-mates": {
       "title": "Checkmate basics",
+      "title_kid": "Checkmate Castle",
       "desc": "Mate in one, the back rank, and the basic mates with queen and rooks."
     },
     "tactics-1": {
       "title": "First tactics",
+      "title_kid": "Forest of tricks",
       "desc": "Hanging pieces, forks, pins, skewers, the weak f7, runaway pawns – and how to defend."
     },
     "openings-1": {
       "title": "Opening principles",
+      "title_kid": "Rocket start",
       "desc": "How to start a game: center, development, king safety – and the traps to avoid."
     },
     "tactics-2": {
@@ -158,7 +163,9 @@
     "intro_kid": "Your king is in check – what now? Three ideas: run away, put a piece in the way, or capture the attacker!",
     "run": "Your king is in check and has no helpers. Move him to a safe square.",
     "block": "The king can't step away – but you can put a piece in between.",
-    "take": "A knight gives check. A knight's check can't be blocked – capture it!"
+    "block_kid": "The king is stuck! Put one of your pieces in the way, like a shield.",
+    "take": "A knight gives check. A knight's check can't be blocked – capture it!",
+    "take_kid": "A knight jumps over everything, so a shield won't help. Take that knight!"
   },
   "checkmate": {
     "title": "Checkmate",
@@ -184,7 +191,9 @@
     "intro_kid": "Castling is a special move: the king takes two steps sideways, and the rook walks around him to his other side. Now the king sits safely in his castle!",
     "short": "Castle short! Move the king two squares to the right (or drop him on the rook) – the rook comes along by itself.",
     "long": "Now castle **long**, towards the **queenside** – the side where the queen starts: the king moves two squares to the left.",
+    "long_kid": "Now to the other side! Move the king two squares to the left, and the rook comes along.",
     "rules": "This is **long** castling. You may only castle if:\n• the king and that rook have **not moved** yet,\n• there is **nothing** between them,\n• the king is **not in check**, and doesn't pass over or land on an **attacked square**.",
+    "rules_kid": "When may you castle?\n• the king and the rook have not moved yet,\n• nobody stands between them,\n• nobody is attacking the king or the squares he walks over.",
     "why": "Why is White **not** allowed to castle short here?",
     "why_check": "The king is in check",
     "why_through": "The king would pass over an attacked square",
@@ -198,7 +207,9 @@
     "intro": "A special rule: if an enemy pawn moves **two squares** and lands **right next to** your pawn, you may capture it as if it had moved only one square. This is called **en passant** (French for “in passing”). Watch: Black plays d7–d5, and White captures on d6.",
     "intro_kid": "A secret pawn trick! If an enemy pawn jumps two squares and lands right next to your pawn, your pawn may still capture it – as if it had taken only one step.",
     "ep1": "Black has just played d7–d5. Capture en passant!",
+    "ep1_kid": "The black pawn just ran past yours with a big step. Catch it! Move diagonally, to the square behind it.",
     "ep2": "Now you're Black. White has just played c2–c4 – capture en passant!",
+    "ep2_kid": "Now you play Black. The white pawn just ran past yours. Catch it the same way!",
     "when": "Say you missed the moment and played a different move first. May you still capture en passant afterwards?",
     "when_yes": "Yes, any time",
     "when_no": "No, only right away",
@@ -229,7 +240,8 @@
     "q2_done": "Right – checkmate! The king is in check, and the white king protects the queen.",
     "avoid": "Checkmate in one move – but careful: lots of moves here would be stalemate!",
     "avoid_done": "Checkmate! Moving the queen to c7 instead would have been stalemate – always check that the enemy king still has a move.",
-    "other": "A game is also drawn when:\n• the **same position** occurs **three times**,\n• **50 moves** pass without a pawn move or a capture,\n• neither side has enough material left to give checkmate – like here, king and bishop against king,\n• or both players **agree** to a draw."
+    "other": "A game is also drawn when:\n• the **same position** occurs **three times**,\n• **50 moves** pass without a pawn move or a capture,\n• neither side has enough material left to give checkmate – like here, king and bishop against king,\n• or both players **agree** to a draw.",
+    "other_kid": "Nobody wins either when:\n• the same picture appears on the board three times,\n• 50 moves go by and nothing is taken and no pawn moves,\n• there are too few pieces left to catch a king, like here,\n• both players say: let's call it a draw!"
   },
   "values": {
     "title": "What are the pieces worth?",
@@ -259,6 +271,7 @@
     "target": "In the move **Nc3**, a knight goes to a square. Tap that square.",
     "target_kid": "Nc3: the knight jumps to … which square? Tap it!",
     "symbols": "A few extra signs:\n• **x** = captures: **Nxe5** – the knight captures on e5\n• **+** = check, **#** = checkmate\n• **O-O** = short castling, **O-O-O** = long castling\n• **e8=Q** = the pawn promotes to a queen\n• **1.** counts the moves; **…** before a move means Black played it (**1…e5**).",
+    "symbols_kid": "Chess has its own secret signs:\n• x means: takes. Nxe5: the knight takes on e5\n• + is check, # is checkmate\n• O-O is castling\n• e8=Q: the pawn becomes a queen",
     "q1": "White plays **Nxe5**. What does that mean?",
     "q1_takes": "The knight captures the piece on e5",
     "q1_moves": "The knight moves to e5 without capturing",
@@ -287,6 +300,7 @@
     "intro_kid": "The king hides behind his pawns – but they are also a wall he can't get past! A rook on the back row gives checkmate.",
     "m1": "Now you: checkmate on the back rank!",
     "luft": "The defence: give your king some **air**. Here Black has played …h6 – now Re8 is only check, because the king can step to **h7**. Remember this for your own king!",
+    "luft_kid": "Here's how to keep your king safe: open a little window for him! The black pawn moved one step, so now the king can slip out to h7. Do the same for your king!",
     "task": "{{side}} to move. Break through to the back rank and checkmate in **two moves** – sometimes you first have to **sacrifice** (give up a piece on purpose)!",
     "task_kid": "{{side}} to move. Two moves, and the king is trapped behind his own pawns – sometimes you have to give away a piece first!"
   },
@@ -296,7 +310,8 @@
     "intro": "With two rooks, mate is easy: one rook **cuts off** a rank, the other gives **check** on the next one. The king has to step back each time, and the rooks climb after it like a ladder – until mate on the edge.",
     "intro_kid": "Two rooks work like a ladder: one blocks, the other checks – step by step the king has to go back, until he's stuck at the edge. Checkmate!",
     "m1": "Finish it: checkmate in one move with the two rooks.",
-    "play": "Now play it out against Patzer: checkmate the black king with your two rooks. Tip: keep the rooks far away from the king, so it can't attack them."
+    "play": "Now play it out against Patzer: checkmate the black king with your two rooks. Tip: keep the rooks far away from the king, so it can't attack them.",
+    "play_kid": "Now play it against me! Catch the black king with your two rooks. Keep the rooks far from him, or he will grab them."
   },
   "queen-mate": {
     "title": "Queen and king mate",
@@ -309,7 +324,8 @@
     "patt_stalemate": "Stalemate – a draw",
     "patt_check": "Just check",
     "patt_done": "Right – stalemate! The king isn't in check but has no move. Qe8 or Qf8 would have been checkmate.",
-    "play": "Your turn: checkmate the black king with queen and king – Patzer defends. Don't let the queen be taken, and avoid stalemate!"
+    "play": "Your turn: checkmate the black king with queen and king – Patzer defends. Don't let the queen be taken, and avoid stalemate!",
+    "play_kid": "Your turn! Catch the black king with your queen and your king. Two things to watch: don't lose the queen, and always leave him a move until it's checkmate."
   },
   "rook-mate": {
     "title": "Rook and king mate",
@@ -317,7 +333,8 @@
     "intro": "With a single rook, your king has to help. The rook **cuts off** the black king, your king walks up until the two kings **face each other** – then the rook gives check along the edge. Here Rh8 is mate.",
     "intro_kid": "One rook can't do it alone – your king has to help! When the two kings stand face to face and the rook checks along the edge: checkmate!",
     "m1": "Checkmate in one move.",
-    "play": "Now the whole thing: checkmate with rook and king. Push the black king to the edge rank by rank – take your time, you have plenty of moves."
+    "play": "Now the whole thing: checkmate with rook and king. Push the black king to the edge rank by rank – take your time, you have plenty of moves.",
+    "play_kid": "Now the whole hunt with one rook! Push the black king to the edge, step by step. Your king helps. No rush, you have plenty of moves."
   },
   "hanging": {
     "title": "Hanging pieces",
@@ -341,6 +358,7 @@
     "intro": "A **pin** attacks a piece that has a more valuable piece behind it. If the piece behind is the **king**, the pinned piece may not move at all. Here Bb5 pins the black knight to its king.",
     "intro_kid": "A pin sticks a piece to the spot! The knight would like to move, but then the bishop would attack the king – so it isn't allowed to.",
     "use": "A pinned piece can't defend either. This g7 pawn can neither move nor capture, because then the bishop would attack the king on h8. Look out for pinned defenders in the puzzles!",
+    "use_kid": "A piece that is stuck like this can't guard its friends! The pawn on g7 can't move at all, or the bishop would hit the king. Look for stuck guards in the puzzles!",
     "task": "{{side}} to move. Pin a piece – or use a pinned one – and win material!",
     "task_kid": "{{side}} to move. Stick a piece to the spot – and win something!"
   },
@@ -403,6 +421,7 @@
     "rim_illegal": "Nh3 isn't allowed",
     "rim_done": "Right! “A knight on the rim is dim”: from h3 it reaches at most 4 squares, from f3 up to 8 – including the center.",
     "bishop": "Now develop your bishop – to a square where it aims at the enemy camp.",
+    "bishop_kid": "Now wake up the bishop! Send it out to a square where it looks at Black's pieces.",
     "bishop_done": "Good! Bc4 aims at f7, Bb5 puts pressure on the knight on c6 – both are classic moves.",
     "twice": "Should you move the same piece twice in the opening without a good reason?",
     "twice_yes": "Yes, that's fine",
@@ -420,7 +439,8 @@
     "queen_knights": "Developing the knights",
     "queen_castle": "Castling early",
     "queen_done": "Right! An early queen gets chased by the enemy pieces – and every time she has to run, your opponent develops a piece for free.",
-    "castle2": "Your queen and the queenside pieces are out. This time castle **long**!"
+    "castle2": "Your queen and the queenside pieces are out. This time castle **long**!",
+    "castle2_kid": "The queen and her friends have left. Now hide the king on the left side!"
   },
   "traps": {
     "title": "Opening traps",

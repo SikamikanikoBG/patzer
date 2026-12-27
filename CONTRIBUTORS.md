@@ -26,3 +26,4 @@
  - [argyvag](https://github.com/argyvag) — drawing arrows and circles on lesson boards (#174)
  - [karabarez](https://github.com/karabarez) — a taller board on computers, with the footer moved into the menu (#190)
  - [BalderSKY](https://github.com/BalderSKY) — a "Delete my traces" button for the coach (#192)
+ - [voida6](https://github.com/voida6) — coach settings from environment variables, and an API key for vLLM servers (#193)

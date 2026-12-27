@@ -6,8 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.42.0] — 2026-12-27
+
 ### Added
 
+- **Learn has a kids mode.** A profile whose level is "Kid" gets a map in place of the course list: every course is a world with a path of lessons, the coach stands at the next one, and a finished world gives a sticker. Lessons use bigger, simpler text, can read every step aloud (when the device has a voice for the language), and after two wrong tries show which piece or square to look at. Nothing is locked, and lessons and stars are the same as for everyone. The level is under Settings, or picked when an account is created.
+- **Admins can set a new password for any account** in Admin → Users, for when someone forgot theirs and Patzer has no mail server. It signs that person out on every device. Without a mail server the login page now says to ask the admin.
 - **Set up the coach from the environment**: `COACH_PROVIDER`, `COACH_URL`, `COACH_MODEL` and `COACH_API_KEY` win over the saved settings, and the fields they set are read-only in Admin → System. The key also works for a vLLM or other OpenAI-compatible server that needs one (#193, thanks @voida6).
 
 ## [7.41.0] — 2026-12-27

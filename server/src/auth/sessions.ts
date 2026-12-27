@@ -58,6 +58,12 @@ export function sessionOidcIdToken(signed: string): string | null {
   return row?.oidc_id_token ?? null;
 }
 
+/** Signs a user out everywhere; `keep` is the cookie of a session to spare. */
+export function destroyUserSessions(userId: number, keep?: string): void {
+  const token = keep ? verifySigned(keep) : null;
+  db.prepare('DELETE FROM sessions WHERE user_id = ? AND token IS NOT ?').run(userId, token);
+}
+
 export function destroySession(signed: string): void {
   const token = verifySigned(signed);
   if (!token) return;
