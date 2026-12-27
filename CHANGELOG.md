@@ -6,9 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.41.0] — 2026-12-27
+
 ### Added
 
-- **Delete your Play Coach traces** from Settings → Coach without turning trace capture off (#173).
+- **Delete your Play Coach traces** from Settings → Coach without turning trace capture off (#192, thanks @BalderSKY).
 
 ## [7.40.1] — 2026-12-26
 
