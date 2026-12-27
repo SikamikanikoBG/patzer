@@ -21,6 +21,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/SikamikanikoBG/patzer?style=flat-square" alt="MIT"/></a>
   <a href="https://github.com/SikamikanikoBG/patzer/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/SikamikanikoBG/patzer/ci.yml?style=flat-square&label=CI" alt="CI"/></a>
   <a href="https://github.com/SikamikanikoBG/patzer/stargazers"><img src="https://img.shields.io/github/stars/SikamikanikoBG/patzer?style=flat-square" alt="stars"/></a>
+  <a href="https://discord.gg/2BSadFgTfS"><img src="https://img.shields.io/discord/1586688668079231066?style=flat-square&logo=discord&logoColor=white&label=Discord&color=5865F2" alt="Discord"/></a>
   <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives" width="270" height="20"/></a>
 </p>
 
@@ -409,6 +410,15 @@ Estimated Elo comes from average centipawn loss on a piecewise curve calibrated 
 - **[FAQ](docs/FAQ.md)** — what Patzer is and isn't, Chess.com API legality, playing a friend across the internet, NAT/proxy notes, backup, "I lost my admin password", language additions.
 - **[Roadmap](ROADMAP.md)** — what's queued and what's deliberately out of scope.
 - **[Changelog](CHANGELOG.md)** — every release, with why-not-just-what entries.
+
+## Community
+
+Questions about running Patzer, setups worth showing off, and release discussion happen on Discord:
+**https://discord.gg/2BSadFgTfS**
+
+Bugs go to [issues](https://github.com/SikamikanikoBG/patzer/issues), feature discussion to
+[Discussions](https://github.com/SikamikanikoBG/patzer/discussions), and vulnerabilities to
+[private reporting](https://github.com/SikamikanikoBG/patzer/security/advisories/new) - as before.
 
 ## Contributing
 
