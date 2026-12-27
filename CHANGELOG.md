@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.43.0] — 2026-12-27
+
+### Added
+
+- **Choose who reads aloud.** Besides the device's own voices, the coach and the lessons can be read by Piper, by Kokoro, LocalAI and other servers with OpenAI's speech API, or by ElevenLabs, Google Cloud and Microsoft Azure. An admin sets the services up in Admin → System, with a button to try each one, and picks the default; every player can choose another service and voice in Settings → Voice. If a service does not answer or has no voice for the language, the device's voice reads as before. See [docs/TTS.md](docs/TTS.md).
+
 ## [7.42.0] — 2026-12-27
 
 ### Added
