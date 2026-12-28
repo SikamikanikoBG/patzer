@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { useParams, Link, useSearchParams } from 'react-router-dom';
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Sparkles, Settings as SettingsIcon, Copy, Download, Check, ListOrdered, FileText, X, Star, Share2, FlipVertical2, NotebookPen, Search, Loader2, MoreHorizontal, Play, SkipBack } from 'lucide-react';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Sparkles, Settings as SettingsIcon, Copy, Download, Check, ListOrdered, FileText, X, Star, Share2, FlipVertical2, Trash2, NotebookPen, Search, Loader2, MoreHorizontal, Play, SkipBack } from 'lucide-react';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
 import { useGameplay } from '../lib/gameplay';
@@ -38,7 +38,7 @@ import { parseFromPosition, playFromPosition, playFromUrl } from '../lib/fromPos
 import type { AnalysisResult, AnalyzedMove, KeyMomentSummary, PhaseSplit } from '../types';
 
 interface GameDetail {
-  game: { id: number; pgn: string; white: string; black: string; result: string; user_color: 'white' | 'black' | null; eco?: string | null; opening_name?: string | null; bookmarked?: number | null; notes?: string | null; start_fen?: string | null };
+  game: { id: number; source?: string; pgn: string; white: string; black: string; result: string; user_color: 'white' | 'black' | null; eco?: string | null; opening_name?: string | null; bookmarked?: number | null; notes?: string | null; start_fen?: string | null };
   live_hints?: Record<number, { uci: string; san: string }>;
   analysis: {
     depth: number; accuracy_white: number; accuracy_black: number;
@@ -525,6 +525,25 @@ export default function GameAnalyzer() {
   const shownEvalCp = tryout?.last ? tryout.last.eval_cp : currentEvalCp;
   const start = analysis ? tryStart(positions, ply, data.game.user_color) : null;
 
+  const toolbar = (
+    <GameMetaToolbar
+      gameId={gameId}
+      bookmarked={!!data.game.bookmarked}
+      notes={data.game.notes ?? ''}
+      imported={data.game.source === 'imported'}
+      busy={busy}
+      onFlip={() => setFlipped((f) => !f)}
+      linkCopied={linkCopied}
+      onShare={() => {
+        const url = window.location.href;
+        navigator.clipboard?.writeText(url).then(() => {
+          setLinkCopied(true);
+          setTimeout(() => setLinkCopied(false), 1400);
+        }).catch(() => undefined);
+      }}
+    />
+  );
+
   const teacherProps = analysis ? {
     headline: headline,
     moment: keyMoment && move ? {
@@ -718,20 +737,7 @@ export default function GameAnalyzer() {
 
           <ExplorerPanel fen={currentFen} onPreview={setExplorerHover} />
 
-          <GameMetaToolbar
-            gameId={gameId}
-            bookmarked={!!data.game.bookmarked}
-            notes={data.game.notes ?? ''}
-            onFlip={() => setFlipped((f) => !f)}
-            linkCopied={linkCopied}
-            onShare={() => {
-              const url = window.location.href;
-              navigator.clipboard?.writeText(url).then(() => {
-                setLinkCopied(true);
-                setTimeout(() => setLinkCopied(false), 1400);
-              }).catch(() => undefined);
-            }}
-          />
+          {toolbar}
 
           <ExportRow
             pgn={data.game.pgn}
@@ -874,16 +880,7 @@ export default function GameAnalyzer() {
                   )}
                   {/* The phone sheet keeps the move list and Key moments (as on the
                       desktop's left column or rail), then the rest of the panels. */}
-                  {analysis ? <>{movesCard(false)}{details}</> : (
-                    <GameMetaToolbar
-                      gameId={gameId}
-                      bookmarked={!!data.game.bookmarked}
-                      notes={data.game.notes ?? ''}
-                      onFlip={() => setFlipped((f) => !f)}
-                      linkCopied={linkCopied}
-                      onShare={() => { navigator.clipboard?.writeText(window.location.href).catch(() => undefined); }}
-                    />
-                  )}
+                  {analysis ? <>{movesCard(false)}{details}</> : toolbar}
                 </div>
               </motion.div>
             </>
@@ -1023,6 +1020,7 @@ export default function GameAnalyzer() {
                 : t('review.runEngine', { defaultValue: 'Run engine analysis' })}
             </button>
             {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} move={analyzingMove} />}
+            {toolbar}
           </div>
         )}
 
@@ -1074,7 +1072,7 @@ function LiveHintExplanation({ hint, playedUci, move, userColor }: {
   );
 }
 
-function GameMetaToolbar({ gameId, bookmarked, notes, onFlip, onShare, linkCopied }: { gameId: number; bookmarked: boolean; notes: string; onFlip: () => void; onShare: () => void; linkCopied: boolean }) {
+function GameMetaToolbar({ gameId, bookmarked, notes, imported, busy, onFlip, onShare, linkCopied }: { gameId: number; bookmarked: boolean; notes: string; imported: boolean; busy: boolean; onFlip: () => void; onShare: () => void; linkCopied: boolean }) {
   const { t } = useTranslation();
   const [showNotes, setShowNotes] = useState(false);
   const [draft, setDraft] = useState(notes);
@@ -1090,6 +1088,19 @@ function GameMetaToolbar({ gameId, bookmarked, notes, onFlip, onShare, linkCopie
   const saveNotes = useMutation({
     mutationFn: (text: string) => api.patch(`/api/games/${gameId}/notes`, { notes: text }),
     onSuccess: () => { setSavedAt(Date.now()); setTimeout(() => setSavedAt(null), 1400); },
+  });
+
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const deleteGame = useMutation({
+    mutationFn: () => api.del(`/api/games/${gameId}`),
+    onSuccess: () => {
+      navigate('/review', { replace: true });
+      // The game counts in lists, stats, puzzles and insights: refresh them all,
+      // but don't ask for the game that is gone.
+      qc.removeQueries({ queryKey: ['game', gameId] });
+      void qc.invalidateQueries();
+    },
   });
 
   return (
@@ -1110,6 +1121,17 @@ function GameMetaToolbar({ gameId, bookmarked, notes, onFlip, onShare, linkCopie
           {linkCopied ? <Check className="h-3.5 w-3.5 text-board-dark" /> : <Share2 className="h-3.5 w-3.5" />}
           {linkCopied ? t('common.copied') : t('review.share', { defaultValue: 'Share position' })}
         </button>
+        {/* Only pasted PGNs: the next sync would bring a Chess.com or Lichess game back. */}
+        {imported && (
+          <button
+            onClick={() => { if (confirm(t('review.deleteGameConfirm'))) deleteGame.mutate(); }}
+            // A running analysis still has to save its result to this game.
+            disabled={busy || deleteGame.isPending}
+            className="btn-ghost px-2 py-1 text-xs"
+          >
+            <Trash2 className="h-3.5 w-3.5" /> {t('review.deleteGame')}
+          </button>
+        )}
         <button
           onClick={() => setShowNotes((s) => !s)}
           className={`btn-ghost ml-auto px-2 py-1 text-xs ${showNotes ? 'text-chesscom-900 dark:text-chesscom-100' : ''}`}
@@ -1120,6 +1142,11 @@ function GameMetaToolbar({ gameId, bookmarked, notes, onFlip, onShare, linkCopie
           {notes && !showNotes && <span className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full bg-gold-500" />}
         </button>
       </div>
+      {deleteGame.isError && (
+        <p role="alert" className="border-t border-chesscom-200 px-3 py-2 text-xs text-red-600 dark:border-chesscom-700 dark:text-red-400">
+          {t('review.deleteGameFailed')}
+        </p>
+      )}
       {showNotes && (
         <div className="border-t border-chesscom-200 p-2 dark:border-chesscom-700">
           <textarea

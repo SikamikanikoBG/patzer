@@ -5,13 +5,14 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Chess } from 'chess.js';
 
-const { get, post } = vi.hoisted(() => ({
+const { get, post, del } = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  del: vi.fn(),
 }));
 
 vi.mock('../api', () => ({
-  api: { get, post, put: vi.fn(), patch: vi.fn(), del: vi.fn() },
+  api: { get, post, put: vi.fn(), patch: vi.fn(), del },
 }));
 
 // Motion would animate the teacher's bubble; happy-dom can't, so plain divs.
@@ -91,6 +92,7 @@ function renderAnalyzer() {
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={['/review/1']}>
         <Routes>
+          <Route path="/review" element={<p>Game list</p>} />
           <Route path="/review/:id" element={<GameAnalyzer />} />
         </Routes>
       </MemoryRouter>
@@ -729,4 +731,74 @@ it('does not assign the scored line to a different review recommendation', async
 
   expect(screen.getByText('Game Review suggests Rb5 here.')).toBeDefined();
   expect(screen.queryByText(/Rb5 scores|Game Review evaluates Rb5 at/)).toBeNull();
+});
+
+describe('Delete game', () => {
+  const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  const button = () => screen.queryByRole('button', { name: 'Delete game' }) as HTMLButtonElement | null;
+  const gameReads = () => get.mock.calls.filter(([path]) => path === '/api/games/1').length;
+
+  async function showGame(source: string, analysis_progress: object | null = null, analysis: object | null = null) {
+    get.mockImplementation(async (path: string) => {
+      if (path === '/api/games/1') {
+        return { game: { id: 1, source, pgn: '1. e4 e5', white: 'Dad', black: 'Opponent', result: '1-0', user_color: 'white' }, analysis, analysis_progress };
+      }
+      if (path.startsWith('/api/analyze/status')) return { analyzing: true, game_id: 1, done: 1, total: 4, percent: 25 };
+      return {};
+    });
+    renderAnalyzer();
+    await settle();
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(['chesscom', 'lichess', 'played', 'pvp'])('is not offered for a %s game', async (source) => {
+    await showGame(source);
+    expect(screen.getByRole('button', { name: 'Flip' })).toBeDefined();
+    expect(button()).toBeNull();
+  });
+
+  it('is offered on an analyzed game too', async () => {
+    await showGame('imported', null, { depth: 12, accuracy_white: 90, accuracy_black: 80, moves_json: '[]' });
+    expect(screen.queryByRole('button', { name: 'Run engine analysis' })).toBeNull();
+    expect(button()).not.toBeNull();
+  });
+
+  it('asks first, and keeps the game when the answer is no', async () => {
+    const ask = vi.fn((_question: string) => false);
+    vi.stubGlobal('confirm', ask);
+    await showGame('imported');
+    fireEvent.click(button()!);
+    await settle();
+    expect(ask.mock.calls[0]![0]).toMatch(/analysis, your notes and the puzzles/);
+    expect(del).not.toHaveBeenCalled();
+    expect(button()).not.toBeNull();
+  });
+
+  it('deletes an imported game, goes back to the list and does not read the game again', async () => {
+    vi.stubGlobal('confirm', () => true);
+    del.mockResolvedValue({ ok: true });
+    await showGame('imported');
+    const reads = gameReads();
+    fireEvent.click(button()!);
+    await settle();
+    expect(del.mock.calls).toEqual([['/api/games/1']]);
+    expect(screen.getByText('Game list')).toBeDefined();
+    expect(gameReads()).toBe(reads);
+  });
+
+  it('says so when it fails, and stays on the game', async () => {
+    vi.stubGlobal('confirm', () => true);
+    del.mockRejectedValue(new Error('HTTP 500'));
+    await showGame('imported');
+    fireEvent.click(button()!);
+    await settle();
+    expect(screen.getByRole('alert').textContent).toBe('The game could not be deleted. Please try again.');
+    expect(button()!.disabled).toBe(false);
+  });
+
+  it('is locked while the game is being analyzed', async () => {
+    await showGame('imported', { done: 1, total: 4, percent: 25 });
+    expect(button()!.disabled).toBe(true);
+  });
 });

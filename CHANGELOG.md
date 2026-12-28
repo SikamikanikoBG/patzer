@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Delete a game you imported.** A game you added as a PGN now has a **Delete game** button on its page in Game Review. It asks first: the analysis, your notes and the puzzles from that game go with it. Synced Chess.com and Lichess games don't have the button, because the next sync would bring them back.
+
 ## [7.44.1] — 2026-12-28
 
 ### Security

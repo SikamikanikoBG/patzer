@@ -137,3 +137,22 @@ describe('PGN import route', () => {
     expect(response.json.error).toBe('too_many_games');
   });
 });
+
+describe('deleting an imported game', () => {
+  const THIRD = FIRST.replace('2026.12.01', '2026.12.03').replace('Nf3 Nc6', 'Bc4 Bc5');
+  const count = (table: string, id: number) =>
+    (db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${table === 'games' ? 'id' : 'game_id'} = ?`).get(id) as { n: number }).n;
+
+  it('is refused for a game of someone else, and takes the analysis along for your own', async () => {
+    const imported = await call('POST', '/import/pgn', THIRD);
+    const [id] = imported.json.ids as number[];
+    db.prepare(`INSERT INTO analyses (game_id, depth, accuracy_white, accuracy_black, moves_json) VALUES (?, 12, 90, 80, '[]')`).run(id!);
+
+    const other = await call('DELETE', `/${id}`, undefined, otherCookie);
+    expect(other).toEqual({ status: 404, json: { error: 'not_found' } });
+    expect([count('games', id!), count('analyses', id!)]).toEqual([1, 1]);
+
+    expect((await call('DELETE', `/${id}`)).status).toBe(200);
+    expect([count('games', id!), count('analyses', id!)]).toEqual([0, 0]);
+  });
+});
