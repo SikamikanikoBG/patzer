@@ -195,6 +195,45 @@ if (hasBar) {
   ok(true, 'phone: moves sheet opens');
 }
 
+// --- a premoved check, and the king behind it ------------------------------
+// 2026-12-28: White queued a check and then clicked the king. The board took it,
+// drew a position without a king, and the whole page went black; the opponent
+// was told she had left.
+const ch2 = await api('/api/challenges', { to_user_id: bobId, color: 'black', time_control: 'untimed' }, admin.cookie);
+const acc2 = await api(`/api/challenges/${ch2.json.challenge.id}/accept`, {}, bobLogin.cookie);
+const { db } = await import('../../src/db.js');
+const pair = db.prepare('SELECT id, user_id FROM games WHERE external_id = (SELECT external_id FROM games WHERE id = ?)').all(acc2.json.game_id) as { id: number; user_id: number }[];
+const bobGame = pair.find((g) => g.user_id === bobId)!.id;
+const aliceGame = pair.find((g) => g.user_id !== bobId)!.id;
+const real = '1. h4 e5 2. g4 Bc5 3. f4 e4 4. d4 Bb6 5. c4 d5 6. b4 Bxg4 7. c5 Bxc5 8. bxc5 Nc6 9. Nc3 Nf6 10. Nf3 O-O 11. Ng1 e3 *';
+db.prepare('UPDATE games SET pgn = ? WHERE id IN (?, ?)').run(real, aliceGame, bobGame);
+
+// Both come back to the game from Home.
+const crashes: string[] = [];
+A.on('pageerror', (e) => crashes.push(e.message));
+for (const p of [A, B]) {
+  await p.goto(BASE);
+  await p.locator('[data-testid="current-games"]').waitFor({ timeout: 10000 }).catch(() => { /* reported below */ });
+}
+ok(await A.locator(`[data-testid="current-games"] a[href="/play?game=${aliceGame}"]`).count() === 1, 'Home lists the game in progress');
+ok(/your turn/i.test(await A.locator('[data-testid="current-games"]').innerText({ timeout: 1000 }).catch(() => '')), 'and says it is your turn');
+await A.screenshot({ path: `${SHOTS}/pvp-home-desktop.png` });
+await P.goto(BASE); await P.waitForTimeout(1200);
+await P.screenshot({ path: `${SHOTS}/pvp-home-phone.png` });
+for (const [p, id] of [[A, aliceGame], [B, bobGame]] as const) {
+  const link = p.locator(`[data-testid="current-games"] a[href="/play?game=${id}"]`);
+  if (await link.count()) await link.click(); else await p.goto(`${BASE}/play?game=${id}`);
+}
+await A.waitForTimeout(2000);
+await move(A, 'c3', 'd5', 'white');
+await move(A, 'd5', 'e7', 'white');
+await move(A, 'e7', 'g8', 'white');
+ok(crashes.length === 0 && await A.locator('cg-container').first().isVisible().catch(() => false), `clicking the king after a premoved check leaves the board standing ${crashes[0] ?? ''}`);
+ok(!(await B.getByText(/disconnected/i).first().isVisible().catch(() => false)), 'and the opponent is not told that she left');
+await A.screenshot({ path: `${SHOTS}/pvp-premoved-check.png` });
+await move(B, 'd8', 'd5', 'black');
+ok((await A.locator('text=Qxd5').count()) > 0, 'and the game goes on');
+
 console.log(fails === 0 ? '\nALL OK' : `\n${fails} FAILURE(S)`);
 await browser.close();
 process.exit(fails === 0 ? 0 : 1);

@@ -21,7 +21,8 @@ import { PHONE_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { api } from '../api';
 import { ReconnectingSocket, type SocketLike } from '../lib/reconnectingSocket';
 import { soundForMove, inferMoveFlagsFromSan, playSound } from '../lib/sounds';
-import type { Difficulty, Classification } from '../types';
+import type { Difficulty, Classification, LiveGames, ResumableBot } from '../types';
+import { applyPremoves, tryMove, type Premove } from '../lib/premoves';
 import { parseFromPosition } from '../lib/fromPosition';
 import BotPicker, { BotFace } from '../components/BotPicker';
 import { findBot, lastOpponent, rememberOpponent } from '../lib/bots';
@@ -35,62 +36,12 @@ interface Position { fen: string; lastFrom?: string; lastTo?: string }
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-/** A move the player has queued up while the opponent is still thinking. */
-interface Premove { uci: string; from: string; to: string; san: string }
-
 // Generous, but not unbounded: past this the queue is fantasy rather than a
 // plan, and every queued move multiplies the chance the whole thing is
 // discarded when the opponent does something unexpected.
 const MAX_PREMOVES = 6;
 // Resign takes two taps: the first arms the button for this long, the second resigns.
 const RESIGN_CONFIRM_MS = 3000;
-
-/** Hand the turn back to us without a move, so the next premove can be picked
- *  from the same side. En passant can't survive a pass, so it's cleared. */
-function passTurn(fen: string): string {
-  const parts = fen.split(' ');
-  if (parts.length < 4) return fen;
-  parts[1] = parts[1] === 'w' ? 'b' : 'w';
-  parts[3] = '-';
-  return parts.join(' ');
-}
-
-/** The position as it would be with every queued move played, always with
- *  `me` to move so the board offers our own pieces. Premoving means acting on
- *  the opponent's clock, so the first thing it does is pass their turn: we are
- *  deliberately planning as if they had done nothing. Stops early if a queued
- *  move stopped being playable — the caller then simply can't queue more. */
-function applyPremoves(baseFen: string, list: Premove[], me: 'white' | 'black'): string {
-  let fen = baseFen;
-  if ((fen.split(' ')[1] === 'w' ? 'white' : 'black') !== me) {
-    const passed = passTurn(fen);
-    try { new Chess(passed); fen = passed; } catch { return fen; }
-  }
-  for (const p of list) {
-    try {
-      const c = new Chess(fen);
-      const m = c.move({ from: p.from, to: p.to, promotion: p.uci.slice(4) || undefined });
-      if (!m) return fen;
-      fen = passTurn(c.fen());
-      // A premove that gives check leaves an illegal "and now it's my turn
-      // again" position; chess.js rejects it, which ends the queue here.
-      new Chess(fen);
-    } catch {
-      return fen;
-    }
-  }
-  return fen;
-}
-
-/** Is this queued move still playable in the position that actually arrived? */
-function isLegalIn(fen: string, p: Premove): boolean {
-  try {
-    const c = new Chess(fen);
-    return !!c.move({ from: p.from, to: p.to, promotion: p.uci.slice(4) || undefined });
-  } catch {
-    return false;
-  }
-}
 
 interface ServerMsg {
   type: string;
@@ -138,25 +89,6 @@ interface ServerMsg {
 
 interface CloneInfo { id: number; username: string; rating: number | null }
 
-interface ResumableBot {
-  opponent?: { id: number; username: string } | null;
-  /** An engine level or the id of a bot (lib/bots.ts). */
-  difficulty: string;
-  user_color: 'white' | 'black';
-  time_control: string;
-  ply: number;
-  updated_at: string;
-}
-interface ResumablePvp {
-  game_id: number;
-  opponent: string;
-  user_color: 'white' | 'black';
-  time_control: string;
-  ply: number;
-  updated_at: string;
-}
-interface LiveGames { bot: ResumableBot | null; pvp: ResumablePvp[] }
-
 interface GameResult { result: string; reason: string; gameId?: number }
 
 interface BlunderPreview { uci: string; classification: Classification; cp_loss: number; best_uci: string | null; best_san: string | null; eval_after_cp: number }
@@ -166,7 +98,7 @@ export default function Play() {
   const isDesktop = !useMediaQuery(PHONE_QUERY);
   const { user } = useAuth();
   const nav = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const pvpGameId = Number(params.get('game') ?? 0) || null;
   // /play?clone=ID — set up a game against a scouted player's clone.
   const cloneParam = Number(params.get('clone') ?? 0) || null;
@@ -325,6 +257,15 @@ export default function Play() {
       .catch(() => { if (alive) setLive(null); });
     return () => { alive = false; };
   }, [phase, pvpGameId]);
+
+  // /play?resume=bot — "Continue" on Home: straight into the game against the bot.
+  const resumeAsked = params.get('resume') === 'bot';
+  useEffect(() => {
+    if (!resumeAsked || !live) return;
+    setParams((p) => { p.delete('resume'); return p; }, { replace: true });
+    if (phase === 'setup' && live.bot) resumeBot(live.bot);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeAsked, live]);
 
   // A phone doesn't tell the page it went to sleep — it just stops running it,
   // and the socket is dead by the time you look again. These three events are
@@ -600,7 +541,7 @@ export default function Play() {
           const nowTurn = msg.fen.split(' ')[1] === 'w' ? 'white' : 'black';
           if (nowTurn === userColorRef.current) {
             const [next, ...rest] = premovesRef.current;
-            if (next && isLegalIn(msg.fen, next)) {
+            if (next && tryMove(msg.fen, next.uci)) {
               premovesRef.current = rest;
               setPremoves(rest);
               playLocally(msg.fen, next.uci, true);
@@ -717,15 +658,9 @@ export default function Play() {
     }
     if (!gameplay.premoves || phase !== 'playing' || isBrowsing || blunder || previewing) return;
     const from = uci.slice(0, 2), to = uci.slice(2, 4);
-    const promotion = uci.slice(4) || undefined;
-    let san = '';
-    try {
-      const c = new Chess(shadowFen);
-      const m = c.move({ from, to, promotion });
-      if (!m) return;
-      san = m.san;
-    } catch { return; }
-    const next = [...premoves, { uci, from, to, san }];
+    const played = tryMove(shadowFen, uci);
+    if (!played) { forceBoardSync(); return; }
+    const next = [...premoves, { uci, from, to, san: played.san }];
     premovesRef.current = next;
     setPremoves(next);
   }

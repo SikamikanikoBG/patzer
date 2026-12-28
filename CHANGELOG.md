@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.45.0] — 2026-12-28
+
+### Added
+
+- **Your current games are on the home page.** Every game in progress, against a friend or a bot, is now at the top of Home with its position, whose turn it is and a button that takes you straight back in. The ones waiting for your move come first.
+- **Games without a clock stay listed for 90 days** after the last move, so a game played over many days doesn't drop out of sight. Games with a clock still go after 14.
+
+### Fixed
+
+- **The screen no longer goes black in the middle of a game.** If you gave check, or lined one up as a premove, and then clicked the enemy king while the other player was thinking, the board "took" the king and the whole page disappeared. Your opponent only saw that you had disconnected. The king can no longer be taken.
+- **An error on a page no longer leaves an empty window.** You now get a short message and a button to reload; your games are saved on the server.
+
 ## [7.44.1] — 2026-12-28
 
 ### Security

@@ -177,6 +177,7 @@ async function main() {
 
   const livePvp = await api('/api/games/live', undefined, alice);
   check(livePvp.json.pvp.length === 1 && livePvp.json.pvp[0].ply === 2, 'the unfinished friend game is listed');
+  check(livePvp.json.pvp[0].your_turn === true && livePvp.json.pvp[0].fen.includes('/4p3/4P3/'), 'with the position and whose move it is');
   check(livePvp.json.pvp[0].opponent === 'Bob' && livePvp.json.pvp[0].game_id === aliceGame, 'with the opponent and a way back in');
 
   console.log('pvp: both phones go to sleep');
