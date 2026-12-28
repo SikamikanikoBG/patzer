@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.45.1] — 2026-12-28
+
+### Fixed
+
+- **A game ends when the time runs out.** The clock was only checked when the player made a move, so whoever ran out could simply not move and the other player never got the win. The server now ends the game at zero, against a friend or a bot, and also when both players have closed the page or the server was restarted. If the other side has too few pieces left to mate, it is a draw.
+- **Opening a finished game from an old link shows how it ended** instead of a board that looks like it is still being played.
+
 ## [7.45.0] — 2026-12-28
 
 ### Added

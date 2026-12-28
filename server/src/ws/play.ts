@@ -4,6 +4,7 @@ import { Chess } from 'chess.js';
 import { createPvpGamePair } from '../chess/pvpGames.js';
 import { resolveTimeControl } from '../chess/timeClass.js';
 import { applyTakeback } from '../chess/takeback.js';
+import { clocksNow, stopClock, timeLeftMs, timeoutOutcome, watchClock } from '../chess/clock.js';
 import { persistLiveBotGame, clearLiveBotGame, loadLiveBotGame, type LiveHint, type LiveHints } from '../chess/liveBotGames.js';
 import { lookupUser, SESSION_COOKIE_NAME } from '../auth/sessions.js';
 import { wsHandshakeAllowed } from '../auth/hostGuard.js';
@@ -140,6 +141,8 @@ interface BotSession {
   whiteTimeMs: number;
   blackTimeMs: number;
   lastMoveAt: number;
+  /** Ends the game when the side to move runs out of time (chess/clock.ts). */
+  flagTimer: NodeJS.Timeout | null;
   saved: boolean;
   /** Set when the game started from a position rather than the opening. */
   startFen: string | null;
@@ -160,6 +163,8 @@ interface PvpSession {
   whiteTimeMs: number;
   blackTimeMs: number;
   lastMoveAt: number;
+  /** Ends the game when the side to move runs out of time (chess/clock.ts). */
+  flagTimer: NodeJS.Timeout | null;
   saved: boolean;
   analysisEngine: StockfishEngine | null;
   analysisQueue: Promise<void>;
@@ -192,13 +197,23 @@ setInterval(() => {
     const idleFor = now - s.lastMoveAt;
     if (bothGone && idleFor > PVP_IDLE_TTL_MS) {
       if (s.analysisEngine) s.analysisEngine.quit().catch(() => { /* ignore */ });
+      stopClock(s); // endTimedOutGames looks after it from here
       pvpSessions.delete(key);
     } else if (idleFor > PVP_LONG_TTL_MS) {
       if (s.analysisEngine) s.analysisEngine.quit().catch(() => { /* ignore */ });
+      stopClock(s); // endTimedOutGames looks after it from here
       pvpSessions.delete(key);
     }
   }
 }, 5 * 60_000).unref();
+
+const TIMEOUT_SWEEP_MS = 60_000;
+/** Now and every minute; started with the play socket. */
+function startTimeoutSweep(): void {
+  const sweep = () => { endTimedOutGames().catch((err) => console.error('[pvp] timeout sweep failed', err)); };
+  sweep();
+  setInterval(sweep, TIMEOUT_SWEEP_MS).unref();
+}
 
 function send(ws: WebSocket, type: string, data: Record<string, unknown> = {}) {
   if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ type, ...data }));
@@ -307,6 +322,7 @@ async function quickClassify(args: {
 
 export function attachPlayWebSocket(server: Server) {
   const wss = new WebSocketServer({ noServer: true });
+  startTimeoutSweep();
 
   server.on('upgrade', (req, socket, head) => {
     if (!req.url?.startsWith('/ws/play')) return;
@@ -371,9 +387,7 @@ function cancelBotHint(session: BotSession): void {
 }
 
 function botMoveTimeLeftMs(session: BotSession): number {
-  if (!session.timeControl) return Infinity;
-  const remaining = session.chess.turn() === 'w' ? session.whiteTimeMs : session.blackTimeMs;
-  return remaining - (Date.now() - session.lastMoveAt);
+  return timeLeftMs(session);
 }
 
 async function requestBotHint(ws: WebSocket, session: BotSession | null, requestId: number | undefined): Promise<void> {
@@ -449,6 +463,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
       if (type === 'new_game') {
         if (session) {
           cancelBotHint(session);
+          stopClock(session);
           session.engine.quit().catch(() => { /* ignore */ });
           if (session.analysisEngine) session.analysisEngine.quit().catch(() => { /* ignore */ });
           session = null;
@@ -491,6 +506,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
           whiteTimeMs: tc?.initial ?? 0,
           blackTimeMs: tc?.initial ?? 0,
           lastMoveAt: Date.now(),
+          flagTimer: null,
           saved: false,
           startFen,
           clone,
@@ -511,6 +527,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
           clone: cloneInfo(clone),
         });
 
+        watchBotClock(ws, session);
         if (session.chess.turn() !== userColor[0]) await playBotMove(ws, session);
       } else if (type === 'resume') {
         const row = loadLiveBotGame(user.id);
@@ -535,6 +552,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
 
         if (session) {
           cancelBotHint(session);
+          stopClock(session);
           session.engine.quit().catch(() => { /* ignore */ });
           if (session.analysisEngine) session.analysisEngine.quit().catch(() => { /* ignore */ });
           session = null;
@@ -572,6 +590,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
           whiteTimeMs: row.white_time_ms ?? tc?.initial ?? 0,
           blackTimeMs: row.black_time_ms ?? tc?.initial ?? 0,
           lastMoveAt: Date.now(),
+          flagTimer: null,
           saved: false,
           startFen: startFenOf(chess, row.pgn) ?? null,
           clone,
@@ -591,11 +610,12 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
           clone: cloneInfo(clone),
         });
 
+        watchBotClock(ws, session);
         // You may have moved and then closed the tab before the bot replied.
         if (session.chess.turn() !== session.userColor[0]) await playBotMove(ws, session);
       } else if (type === 'move' && session) {
         const uci = msg.uci as string;
-        if (!uci || uci.length < 4) return;
+        if (!uci || uci.length < 4 || session.saved) return;
         const turn = session.chess.turn();
         const expected = session.userColor[0];
         if (turn !== expected) { send(ws, 'error', { message: 'not your turn' }); return; }
@@ -604,7 +624,8 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
           const elapsed = Date.now() - session.lastMoveAt;
           if (turn === 'w') session.whiteTimeMs -= elapsed; else session.blackTimeMs -= elapsed;
           if ((turn === 'w' ? session.whiteTimeMs : session.blackTimeMs) <= 0) {
-            await endBotGame(ws, session, turn === 'w' ? '0-1' : '1-0', 'time');
+            const over = timeoutOutcome(session.chess);
+            await endBotGame(ws, session, over.result, over.reason);
             return;
           }
           if (turn === 'w') session.whiteTimeMs += session.timeControl.increment;
@@ -673,6 +694,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         });
 
         snapshot(session);
+        watchBotClock(ws, session);
 
         if (await checkBotGameOver(ws, session)) return;
         await playBotMove(ws, session);
@@ -714,6 +736,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
   ws.on('close', () => {
     if (session) {
       cancelBotHint(session);
+      stopClock(session); // the clocks stand still until you come back
       session.engine.quit().catch(() => { /* ignore */ });
       if (session.analysisEngine) session.analysisEngine.quit().catch(() => { /* ignore */ });
     }
@@ -781,11 +804,17 @@ async function playBotMove(ws: WebSocket, session: BotSession) {
 }
 
 async function applyBotMove(ws: WebSocket, session: BotSession, uci: string, book: { games: number; total: number } | null) {
+  if (session.saved) return; // over while the bot was thinking
   if (session.timeControl) {
     const elapsed = Date.now() - session.lastMoveAt;
     const turn = session.chess.turn();
     if (turn === 'w') session.whiteTimeMs -= elapsed; else session.blackTimeMs -= elapsed;
     session.lastMoveAt = Date.now();
+    if ((turn === 'w' ? session.whiteTimeMs : session.blackTimeMs) <= 0) {
+      const over = timeoutOutcome(session.chess);
+      await endBotGame(ws, session, over.result, over.reason);
+      return;
+    }
   }
   const move = session.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
   if (!move) return;
@@ -795,7 +824,15 @@ async function applyBotMove(ws: WebSocket, session: BotSession, uci: string, boo
     book,
   });
   snapshot(session);
+  watchBotClock(ws, session);
   await checkBotGameOver(ws, session);
+}
+
+function watchBotClock(ws: WebSocket, session: BotSession): void {
+  watchClock(session, () => {
+    const over = timeoutOutcome(session.chess);
+    endBotGame(ws, session, over.result, over.reason).catch((err) => console.error('[bot] timeout failed', err));
+  });
 }
 
 async function checkBotGameOver(ws: WebSocket, session: BotSession): Promise<boolean> {
@@ -816,6 +853,7 @@ async function checkBotGameOver(ws: WebSocket, session: BotSession): Promise<boo
 async function endBotGame(ws: WebSocket, session: BotSession, result: '1-0' | '0-1' | '1/2-1/2', reason: string) {
   if (session.saved) return;
   cancelBotHint(session);
+  stopClock(session);
   session.saved = true;
   // The game is about to become a `games` row; there is nothing left to resume.
   clearLiveBotGame(session.user.id);
@@ -897,7 +935,7 @@ interface GameDbRow {
   user_color: 'white' | 'black'; time_control: string;
   external_id: string; pgn: string;
   white_time_ms: number | null; black_time_ms: number | null; last_move_at: string | null;
-  rated: number | null; time_class: string | null;
+  rated: number | null; time_class: string | null; end_time: string | null;
 }
 
 // Persist clocks + last-move timestamp on every PvP move so a refresh / server
@@ -910,9 +948,68 @@ function persistPvpClocks(session: PvpSession): void {
          session.chess.pgn(), session.external_id);
 }
 
+/** A PvP game from its row: either player's, both hold the same game. */
+function restorePvpSession(row: GameDbRow): PvpSession | null {
+  // Find paired (opponent's) game row to discover opponent user id
+  const opponentId = row.opponent_user_id ?? null;
+  if (!opponentId) return null;
+  // The row holds a "<base>+<inc>" seconds string (or 'untimed'), never a
+  // preset keyword — resolveTimeControl handles both.
+  const tc = resolveTimeControl(row.time_control);
+  // Hydrate chess state from saved PGN if present (lets us resume after
+  // a server restart or a F5 refresh in the middle of a game).
+  const chess = new Chess();
+  if (row.pgn && row.pgn.trim()) {
+    try { chess.loadPgn(row.pgn, { strict: false }); } catch (err) { console.warn('[pvp] pgn restore failed', err); }
+  }
+  // Restore the running clocks so a refresh doesn't reset the game to its
+  // initial time control. Charge the side-to-move for any wall time elapsed
+  // since the last move was persisted — otherwise a player who refreshes
+  // mid-think would gift their opponent that span. If the game has no saved
+  // state yet (first connection on a fresh challenge), fall back to initial.
+  let whiteMs = row.white_time_ms;
+  let blackMs = row.black_time_ms;
+  let lastMoveAt = row.last_move_at ? Date.parse(row.last_move_at) : NaN;
+  if (whiteMs == null || blackMs == null || !Number.isFinite(lastMoveAt)) {
+    whiteMs = tc?.initial ?? 0;
+    blackMs = tc?.initial ?? 0;
+    lastMoveAt = Date.now();
+  } else if (tc && row.end_time === null) {
+    const elapsed = Math.max(0, Date.now() - lastMoveAt);
+    if (chess.turn() === 'w') whiteMs = Math.max(0, whiteMs - elapsed);
+    else                       blackMs = Math.max(0, blackMs - elapsed);
+    lastMoveAt = Date.now();
+  }
+  return {
+    kind: 'pvp',
+    game_id: row.id,
+    external_id: row.external_id,
+    chess,
+    white: row.user_color === 'white'
+      ? { user_id: row.user_id, ws: null, display_name: row.white, color: 'white' }
+      : { user_id: opponentId, ws: null, display_name: row.white, color: 'white' },
+    black: row.user_color === 'black'
+      ? { user_id: row.user_id, ws: null, display_name: row.black, color: 'black' }
+      : { user_id: opponentId, ws: null, display_name: row.black, color: 'black' },
+    timeControl: tc,
+    whiteTimeMs: whiteMs,
+    blackTimeMs: blackMs,
+    lastMoveAt,
+    flagTimer: null,
+    // A finished game can be looked at and offered a rematch, never played on.
+    saved: row.end_time !== null,
+    analysisEngine: null,
+    analysisQueue: Promise.resolve(),
+    drawOffer: null,
+    takebackRequest: null,
+    rematchOffer: null,
+    rematchGame: null,
+  };
+}
+
 async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: number) {
   // Resolve game (this user's perspective row)
-  const row = db.prepare(`SELECT id, user_id, opponent_user_id, white, black, user_color, time_control, external_id, pgn, white_time_ms, black_time_ms, last_move_at, rated, time_class FROM games WHERE id = ? AND user_id = ?`).get(gameId, user.id) as GameDbRow | undefined;
+  const row = db.prepare(`SELECT * FROM games WHERE id = ? AND user_id = ?`).get(gameId, user.id) as GameDbRow | undefined;
   if (!row) {
     send(ws, 'error', { message: 'game_not_found' });
     ws.close();
@@ -921,63 +1018,12 @@ async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: numb
 
   let session = pvpSessions.get(row.external_id);
   if (!session) {
-    // Find paired (opponent's) game row to discover opponent user id
-    const opponentId = row.opponent_user_id ?? null;
-    if (!opponentId) {
+    session = restorePvpSession(row) ?? undefined;
+    if (!session) {
       send(ws, 'error', { message: 'no_opponent' });
       ws.close();
       return;
     }
-    // The row holds a "<base>+<inc>" seconds string (or 'untimed'), never a
-    // preset keyword — resolveTimeControl handles both.
-    const tc = resolveTimeControl(row.time_control);
-    // Hydrate chess state from saved PGN if present (lets us resume after
-    // a server restart or a F5 refresh in the middle of a game).
-    const chess = new Chess();
-    if (row.pgn && row.pgn.trim()) {
-      try { chess.loadPgn(row.pgn, { strict: false }); } catch (err) { console.warn('[pvp] pgn restore failed', err); }
-    }
-    // Restore the running clocks so a refresh doesn't reset the game to its
-    // initial time control. Charge the side-to-move for any wall time elapsed
-    // since the last move was persisted — otherwise a player who refreshes
-    // mid-think would gift their opponent that span. If the game has no saved
-    // state yet (first connection on a fresh challenge), fall back to initial.
-    let whiteMs = row.white_time_ms;
-    let blackMs = row.black_time_ms;
-    let lastMoveAt = row.last_move_at ? Date.parse(row.last_move_at) : NaN;
-    if (whiteMs == null || blackMs == null || !Number.isFinite(lastMoveAt)) {
-      whiteMs = tc?.initial ?? 0;
-      blackMs = tc?.initial ?? 0;
-      lastMoveAt = Date.now();
-    } else if (tc) {
-      const elapsed = Math.max(0, Date.now() - lastMoveAt);
-      if (chess.turn() === 'w') whiteMs = Math.max(0, whiteMs - elapsed);
-      else                       blackMs = Math.max(0, blackMs - elapsed);
-      lastMoveAt = Date.now();
-    }
-    session = {
-      kind: 'pvp',
-      game_id: gameId,
-      external_id: row.external_id,
-      chess,
-      white: row.user_color === 'white'
-        ? { user_id: user.id, ws: null, display_name: row.white, color: 'white' }
-        : { user_id: opponentId, ws: null, display_name: row.white, color: 'white' },
-      black: row.user_color === 'black'
-        ? { user_id: user.id, ws: null, display_name: row.black, color: 'black' }
-        : { user_id: opponentId, ws: null, display_name: row.black, color: 'black' },
-      timeControl: tc,
-      whiteTimeMs: whiteMs,
-      blackTimeMs: blackMs,
-      lastMoveAt,
-      saved: false,
-      analysisEngine: null,
-      analysisQueue: Promise.resolve(),
-      drawOffer: null,
-      takebackRequest: null,
-      rematchOffer: null,
-      rematchGame: null,
-    };
     pvpSessions.set(row.external_id, session);
   }
 
@@ -993,14 +1039,19 @@ async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: numb
     you: { user_id: me.user_id, display_name: me.display_name },
     opponent: { user_id: opp.user_id, display_name: opp.display_name, online: !!opp.ws },
     time_control: row.time_control,
-    whiteTimeMs: session.whiteTimeMs,
-    blackTimeMs: session.blackTimeMs,
+    ...(session.saved ? { whiteTimeMs: session.whiteTimeMs, blackTimeMs: session.blackTimeMs } : clocksNow(session)),
     history: session.chess.history(),
     turn: session.chess.turn(),
     draw_offer: session.drawOffer,
     takeback_request: session.takebackRequest,
   });
   if (opp.ws) send(opp.ws, 'opponent_status', { online: true });
+  if (session.saved) {
+    const { Result, Termination } = session.chess.getHeaders();
+    send(ws, 'game_over', { result: Result, reason: Termination ?? '', fen: session.chess.fen(), game_id: gameId });
+  } else {
+    watchPvpClock(session);
+  }
 
   ws.on('message', async (raw) => {
     let msg: Record<string, unknown>;
@@ -1012,7 +1063,7 @@ async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: numb
     try {
       if (type === 'move') {
         const uci = msg.uci as string;
-        if (!uci || uci.length < 4) return;
+        if (!uci || uci.length < 4 || session.saved) return;
         const turn = session.chess.turn();
         if ((turn === 'w' && me !== session.white) || (turn === 'b' && me !== session.black)) {
           send(ws, 'error', { message: 'not your turn' });
@@ -1023,7 +1074,8 @@ async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: numb
           const elapsed = Date.now() - session.lastMoveAt;
           if (turn === 'w') session.whiteTimeMs -= elapsed; else session.blackTimeMs -= elapsed;
           if ((turn === 'w' ? session.whiteTimeMs : session.blackTimeMs) <= 0) {
-            await endPvpGame(session, turn === 'w' ? '0-1' : '1-0', 'time');
+            const over = timeoutOutcome(session.chess);
+            await endPvpGame(session, over.result, over.reason);
             return;
           }
           if (turn === 'w') session.whiteTimeMs += session.timeControl.increment;
@@ -1049,6 +1101,7 @@ async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: numb
         // Persist clocks + PGN so a refresh on either side picks up exactly
         // here, charging only wall time elapsed since this update.
         try { persistPvpClocks(session); } catch (err) { console.warn('[pvp] persist failed', err); }
+        watchPvpClock(session);
 
         if (await checkPvpGameOver(session)) return;
       } else if (type === 'preview_move') {
@@ -1116,6 +1169,7 @@ async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: numb
         send(ws, 'takeback_applied', payload);
         if (opp.ws) send(opp.ws, 'takeback_applied', payload);
         try { persistPvpClocks(session); } catch (err) { console.warn('[pvp] persist failed', err); }
+        watchPvpClock(session);
       } else if (type === 'decline_takeback') {
         if (session.takebackRequest !== opp.color) return;
         session.takebackRequest = null;
@@ -1199,6 +1253,31 @@ async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: numb
   });
 }
 
+function watchPvpClock(session: PvpSession): void {
+  watchClock(session, () => {
+    // Opened, never played and left again: nobody lost that game.
+    if (!session.white.ws && !session.black.ws && session.chess.history().length === 0) return;
+    const over = timeoutOutcome(session.chess);
+    endPvpGame(session, over.result, over.reason).catch((err) => console.error('[pvp] timeout failed', err));
+  });
+}
+
+/** Time also runs out in games nobody has open — both players left, or the
+ *  server was restarted — and the one who waited should find a win, not a game
+ *  still "in progress". Only games recent enough to be listed as current. */
+export async function endTimedOutGames(): Promise<void> {
+  const rows = db.prepare(`SELECT * FROM games
+    WHERE source = 'pvp' AND user_color = 'white' AND end_time IS NULL
+      AND time_control != 'untimed' AND last_move_at > datetime('now', '-14 days')`).all() as GameDbRow[];
+  for (const row of rows) {
+    if (pvpSessions.has(row.external_id)) continue; // open: its own timer decides
+    const session = restorePvpSession(row);
+    if (!session || timeLeftMs(session) > 0 || session.chess.isGameOver()) continue;
+    const over = timeoutOutcome(session.chess);
+    await endPvpGame(session, over.result, over.reason);
+  }
+}
+
 async function checkPvpGameOver(session: PvpSession): Promise<boolean> {
   if (!session.chess.isGameOver()) return false;
   let result: '1-0' | '0-1' | '1/2-1/2' = '1/2-1/2';
@@ -1216,6 +1295,7 @@ async function checkPvpGameOver(session: PvpSession): Promise<boolean> {
 
 async function endPvpGame(session: PvpSession, result: '1-0' | '0-1' | '1/2-1/2', reason: string) {
   if (session.saved) return;
+  stopClock(session);
   session.saved = true;
   const payload = { type: 'game_over', result, reason, fen: session.chess.fen() };
   if (session.white.ws) session.white.ws.send(JSON.stringify(payload));
@@ -1236,6 +1316,10 @@ async function endPvpGame(session: PvpSession, result: '1-0' | '0-1' | '1/2-1/2'
     return color === 'black' ? 'win' : 'loss';
   }
   const endTime = new Date().toISOString();
+  // The clocks as the game ended, so a game lost on time reads 0:00 later on.
+  session.whiteTimeMs = Math.max(0, session.whiteTimeMs);
+  session.blackTimeMs = Math.max(0, session.blackTimeMs);
+  persistPvpClocks(session);
   db.prepare(`UPDATE games SET pgn = ?, result = ?, end_time = ? WHERE external_id = ? AND user_color = 'white'`)
     .run(pgn, userResult('white'), endTime, session.external_id);
   db.prepare(`UPDATE games SET pgn = ?, result = ?, end_time = ? WHERE external_id = ? AND user_color = 'black'`)
