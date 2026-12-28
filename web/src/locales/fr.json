@@ -1561,7 +1561,14 @@
     "playFromHere": "Jouer à partir d'ici contre Patzer",
     "playFromHint": "Pour jouer à partir d'ici, le trait doit être aux Blancs — ou vous devez venir de jouer un coup ici, dans le Labo."
   },
+  "crash": {
+    "title": "Un problème est survenu sur cette page",
+    "body": "Rien n’est perdu : vos parties sont enregistrées sur le serveur.",
+    "reload": "Recharger la page",
+    "home": "Accueil"
+  },
   "home": {
+    "theirTurn": "En attente de son coup",
     "greeting": "Bonjour, {{name}} !",
     "playTitle": "Jouer",
     "playDesc": "Jouez contre un bot ou défiez un ami",

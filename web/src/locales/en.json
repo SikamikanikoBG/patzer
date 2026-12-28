@@ -1561,7 +1561,14 @@
     "playFromHere": "Play from here against Patzer",
     "playFromHint": "Playing from here needs White to move — or a move you made here in the Lab just before."
   },
+  "crash": {
+    "title": "Something went wrong on this page",
+    "body": "Nothing is lost: your games are saved on the server.",
+    "reload": "Reload the page",
+    "home": "Home"
+  },
   "home": {
+    "theirTurn": "Waiting for their move",
     "greeting": "Hi, {{name}}!",
     "playTitle": "Play",
     "playDesc": "Play a bot or challenge a friend",

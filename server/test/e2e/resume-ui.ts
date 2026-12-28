@@ -198,6 +198,12 @@ await page.getByRole('button', { name: /^resume$/i }).first().click();
 await page.waitForTimeout(3000);
 ok((await moveCount(page)) >= beforeReload, 'survives a hard reload too');
 
+// Home leads straight back into it, without the setup screen in between.
+await page.goto(BASE);
+await page.locator('[data-testid="current-games"] a').first().click();
+await page.waitForTimeout(3000);
+ok((await moveCount(page)) >= beforeReload && !page.url().includes('resume='), 'Home → Resume is one tap back into the game');
+
 // --- 4. discarding it means it is gone ------------------------------------
 console.log('\nscenario 4: discard');
 await page.goto(`${BASE}/play`);
