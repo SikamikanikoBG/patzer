@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.43.1] — 2026-12-28
+
+### Fixed
+
+- **The evaluation chart had its colours the wrong way round.** In Game Review the white area shrank when White was winning. It now grows with White's advantage, like the evaluation bar next to the board. Thanks to Aaron on Discord for the report.
+
 ## [7.43.0] — 2026-12-27
 
 ### Added

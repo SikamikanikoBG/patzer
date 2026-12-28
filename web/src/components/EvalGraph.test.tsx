@@ -32,4 +32,15 @@ describe('EvalGraph', () => {
     expect(root.getAttribute('dir')).toBe('ltr');
     expect(root.style.height).toBe('128px');
   });
+
+  // The more White is winning, the bigger the white area, as on the eval bar.
+  it('gives White the space under the line and Black the space over it', () => {
+    const { container } = render(<EvalGraph evals={[{ ply: 1, cp: 600 }, { ply: 2, cp: 600 }]} />);
+    const area = (side: string) => {
+      const ys = [...container.querySelector(`[data-side="${side}"]`)!.getAttribute('d')!.matchAll(/,([\d.]+)/g)].map((m) => Number(m[1]));
+      return Math.max(...ys) - Math.min(...ys);
+    };
+    expect(area('white')).toBeGreaterThan(80);
+    expect(area('black')).toBeLessThan(20);
+  });
 });

@@ -39,7 +39,7 @@ function fmtCp(cp: number | null): string {
 }
 
 // Hand-rolled SVG eval graph — chess.com-style horizontal area chart. White's
-// win-share is filled from the top, black's from the bottom, midline at 0.0.
+// win-share is filled from the bottom, black's from the top, midline at 0.0.
 // Mistake/blunder/brilliancy markers are dots colored by class. Hovering
 // shows a vertical hairline + chip with the ply's cp value.
 export default function EvalGraph({ evals, current, onClick, markers = [], height = 128 }: Props) {
@@ -63,8 +63,10 @@ export default function EvalGraph({ evals, current, onClick, markers = [], heigh
   const linePath = points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
   const lastX = points[points.length - 1]!.x.toFixed(2);
   const firstX = points[0]!.x.toFixed(2);
-  const blackArea = `${linePath} L${lastX},100 L${firstX},100 Z`;
-  const whiteArea = `${linePath} L${lastX},0 L${firstX},0 Z`;
+  // The line rises when White is better, so White's territory is what lies under
+  // it: the bigger the advantage, the more white, as on the eval bar.
+  const whiteArea = `${linePath} L${lastX},100 L${firstX},100 Z`;
+  const blackArea = `${linePath} L${lastX},0 L${firstX},0 Z`;
 
   function pickPly(clientX: number, rect: DOMRect): number {
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
@@ -93,9 +95,9 @@ export default function EvalGraph({ evals, current, onClick, markers = [], heigh
         }}
       >
         {/* White's territory */}
-        <path d={whiteArea} className="fill-white opacity-95 dark:fill-chesscom-200" />
+        <path data-side="white" d={whiteArea} className="fill-white opacity-95 dark:fill-chesscom-200" />
         {/* Black's territory */}
-        <path d={blackArea} className="fill-chesscom-900 opacity-95" />
+        <path data-side="black" d={blackArea} className="fill-chesscom-900 opacity-95" />
         {/* Midline */}
         <line x1="0" y1="50" x2="100" y2="50" stroke="rgba(100,116,139,0.40)" strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
         {/* Eval line — chesscom-400 reads on both halves */}
