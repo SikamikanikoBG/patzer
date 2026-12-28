@@ -9,7 +9,7 @@ A theme changes how the whole app looks. It sits beside the other two appearance
 
    ```ts
    import ocean from './ocean';
-   export const THEMES: readonly Theme[] = [classic, ...PIXEL_THEMES, heroes, ocean];
+   export const THEMES: readonly Theme[] = [classic, zugzwang, ...PIXEL_THEMES, heroes, ocean];
    ```
 
 3. Run `npm test`. `themes.test.ts` checks every theme in the list, including that its text can be read.

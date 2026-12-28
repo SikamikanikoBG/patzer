@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import classic from './classic';
 import heroes from './heroes';
 import { PIXEL_THEMES } from './pixel';
+import zugzwang from './zugzwang';
 import { themeCss } from './css';
 import { boardsCss } from './boards';
 import { installStyle } from './pieceSets';
@@ -9,7 +10,7 @@ import type { Theme } from './types';
 
 // Every theme the app knows, in the order Settings shows them. To add one, see
 // README.md in this folder: a new folder, and one line here.
-export const THEMES: readonly Theme[] = [classic, ...PIXEL_THEMES, heroes];
+export const THEMES: readonly Theme[] = [classic, zugzwang, ...PIXEL_THEMES, heroes];
 
 export const DEFAULT_THEME = classic;
 
