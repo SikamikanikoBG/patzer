@@ -14,6 +14,7 @@ import { join } from 'node:path';
 //   LM Studio — /v1/models, /v1/chat/completions  (bare server URL + /v1)
 //   DeepSeek  — /models, /chat/completions        (URL is the API root, Bearer key)
 //   OpenRouter — /api/v1/models, /api/v1/chat/completions (URL is the API root, Bearer key)
+//   TrustedRouter — /v1/models, /v1/chat/completions (URL is the API root, Bearer key for chat)
 //
 // Written after 7.15.0 sent vLLM's model list to /models: "Test" failed on
 // every existing vLLM setup, and adding /v1 to the URL as a workaround broke
@@ -26,16 +27,17 @@ process.env.DB_PATH = join(dir, 'llm.db');
 const DEEPSEEK_KEY = 'sk-test-123';
 const GEMINI_KEY = 'AIza-test-gemini-key';
 const OPENROUTER_KEY = 'sk-or-test-456';
+const TRUSTEDROUTER_KEY = 'sk-tr-test-789';
 const COACH_VARS = ['COACH_PROVIDER', 'COACH_URL', 'COACH_MODEL', 'COACH_API_KEY'];
 
 type LlmModule = typeof import('../src/coach/llm.js');
 type Router = { request: (path: string, init?: RequestInit) => Response | Promise<Response> };
 
-interface Seen { method: string; path: string; auth?: string; body?: Record<string, unknown> }
+interface Seen { method: string; path: string; query: string; auth?: string; title?: string; body?: Record<string, unknown> }
 
 interface Fake { url: string; seen: Seen[]; server: Server }
 
-const MODEL = { ollama: 'gemma3:1b', vllm: 'Qwen3-8B', deepseek: 'deepseek-chat', lmstudio: 'qwen2.5-7b-instruct', gemini: 'gemini-2.5-flash', openrouter: 'deepseek/deepseek-v4-flash' } as const;
+const MODEL = { ollama: 'gemma3:1b', vllm: 'Qwen3-8B', deepseek: 'deepseek-chat', lmstudio: 'qwen2.5-7b-instruct', gemini: 'gemini-2.5-flash', openrouter: 'deepseek/deepseek-v4-flash', trustedrouter: 'deepseek/deepseek-v4.1-flash' } as const;
 type Kind = keyof typeof MODEL;
 
 function readBody(req: IncomingMessage): Promise<Record<string, unknown> | undefined> {
@@ -57,6 +59,9 @@ let geminiChatReply: ((body: Record<string, unknown> | undefined) => { status: n
 let ollamaChatReply: ((body: Record<string, unknown> | undefined) => { status: number; payload: unknown } | null) | null = null;
 // Same knob for OpenRouter (a model whose reasoning is mandatory answers 400).
 let openrouterChatReply: ((body: Record<string, unknown> | undefined) => { status: number; payload: unknown } | null) | null = null;
+
+// And for TrustedRouter, where the accepted reasoning levels differ per model.
+let trustedrouterChatReply: ((body: Record<string, unknown> | undefined) => { status: number; payload: unknown } | null) | null = null;
 
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -93,8 +98,8 @@ async function startFake(kind: Kind): Promise<Fake> {
   const seen: Seen[] = [];
   const server = createServer(async (req, res) => {
     const body = await readBody(req);
-    const path = (req.url ?? '').split('?')[0]!;
-    seen.push({ method: req.method ?? '', path, auth: req.headers.authorization, body });
+    const [path = '', query = ''] = (req.url ?? '').split('?');
+    seen.push({ method: req.method ?? '', path, query, auth: req.headers.authorization, title: req.headers['x-title'] as string | undefined, body });
 
     if (kind === 'ollama') {
       if (req.method === 'GET' && path === '/api/tags') return json(res, 200, { models: [{ name: MODEL.ollama, size: 1 }] });
@@ -157,6 +162,21 @@ async function startFake(kind: Kind): Promise<Fake> {
       }
     }
 
+    if (kind === 'trustedrouter') {
+      // The catalogue is public and can be narrowed to the models that answer in text.
+      if (req.method === 'GET' && path === '/v1/models') {
+        const all = [{ id: MODEL.trustedrouter, output: 'text' }, { id: 'acme/painter', output: 'image' }, { id: 'openai/gpt-6-luna', output: 'text' }];
+        const wanted = new URLSearchParams(query).get('output_modalities');
+        return json(res, 200, { data: all.filter((m) => !wanted || m.output === wanted).map((m) => ({ id: m.id, architecture: { output_modalities: [m.output] } })) });
+      }
+      if (req.headers.authorization !== `Bearer ${TRUSTEDROUTER_KEY}`) return json(res, 401, { error: { message: 'Invalid API key', code: 401 } });
+      if (req.method === 'POST' && path === '/v1/chat/completions') {
+        const forced = trustedrouterChatReply?.(body);
+        if (forced) return json(res, forced.status, forced.payload);
+        return openAiChat(res, body);
+      }
+    }
+
     json(res, 404, { detail: 'Not Found' });
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
@@ -188,6 +208,7 @@ beforeAll(async () => {
   fakes.deepseek = await startFake('deepseek');
   fakes.gemini = await startFake('gemini');
   fakes.openrouter = await startFake('openrouter');
+  fakes.trustedrouter = await startFake('trustedrouter');
   const dbm = await import('../src/db.js');
   setSetting = dbm.setSetting;
   llm = await import('../src/coach/llm.js');
@@ -209,8 +230,10 @@ beforeEach(() => {
   process.env.DEEPSEEK_API_KEY = DEEPSEEK_KEY;
   process.env.GEMINI_API_KEY = GEMINI_KEY;
   process.env.OPENROUTER_API_KEY = OPENROUTER_KEY;
+  process.env.TRUSTEDROUTER_API_KEY = TRUSTEDROUTER_KEY;
   for (const name of COACH_VARS) delete process.env[name];
   openrouterChatReply = null;
+  trustedrouterChatReply = null;
   vllmModels = [{ id: MODEL.vllm }];
   geminiCatalog = [MODEL.gemini];
   geminiChatReply = null;
@@ -852,6 +875,98 @@ describe('OpenRouter', () => {
   });
 });
 
+describe('TrustedRouter', () => {
+  const root = () => `${fakes.trustedrouter.url}/v1`;
+  const posts = () => fakes.trustedrouter.seen.filter((r) => r.method === 'POST');
+  const refuse = (message: string) => ({ status: 400, payload: { error: { message, code: 400 } } });
+
+  it('lists the live text models, without sending the key to the public list', async () => {
+    const r = await llm.testConnection(root(), 'trustedrouter');
+    expect(r).toEqual({ ok: true, models: [{ name: MODEL.trustedrouter, size: 0 }, { name: 'openai/gpt-6-luna', size: 0 }] });
+    expect(fakes.trustedrouter.seen).toEqual([
+      { method: 'GET', path: '/v1/models', query: 'output_modalities=text&view=compact', auth: undefined, title: 'Patzer', body: undefined },
+    ]);
+  });
+
+  it('refuses to test without a key, and never calls out', async () => {
+    delete process.env.TRUSTEDROUTER_API_KEY;
+    setSetting('trustedrouter_api_key', '');
+    // Another provider's key is no substitute.
+    const r = await llm.testConnection(root(), 'trustedrouter');
+    expect(r).toEqual({ ok: false, error: 'trustedrouter_api_key_missing' });
+    expect(fakes.trustedrouter.seen).toHaveLength(0);
+  });
+
+  it('streams the coach and writes JSON reviews with its own key, reasoning off and the whole budget for the answer', async () => {
+    useProvider('trustedrouter', root());
+    let text = '';
+    await llm.chatStream([{ role: 'user', content: 'hi' }], (t) => { text += t; });
+    expect(text).toBe('Develop your knight.');
+    expect(await llm.chatJson([{ role: 'user', content: 'review' }])).toEqual({ summary: 'ok' });
+    expect(posts().map((r) => [r.path, r.auth, r.title])).toEqual([
+      ['/v1/chat/completions', `Bearer ${TRUSTEDROUTER_KEY}`, 'Patzer'],
+      ['/v1/chat/completions', `Bearer ${TRUSTEDROUTER_KEY}`, 'Patzer'],
+    ]);
+    expect(posts()[0]!.body).toMatchObject({ reasoning_effort: 'none', max_tokens: 220, stream: true });
+    expect(posts()[1]!.body).toMatchObject({ reasoning_effort: 'none', max_tokens: 1500, response_format: { type: 'json_object' } });
+    for (const p of posts()) expect(p.body).not.toHaveProperty('reasoning');
+  });
+
+  it('names Patzer to TrustedRouter only', async () => {
+    useProvider('openrouter', `${fakes.openrouter.url}/api/v1`);
+    await llm.testConnection(`${fakes.openrouter.url}/api/v1`, 'openrouter');
+    await llm.chatStream([{ role: 'user', content: 'hi' }], () => {});
+    expect(fakes.openrouter.seen.map((r) => r.title)).toEqual([undefined, undefined]);
+  });
+
+  it('asks for low effort when a model cannot turn reasoning off, and remembers it', async () => {
+    useProvider('trustedrouter', root());
+    setSetting('trustedrouter_model', 'acme/always-thinks');
+    trustedrouterChatReply = (body) => body?.reasoning_effort === 'none' ? refuse("reasoning_effort 'none' is not supported by this model") : null;
+    await llm.chatStream([{ role: 'user', content: 'hi' }], () => {});
+    expect(posts().map((r) => [r.body?.reasoning_effort, r.body?.max_tokens])).toEqual([['none', 220], ['low', 220 + 1024]]);
+
+    fakes.trustedrouter.seen.length = 0;
+    expect(await llm.chatJson([{ role: 'user', content: 'review' }])).toEqual({ summary: 'ok' });
+    expect(posts().map((r) => [r.body?.reasoning_effort, r.body?.max_tokens])).toEqual([['low', 1500 + 1024]]);
+  });
+
+  it('leaves the effort out for a model that takes neither "none" nor "low"', async () => {
+    trustedrouterChatReply = (body) => body?.reasoning_effort ? refuse('reasoning_effort must be one of: high, max') : null;
+    expect(await llm.testModel(root(), 'acme/high-or-max', 5000, 'trustedrouter')).toMatchObject({ ok: true, sample: 'OK' });
+    expect(posts().map((r) => r.body?.reasoning_effort)).toEqual(['none', 'low', undefined]);
+    // A smoke test sets no token limit, so none is added either.
+    expect(posts()[2]!.body).not.toHaveProperty('max_tokens');
+  });
+
+  it('does not retry a 400 that has nothing to do with reasoning', async () => {
+    useProvider('trustedrouter', root());
+    trustedrouterChatReply = () => refuse('acme/nope is not a valid model ID');
+    await expect(llm.chatStream([{ role: 'user', content: 'hi' }], () => {})).rejects.toThrow('llm_acme/nope is not a valid model ID');
+    expect(posts()).toHaveLength(1);
+  });
+
+  it('checks a model on TrustedRouter even when OpenRouter was seen serving the same id', async () => {
+    useProvider('openrouter', `${fakes.openrouter.url}/api/v1`);
+    expect(await llm.ensureModel(MODEL.openrouter)).toBe(true);
+    useProvider('trustedrouter', root());
+    expect(await llm.ensureModel(MODEL.openrouter)).toBe(false);
+    expect(paths(fakes.trustedrouter)).toEqual(['GET /v1/models']);
+  });
+
+  it('counts as configured only with a key, and defaults to the official endpoint and a cheap model', () => {
+    setSetting('llm_provider', 'trustedrouter');
+    setSetting('trustedrouter_url', '');
+    setSetting('trustedrouter_model', '');
+    expect(llm.llmConfigured()).toBe(true);
+    expect(llm.llmUrl()).toBe('https://api.trustedrouter.com/v1');
+    expect(llm.llmModel()).toBe('deepseek/deepseek-v4.1-flash');
+    delete process.env.TRUSTEDROUTER_API_KEY;
+    setSetting('trustedrouter_api_key', '');
+    expect(llm.llmConfigured()).toBe(false);
+  });
+});
+
 describe('a failing onChunk', () => {
   it('stops the stream instead of being read as a bad line', async () => {
     useProvider('gemini', fakes.gemini.url);
@@ -925,14 +1040,14 @@ describe('the coach from the environment', () => {
 
   beforeEach(() => {
     useProvider('ollama', 'http://saved.invalid:11434');
-    for (const p of ['vllm', 'lmstudio', 'deepseek', 'gemini', 'openrouter']) {
+    for (const p of ['vllm', 'lmstudio', 'deepseek', 'gemini', 'openrouter', 'trustedrouter']) {
       setSetting(`${p}_url`, `http://saved-${p}.invalid`);
       setSetting(`${p}_model`, `saved-${p}`);
     }
   });
   afterAll(() => {
     for (const name of COACH_VARS) delete process.env[name];
-    for (const p of ['ollama', 'vllm', 'lmstudio', 'deepseek', 'gemini', 'openrouter']) {
+    for (const p of ['ollama', 'vllm', 'lmstudio', 'deepseek', 'gemini', 'openrouter', 'trustedrouter']) {
       setSetting(`${p}_url`, '');
       setSetting(`${p}_model`, '');
     }
@@ -940,7 +1055,7 @@ describe('the coach from the environment', () => {
 
   for (const p of Object.keys(MODEL) as Kind[]) {
     it(`replaces the saved provider, URL and model with ${p}`, async () => {
-      const url = p === 'openrouter' ? `${fakes[p].url}/api/v1` : fakes[p].url;
+      const url = p === 'openrouter' ? `${fakes[p].url}/api/v1` : p === 'trustedrouter' ? `${fakes[p].url}/v1` : fakes[p].url;
       setEnv(p, url, MODEL[p]);
       expect([llm.llmProvider(), llm.llmUrl(), llm.llmModel()]).toEqual([p, url, MODEL[p]]);
       expect(await llm.testModel(url, MODEL[p])).toMatchObject({ ok: true });
@@ -1093,6 +1208,32 @@ describe('Admin → System test buttons', () => {
     setSetting('llm_provider', 'ollama');
   });
 
+  it('"Test" and "Test ALL models" work for TrustedRouter, with a key that is not saved yet', async () => {
+    delete process.env.TRUSTEDROUTER_API_KEY;
+    const url = `${fakes.trustedrouter.url}/v1`;
+    const t = await post('/test/ollama', { url, provider: 'trustedrouter', api_key: TRUSTEDROUTER_KEY });
+    expect(t.body).toMatchObject({ ok: true, models: [{ name: MODEL.trustedrouter }, { name: 'openai/gpt-6-luna' }] });
+    const all = await post('/test/ollama-models', { url, provider: 'trustedrouter', api_key: TRUSTEDROUTER_KEY });
+    expect(all.body).toMatchObject({ ok: true, results: [{ model: MODEL.trustedrouter, ok: true, sample: 'OK' }, { model: 'openai/gpt-6-luna', ok: true }] });
+  });
+
+  it('saves the TrustedRouter key and never returns it', async () => {
+    delete process.env.TRUSTEDROUTER_API_KEY;
+    const patch = await admin.request('/system', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ llm_provider: 'trustedrouter', trustedrouter_api_key: 'sk-tr-saved', trustedrouter_model: MODEL.trustedrouter, trustedrouter_url: '' }),
+    });
+    expect(patch.status).toBe(200);
+    const res = await admin.request('/system', { headers: { Cookie: adminCookie } });
+    const body = await res.json() as Record<string, unknown>;
+    expect(body).toMatchObject({ llm_provider: 'trustedrouter', trustedrouter_model: MODEL.trustedrouter, trustedrouter_url: '', trustedrouter_key_set: true, trustedrouter_env_override: false });
+    expect(JSON.stringify(body)).not.toContain('sk-tr-saved');
+    expect(llm.trustedrouterApiKey()).toBe('sk-tr-saved');
+    setSetting('trustedrouter_api_key', '');
+    setSetting('llm_provider', 'ollama');
+  });
+
   it('"Test ALL models" works for Ollama, DeepSeek and Gemini', async () => {
     const o = await post('/test/ollama-models', { url: fakes.ollama.url, provider: 'ollama' });
     expect(o.body).toMatchObject({ ok: true, results: [{ model: MODEL.ollama, ok: true }] });
@@ -1226,6 +1367,22 @@ describe('usage and cost', () => {
     expect(await llm.chatJson([{ role: 'user', content: 'review' }], { fallback: false, purpose: 'review' })).toEqual({ summary: 'ok' });
     expect(rows()).toEqual([expect.objectContaining({ provider: 'openrouter', input_tokens: 100, output_tokens: 40, cost_usd: 0.0123 })]);
     setSetting('openrouter_model', MODEL.openrouter);
+  });
+
+  it('asks TrustedRouter for streamed usage and records the cost it reports, in millionths of a dollar', async () => {
+    useProvider('trustedrouter', `${fakes.trustedrouter.url}/v1`);
+    await llm.chatStream([{ role: 'user', content: 'hi' }], () => {}, { fallback: false });
+    expect(fakes.trustedrouter.seen.find((s) => s.method === 'POST')?.body).toMatchObject({ stream_options: { include_usage: true } });
+    trustedrouterChatReply = () => ({ status: 200, payload: {
+      choices: [{ message: { content: '{"summary":"ok"}' } }],
+      usage: { prompt_tokens: 100, completion_tokens: 40, total_tokens: 140, cost_microdollars: 1200, total_cost_microdollars: 1250 },
+    } });
+    await llm.chatJson([{ role: 'user', content: 'review' }], { fallback: false, purpose: 'review' });
+    // A reply without a cost, for a model with no known price, stays unpriced.
+    expect(rows().map((r) => [r.provider, r.input_tokens, r.output_tokens, r.cost_usd])).toEqual([
+      ['trustedrouter', 33, 19, null],
+      ['trustedrouter', 100, 40, 0.00125],
+    ]);
   });
 
   it('records JSON reviews and model tests too', async () => {

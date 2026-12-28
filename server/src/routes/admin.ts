@@ -8,7 +8,7 @@ import { requireAdmin } from '../auth/middleware.js';
 import { hashPassword } from '../auth/passwords.js';
 import { destroyUserSessions, SESSION_COOKIE_NAME } from '../auth/sessions.js';
 import { connectionHint } from '../coach/connectionHint.js';
-import { coachEnv, testConnection, testModel, llmUrl, llmStats, llmProvider, llmModel, deepseekApiKey, geminiApiKey, openrouterApiKey, geminiReasoningEffort, type LlmProvider } from '../coach/llm.js';
+import { coachEnv, testConnection, testModel, llmUrl, llmStats, llmProvider, llmModel, deepseekApiKey, geminiApiKey, openrouterApiKey, trustedrouterApiKey, geminiReasoningEffort, type LlmProvider } from '../coach/llm.js';
 import { StockfishEngine } from '../chess/stockfish.js';
 import {
   TTS_CHOICES, TTS_FIELDS, TTS_SECRETS, TTS_SERVICES, TtsError, configuredServices, defaultChoice, forgetVoices,
@@ -293,6 +293,10 @@ router.get('/system', async (c) => {
     openrouter_model: getSetting('openrouter_model') ?? '',
     openrouter_key_set: !!openrouterApiKey(),
     openrouter_env_override: !!process.env.OPENROUTER_API_KEY,
+    trustedrouter_url: getSetting('trustedrouter_url') ?? '',
+    trustedrouter_model: getSetting('trustedrouter_model') ?? '',
+    trustedrouter_key_set: !!trustedrouterApiKey(),
+    trustedrouter_env_override: !!process.env.TRUSTEDROUTER_API_KEY,
     // COACH_* variables win over the saved settings (#132). The fields they
     // own show what is in force and are read-only in the UI.
     ...(env?.url ? { [`${env.provider}_url`]: env.url } : {}),
@@ -333,7 +337,7 @@ router.get('/system', async (c) => {
 });
 
 const systemSchema = z.object({
-  llm_provider: z.enum(['ollama', 'vllm', 'deepseek', 'lmstudio', 'gemini', 'openrouter']).optional(),
+  llm_provider: z.enum(['ollama', 'vllm', 'deepseek', 'lmstudio', 'gemini', 'openrouter', 'trustedrouter']).optional(),
   ollama_url: z.string().url().or(z.literal('')).optional(),
   ollama_model: z.string().optional(),
   vllm_url: z.string().url().or(z.literal('')).optional(),
@@ -352,6 +356,9 @@ const systemSchema = z.object({
   openrouter_url: z.string().url().or(z.literal('')).optional(),
   openrouter_model: z.string().optional(),
   openrouter_api_key: z.string().max(255).optional(),
+  trustedrouter_url: z.string().url().or(z.literal('')).optional(),
+  trustedrouter_model: z.string().optional(),
+  trustedrouter_api_key: z.string().max(255).optional(),
   stockfish_path: z.string().optional(),
   update_check_enabled: z.boolean().optional(),
   // Signup + email config
@@ -406,6 +413,9 @@ router.patch('/system', async (c) => {
   setStr('openrouter_url', d.openrouter_url);
   setStr('openrouter_model', d.openrouter_model);
   if (d.openrouter_api_key) setSetting('openrouter_api_key', d.openrouter_api_key);
+  setStr('trustedrouter_url', d.trustedrouter_url);
+  setStr('trustedrouter_model', d.trustedrouter_model);
+  if (d.trustedrouter_api_key) setSetting('trustedrouter_api_key', d.trustedrouter_api_key);
   // While the env var owns this one the UI field is read-only and submits the
   // env value back; storing it would leave that value behind after the var is
   // removed.
@@ -546,7 +556,7 @@ router.post('/test/tts', async (c) => {
 
 function bodyProvider(body: unknown): LlmProvider {
   const p = body && typeof body === 'object' && 'provider' in body ? (body as { provider?: unknown }).provider : undefined;
-  if (p === 'ollama' || p === 'vllm' || p === 'deepseek' || p === 'lmstudio' || p === 'gemini' || p === 'openrouter') return p;
+  if (p === 'ollama' || p === 'vllm' || p === 'deepseek' || p === 'lmstudio' || p === 'gemini' || p === 'openrouter' || p === 'trustedrouter') return p;
   return llmProvider();
 }
 

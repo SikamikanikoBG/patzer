@@ -6,7 +6,7 @@ import LlmUsage from './LlmUsage';
 import TextToSpeech, { type TextToSpeechHandle } from './TextToSpeech';
 
 interface SysSettings {
-  llm_provider?: 'ollama' | 'vllm' | 'deepseek' | 'lmstudio' | 'gemini' | 'openrouter';
+  llm_provider?: 'ollama' | 'vllm' | 'deepseek' | 'lmstudio' | 'gemini' | 'openrouter' | 'trustedrouter';
   ollama_url: string | null;
   ollama_model: string | null;
   vllm_url?: string | null;
@@ -27,6 +27,10 @@ interface SysSettings {
   openrouter_model?: string | null;
   openrouter_key_set?: boolean;
   openrouter_env_override?: boolean;
+  trustedrouter_url?: string | null;
+  trustedrouter_model?: string | null;
+  trustedrouter_key_set?: boolean;
+  trustedrouter_env_override?: boolean;
   // Which COACH_* environment variables are in force; their fields are read-only.
   coach_env?: { provider: boolean; url: boolean; model: boolean; api_key: boolean };
   stockfish_path: string | null;
@@ -118,13 +122,17 @@ export default function AdminSystem() {
   const [openrouterKey, setOpenrouterKey] = useState('');
   const [openrouterKeySet, setOpenrouterKeySet] = useState(false);
   const [openrouterEnvOverride, setOpenrouterEnvOverride] = useState(false);
+  // TrustedRouter — secret API key, same pattern as DeepSeek.
+  const [trustedrouterKey, setTrustedrouterKey] = useState('');
+  const [trustedrouterKeySet, setTrustedrouterKeySet] = useState(false);
+  const [trustedrouterEnvOverride, setTrustedrouterEnvOverride] = useState(false);
   const [authDisabled, setAuthDisabled] = useState(false);
 
   function loadSettings() {
     return api.get<SysSettings>('/api/admin/system').then((d) => {
       setAuthDisabled(!!d.auth_disabled);
       setS({
-        llm_provider: d.llm_provider === 'vllm' ? 'vllm' : d.llm_provider === 'deepseek' ? 'deepseek' : d.llm_provider === 'lmstudio' ? 'lmstudio' : d.llm_provider === 'gemini' ? 'gemini' : d.llm_provider === 'openrouter' ? 'openrouter' : 'ollama',
+        llm_provider: d.llm_provider === 'vllm' ? 'vllm' : d.llm_provider === 'deepseek' ? 'deepseek' : d.llm_provider === 'lmstudio' ? 'lmstudio' : d.llm_provider === 'gemini' ? 'gemini' : d.llm_provider === 'openrouter' ? 'openrouter' : d.llm_provider === 'trustedrouter' ? 'trustedrouter' : 'ollama',
         ollama_url: d.ollama_url ?? '', ollama_model: d.ollama_model ?? '',
         vllm_url: d.vllm_url ?? '', vllm_model: d.vllm_model ?? '',
         lmstudio_url: d.lmstudio_url ?? '', lmstudio_model: d.lmstudio_model ?? '',
@@ -139,6 +147,9 @@ export default function AdminSystem() {
         openrouter_url: d.openrouter_url ?? '', openrouter_model: d.openrouter_model ?? '',
         openrouter_key_set: !!d.openrouter_key_set,
         openrouter_env_override: !!d.openrouter_env_override,
+        trustedrouter_url: d.trustedrouter_url ?? '', trustedrouter_model: d.trustedrouter_model ?? '',
+        trustedrouter_key_set: !!d.trustedrouter_key_set,
+        trustedrouter_env_override: !!d.trustedrouter_env_override,
         coach_env: d.coach_env,
         stockfish_path: d.stockfish_path ?? '',
       });
@@ -173,6 +184,9 @@ export default function AdminSystem() {
       setOpenrouterKeySet(!!d.openrouter_key_set);
       setOpenrouterEnvOverride(!!d.openrouter_env_override);
       setOpenrouterKey('');
+      setTrustedrouterKeySet(!!d.trustedrouter_key_set);
+      setTrustedrouterEnvOverride(!!d.trustedrouter_env_override);
+      setTrustedrouterKey('');
       setHydrated(true);
     });
   }
@@ -214,33 +228,35 @@ export default function AdminSystem() {
   const coachEnv = s.coach_env;
   // The provider's own variable (DEEPSEEK_API_KEY, …) wins over COACH_API_KEY
   // and has its own note.
-  const ownKeyEnv = provider === 'deepseek' ? deepseekEnvOverride : provider === 'gemini' ? geminiEnvOverride : provider === 'openrouter' ? openrouterEnvOverride : false;
+  const ownKeyEnv = provider === 'deepseek' ? deepseekEnvOverride : provider === 'gemini' ? geminiEnvOverride : provider === 'openrouter' ? openrouterEnvOverride : provider === 'trustedrouter' ? trustedrouterEnvOverride : false;
   const keyFromCoachEnv = !!coachEnv?.api_key && !ownKeyEnv;
-  const activeUrl = provider === 'vllm' ? (s.vllm_url ?? '') : provider === 'lmstudio' ? (s.lmstudio_url ?? '') : provider === 'deepseek' ? (s.deepseek_url ?? '') : provider === 'gemini' ? (s.gemini_url ?? '') : provider === 'openrouter' ? (s.openrouter_url ?? '') : (s.ollama_url ?? '');
-  const activeModel = provider === 'vllm' ? (s.vllm_model ?? '') : provider === 'lmstudio' ? (s.lmstudio_model ?? '') : provider === 'deepseek' ? (s.deepseek_model ?? '') : provider === 'gemini' ? (s.gemini_model ?? '') : provider === 'openrouter' ? (s.openrouter_model ?? '') : (s.ollama_model ?? '');
+  const activeUrl = provider === 'vllm' ? (s.vllm_url ?? '') : provider === 'lmstudio' ? (s.lmstudio_url ?? '') : provider === 'deepseek' ? (s.deepseek_url ?? '') : provider === 'gemini' ? (s.gemini_url ?? '') : provider === 'openrouter' ? (s.openrouter_url ?? '') : provider === 'trustedrouter' ? (s.trustedrouter_url ?? '') : (s.ollama_url ?? '');
+  const activeModel = provider === 'vllm' ? (s.vllm_model ?? '') : provider === 'lmstudio' ? (s.lmstudio_model ?? '') : provider === 'deepseek' ? (s.deepseek_model ?? '') : provider === 'gemini' ? (s.gemini_model ?? '') : provider === 'openrouter' ? (s.openrouter_model ?? '') : provider === 'trustedrouter' ? (s.trustedrouter_model ?? '') : (s.ollama_model ?? '');
   // Hosted providers' URLs are optional — empty means the official endpoint.
   const HOSTED_DEFAULT_URL: Partial<Record<string, string>> = {
     deepseek: 'https://api.deepseek.com',
     gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
     openrouter: 'https://openrouter.ai/api/v1',
+    trustedrouter: 'https://api.trustedrouter.com/v1',
   };
-  const isHosted = provider === 'deepseek' || provider === 'gemini' || provider === 'openrouter';
+  const isHosted = provider === 'deepseek' || provider === 'gemini' || provider === 'openrouter' || provider === 'trustedrouter';
   const activeUrlForTest = isHosted ? (activeUrl || HOSTED_DEFAULT_URL[provider] || '') : activeUrl;
-  const activeKey = provider === 'gemini' ? geminiKey : provider === 'deepseek' ? deepseekKey : provider === 'openrouter' ? openrouterKey : undefined;
+  const activeKey = provider === 'gemini' ? geminiKey : provider === 'deepseek' ? deepseekKey : provider === 'openrouter' ? openrouterKey : provider === 'trustedrouter' ? trustedrouterKey : undefined;
   const keyMissingMsg = (err?: string) => err === 'gemini_api_key_missing' ? t('admin.geminiKeyMissing')
     : err === 'deepseek_api_key_missing' ? t('admin.deepseekKeyMissing')
     : err === 'openrouter_api_key_missing' ? t('admin.openrouterKeyMissing')
+    : err === 'trustedrouter_api_key_missing' ? t('admin.trustedrouterKeyMissing')
     : null;
-  const providerLabel = (p: string) => (p === 'ollama' ? 'Ollama' : p === 'vllm' ? 'vLLM' : p === 'lmstudio' ? 'LM Studio' : p === 'deepseek' ? 'DeepSeek' : p === 'openrouter' ? 'OpenRouter' : 'Google Gemini');
-  const urlLabel = provider === 'vllm' ? t('admin.vllmUrl') : provider === 'lmstudio' ? t('admin.lmstudioUrl') : provider === 'deepseek' ? t('admin.deepseekUrl') : provider === 'gemini' ? t('admin.geminiUrl') : provider === 'openrouter' ? t('admin.openrouterUrl') : t('admin.ollamaUrl');
-  const urlPlaceholder = provider === 'vllm' ? 'http://localhost:8000' : provider === 'lmstudio' ? 'http://localhost:1234' : provider === 'deepseek' ? 'https://api.deepseek.com' : provider === 'gemini' ? 'https://generativelanguage.googleapis.com/v1beta/openai' : provider === 'openrouter' ? 'https://openrouter.ai/api/v1' : 'http://localhost:11434';
-  const modelLabel = provider === 'vllm' ? t('admin.vllmModel') : provider === 'lmstudio' ? t('admin.lmstudioModel') : provider === 'deepseek' ? t('admin.deepseekModel') : provider === 'gemini' ? t('admin.geminiModel') : provider === 'openrouter' ? t('admin.openrouterModel') : t('admin.ollamaModel');
-  const modelPlaceholder = provider === 'vllm' ? 'Qwen3.8-27B' : provider === 'lmstudio' ? 'qwen2.5-7b-instruct' : provider === 'deepseek' ? 'deepseek-chat' : provider === 'gemini' ? 'gemini-3.8-flash' : provider === 'openrouter' ? 'deepseek/deepseek-v4-flash' : 'gemma3:27b';
+  const providerLabel = (p: string) => (p === 'ollama' ? 'Ollama' : p === 'vllm' ? 'vLLM' : p === 'lmstudio' ? 'LM Studio' : p === 'deepseek' ? 'DeepSeek' : p === 'openrouter' ? 'OpenRouter' : p === 'trustedrouter' ? 'TrustedRouter' : 'Google Gemini');
+  const urlLabel = provider === 'vllm' ? t('admin.vllmUrl') : provider === 'lmstudio' ? t('admin.lmstudioUrl') : provider === 'deepseek' ? t('admin.deepseekUrl') : provider === 'gemini' ? t('admin.geminiUrl') : provider === 'openrouter' ? t('admin.openrouterUrl') : provider === 'trustedrouter' ? t('admin.trustedrouterUrl') : t('admin.ollamaUrl');
+  const urlPlaceholder = provider === 'vllm' ? 'http://localhost:8000' : provider === 'lmstudio' ? 'http://localhost:1234' : provider === 'deepseek' ? 'https://api.deepseek.com' : provider === 'gemini' ? 'https://generativelanguage.googleapis.com/v1beta/openai' : provider === 'openrouter' ? 'https://openrouter.ai/api/v1' : provider === 'trustedrouter' ? 'https://api.trustedrouter.com/v1' : 'http://localhost:11434';
+  const modelLabel = provider === 'vllm' ? t('admin.vllmModel') : provider === 'lmstudio' ? t('admin.lmstudioModel') : provider === 'deepseek' ? t('admin.deepseekModel') : provider === 'gemini' ? t('admin.geminiModel') : provider === 'openrouter' ? t('admin.openrouterModel') : provider === 'trustedrouter' ? t('admin.trustedrouterModel') : t('admin.ollamaModel');
+  const modelPlaceholder = provider === 'vllm' ? 'Qwen3.8-27B' : provider === 'lmstudio' ? 'qwen2.5-7b-instruct' : provider === 'deepseek' ? 'deepseek-chat' : provider === 'gemini' ? 'gemini-3.8-flash' : provider === 'openrouter' ? 'deepseek/deepseek-v4-flash' : provider === 'trustedrouter' ? 'deepseek/deepseek-v4.1-flash' : 'gemma3:27b';
   function setActiveUrl(v: string) {
-    setS((cur) => provider === 'vllm' ? { ...cur, vllm_url: v } : provider === 'lmstudio' ? { ...cur, lmstudio_url: v } : provider === 'deepseek' ? { ...cur, deepseek_url: v } : provider === 'gemini' ? { ...cur, gemini_url: v } : provider === 'openrouter' ? { ...cur, openrouter_url: v } : { ...cur, ollama_url: v });
+    setS((cur) => provider === 'vllm' ? { ...cur, vllm_url: v } : provider === 'lmstudio' ? { ...cur, lmstudio_url: v } : provider === 'deepseek' ? { ...cur, deepseek_url: v } : provider === 'gemini' ? { ...cur, gemini_url: v } : provider === 'openrouter' ? { ...cur, openrouter_url: v } : provider === 'trustedrouter' ? { ...cur, trustedrouter_url: v } : { ...cur, ollama_url: v });
   }
   function setActiveModel(v: string) {
-    setS((cur) => provider === 'vllm' ? { ...cur, vllm_model: v } : provider === 'lmstudio' ? { ...cur, lmstudio_model: v } : provider === 'deepseek' ? { ...cur, deepseek_model: v } : provider === 'gemini' ? { ...cur, gemini_model: v } : provider === 'openrouter' ? { ...cur, openrouter_model: v } : { ...cur, ollama_model: v });
+    setS((cur) => provider === 'vllm' ? { ...cur, vllm_model: v } : provider === 'lmstudio' ? { ...cur, lmstudio_model: v } : provider === 'deepseek' ? { ...cur, deepseek_model: v } : provider === 'gemini' ? { ...cur, gemini_model: v } : provider === 'openrouter' ? { ...cur, openrouter_model: v } : provider === 'trustedrouter' ? { ...cur, trustedrouter_model: v } : { ...cur, ollama_model: v });
   }
 
   useEffect(() => { void loadSettings(); }, []);
@@ -271,7 +287,7 @@ export default function AdminSystem() {
         const ns = (r.models ?? []).map((m) => m.name).sort();
         setModels(ns);
         setOllamaStatus({ ok: true, msg: t('admin.modelsFound', { count: ns.length }) });
-        const preferredDefault = provider === 'gemini' ? 'gemini-3.8-flash' : provider === 'deepseek' ? 'deepseek-chat' : provider === 'openrouter' ? 'deepseek/deepseek-v4-flash' : undefined;
+        const preferredDefault = provider === 'gemini' ? 'gemini-3.8-flash' : provider === 'deepseek' ? 'deepseek-chat' : provider === 'openrouter' ? 'deepseek/deepseek-v4-flash' : provider === 'trustedrouter' ? 'deepseek/deepseek-v4.1-flash' : undefined;
         const picked = (preferredDefault && ns.includes(preferredDefault)) ? preferredDefault : ns[0];
         if (!activeModel && picked) setActiveModel(picked);
       } else {
@@ -301,6 +317,7 @@ export default function AdminSystem() {
       ...(deepseekKey ? { deepseek_api_key: deepseekKey } : {}),
       ...(geminiKey ? { gemini_api_key: geminiKey } : {}),
       ...(openrouterKey ? { openrouter_api_key: openrouterKey } : {}),
+      ...(trustedrouterKey ? { trustedrouter_api_key: trustedrouterKey } : {}),
     };
     // The field is read-only while the env var supplies it, so what it holds is
     // the env value — don't write that into the settings table.
@@ -309,6 +326,7 @@ export default function AdminSystem() {
     if (deepseekKey) { setDeepseekKeySet(true); setDeepseekKey(''); }
     if (geminiKey) { setGeminiKeySet(true); setGeminiKey(''); }
     if (openrouterKey) { setOpenrouterKeySet(true); setOpenrouterKey(''); }
+    if (trustedrouterKey) { setTrustedrouterKeySet(true); setTrustedrouterKey(''); }
     // This is the button people reach for. It used to save only the coach and
     // engine fields, so a changed signup mode was silently lost unless "Save
     // email settings" further down was clicked instead.
@@ -321,7 +339,7 @@ export default function AdminSystem() {
     if (!activeUrlForTest) return;
     // It tests every model the host serves, as the button says. On a hosted
     // provider that is one paid call per model (up to 30s each); Google serves
-    // dozens and OpenRouter hundreds — so say so before spending the admin's
+    // dozens, OpenRouter and TrustedRouter hundreds — so say so before spending the admin's
     // money and their minutes.
     if (isHosted) {
       const warning = models.length
@@ -373,8 +391,8 @@ export default function AdminSystem() {
           </div>
         </div>
         <div className="space-y-4 p-5">
-          <div className="inline-flex rounded-xl border border-ink-200 p-1 dark:border-ink-700">
-            {(['ollama', 'lmstudio', 'vllm', 'deepseek', 'gemini', 'openrouter'] as const).map((p) => (
+          <div className="inline-flex flex-wrap rounded-xl border border-ink-200 p-1 dark:border-ink-700">
+            {(['ollama', 'lmstudio', 'vllm', 'deepseek', 'gemini', 'openrouter', 'trustedrouter'] as const).map((p) => (
               <button
                 key={p}
                 onClick={() => setS({ ...s, llm_provider: p })}
@@ -450,6 +468,35 @@ export default function AdminSystem() {
                 <p className="mt-1 text-xs text-ink-400">{t('admin.openrouterKeySaved')}</p>
               ) : (
                 <p className="mt-1 text-xs text-ink-400">{t('admin.openrouterKeyHint')}</p>
+              )}
+            </div>
+          )}
+          {provider === 'trustedrouter' && (
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="label">{t('admin.trustedrouterKey')}</label>
+                <a
+                  href="https://trustedrouter.com/console/api-keys?utm_source=patzer"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-accent-600 hover:underline"
+                >
+                  {t('admin.getTrustedrouterKey')} ↗
+                </a>
+              </div>
+              <input className="input" type="password" autoComplete="new-password" value={trustedrouterKey} disabled={keyFromCoachEnv}
+                onChange={(e) => {
+                  setTrustedrouterKey(e.target.value);
+                  if (ollamaStatus && !ollamaStatus.ok) setOllamaStatus(null);
+                }} placeholder={trustedrouterKeySet ? '••••••••' : 'sk-tr-…'} />
+              {keyFromCoachEnv ? (
+                <EnvNote name="COACH_API_KEY" />
+              ) : trustedrouterEnvOverride ? (
+                <p className="mt-1 flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400"><AlertCircle className="h-3.5 w-3.5" /> {t('admin.trustedrouterKeyEnv')}</p>
+              ) : trustedrouterKeySet && !trustedrouterKey ? (
+                <p className="mt-1 text-xs text-ink-400">{t('admin.trustedrouterKeySaved')}</p>
+              ) : (
+                <p className="mt-1 text-xs text-ink-400">{t('admin.trustedrouterKeyHint')}</p>
               )}
             </div>
           )}

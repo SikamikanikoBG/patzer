@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **TrustedRouter as a coach provider.** One key reaches the models of many vendors through [TrustedRouter](https://trustedrouter.com/?utm_source=patzer)'s OpenAI-compatible API, set up like OpenRouter in Admin → System, with `COACH_PROVIDER=trustedrouter` or with `TRUSTEDROUTER_API_KEY`. The model list is the live one, reasoning is kept as low as the model allows, and the cost TrustedRouter reports is what the usage panel shows. Requests to TrustedRouter carry `X-Title: Patzer`, so it can tell that they come from Patzer.
+
 ## [7.44.1] — 2026-12-28
 
 ### Security

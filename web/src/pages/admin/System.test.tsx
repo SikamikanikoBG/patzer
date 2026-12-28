@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -217,6 +217,48 @@ describe('Admin → System → model', () => {
     expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('OpenRouter'));
     expect(post).not.toHaveBeenCalledWith('/api/admin/test/ollama-models', expect.anything());
     confirmSpy.mockRestore();
+  });
+
+  it('lists TrustedRouter models with no URL typed, prefers DeepSeek V4.1 Flash, and saves the typed key', async () => {
+    post.mockImplementation(async (path: string) => path === '/api/admin/test/ollama'
+      ? { ok: true, models: [{ name: 'anthropic/claude-haiku-5.5' }, { name: 'deepseek/deepseek-v4.1-flash' }] }
+      : { ok: true });
+    await renderLoaded();
+    fireEvent.click(await screen.findByRole('button', { name: 'TrustedRouter' }));
+    expect(await screen.findByDisplayValue('deepseek/deepseek-v4.1-flash')).toBeDefined();
+    expect(post).toHaveBeenCalledWith(
+      '/api/admin/test/ollama',
+      expect.objectContaining({ provider: 'trustedrouter', url: 'https://api.trustedrouter.com/v1' }),
+    );
+    expect(screen.getByText('TrustedRouter-URL (optional)')).toBeDefined();
+    expect(screen.getByRole('link', { name: /TrustedRouter/ }).getAttribute('href')).toBe('https://trustedrouter.com/console/api-keys?utm_source=patzer');
+
+    fireEvent.change(screen.getByPlaceholderText('sk-tr-…'), { target: { value: 'sk-tr-typed' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Testen' })[0]!);
+    expect(post).toHaveBeenLastCalledWith(
+      '/api/admin/test/ollama',
+      expect.objectContaining({ provider: 'trustedrouter', api_key: 'sk-tr-typed' }),
+    );
+  });
+
+  it('keeps the key typed for TrustedRouter out of requests to OpenRouter', async () => {
+    post.mockImplementation(async () => ({ ok: true, models: [] }));
+    await renderLoaded();
+    fireEvent.click(await screen.findByRole('button', { name: 'TrustedRouter' }));
+    fireEvent.change(await screen.findByPlaceholderText('sk-tr-…'), { target: { value: 'sk-tr-typed' } });
+    post.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'OpenRouter' }));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(JSON.stringify(post.mock.calls)).not.toContain('sk-tr-typed');
+  });
+
+  it('shows localized error message when the TrustedRouter API key is missing', async () => {
+    post.mockImplementation(async (path: string) => path === '/api/admin/test/ollama'
+      ? { ok: false, error: 'trustedrouter_api_key_missing' }
+      : { ok: true });
+    await renderLoaded();
+    fireEvent.click(await screen.findByRole('button', { name: 'TrustedRouter' }));
+    expect(await screen.findByText('Ein TrustedRouter-API-Schlüssel ist erforderlich. Gib deinen Schlüssel ein oder speichere ihn zuerst.')).toBeDefined();
   });
 
   it('renders reasoning effort selector with none by default and detailed explanation', async () => {

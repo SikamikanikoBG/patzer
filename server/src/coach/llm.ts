@@ -2,7 +2,7 @@ import { getSetting } from '../db.js';
 import { recordUsage, usageFromOllama, usageFromOpenAi, type LlmPurpose, type LlmUsage } from './usage.js';
 import { coachTraceMessages, startCoachSpan, visibleCoachText } from './traces.js';
 
-export const LLM_PROVIDERS = ['ollama', 'vllm', 'deepseek', 'lmstudio', 'gemini', 'openrouter'] as const;
+export const LLM_PROVIDERS = ['ollama', 'vllm', 'deepseek', 'lmstudio', 'gemini', 'openrouter', 'trustedrouter'] as const;
 export type LlmProvider = (typeof LLM_PROVIDERS)[number];
 
 // The coach from the environment (#132), for installs set up by compose alone.
@@ -214,6 +214,44 @@ async function openRouterReasoningRetry(
   return { res: retry, detail: (await readApiError(retry)) ?? detail };
 }
 
+// TrustedRouter is a gateway of the same kind, with two differences. The effort
+// is the OpenAI field `reasoning_effort`, and "none" is refused by the models
+// that don't list it. So the coach asks for "none", then for "low", and then
+// leaves the field out, because a few models take only the higher levels. What a
+// model accepted is remembered, so later calls don't pay for the round-trips.
+const TRUSTEDROUTER_EFFORTS = ['none', 'low', undefined] as const;
+const TRUSTEDROUTER_REASONING_RESERVE = 1024;
+const trustedRouterEffortStep = new Map<string, number>();
+
+function trustedRouterBody(body: Record<string, unknown>, step: number): Record<string, unknown> {
+  const out = { ...body };
+  const effort = TRUSTEDROUTER_EFFORTS[step];
+  if (effort) out.reasoning_effort = effort;
+  if (step > 0 && typeof out.max_tokens === 'number') out.max_tokens += TRUSTEDROUTER_REASONING_RESERVE;
+  return out;
+}
+
+/** Send a chat request to TrustedRouter with as little reasoning as the model
+ *  allows. Like the retries above, returns the response to go on with, plus the
+ *  error detail when its body has already been read. */
+async function sendToTrustedRouter(
+  body: Record<string, unknown>,
+  model: string,
+  send: (b: Record<string, unknown>) => Promise<Response>,
+): Promise<{ res: Response; detail: string | null }> {
+  let step = trustedRouterEffortStep.get(model) ?? 0;
+  let res = await send(trustedRouterBody(body, step));
+  while (res.status === 400) {
+    const detail = await readApiError(res);
+    const last = step === TRUSTEDROUTER_EFFORTS.length - 1;
+    if (last || !detail || !REASONING_REJECTED.test(detail)) return { res, detail };
+    step += 1;
+    res = await send(trustedRouterBody(body, step));
+  }
+  if (res.ok) trustedRouterEffortStep.set(model, step);
+  return { res, detail: null };
+}
+
 // Filter to chat/completion-capable models for the coach. Google AI Studio's /models endpoint
 // returns the entire model catalog (~65 entries including embeddings, imagen, veo, TTS, transcribe,
 // real-time WebSocket live models, and deprecated models) which throw HTTP 404/400 if sent to /chat/completions.
@@ -276,6 +314,13 @@ const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai';
 // from one account. Same shape as DeepSeek: default URL, Bearer key.
 const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
 
+// TrustedRouter is a hosted OpenAI-compatible gateway as well, with the same
+// kind of model ids; its gateways run in attested confidential computing.
+const TRUSTEDROUTER_BASE = 'https://api.trustedrouter.com/v1';
+// The full catalogue is about 2.5 MB. This asks for its short form, and only for
+// the models that answer in text, so the list arrives within the timeout.
+const TRUSTEDROUTER_MODELS_QUERY = '?output_modalities=text&view=compact';
+
 export interface LlmModel { name: string; size: number; details?: { parameter_size?: string } }
 
 export function llmProvider(): LlmProvider {
@@ -285,6 +330,7 @@ export function llmProvider(): LlmProvider {
   if (p === 'lmstudio') return 'lmstudio';
   if (p === 'gemini') return 'gemini';
   if (p === 'openrouter') return 'openrouter';
+  if (p === 'trustedrouter') return 'trustedrouter';
   return 'ollama';
 }
 
@@ -306,12 +352,19 @@ export function openrouterApiKey(): string | null {
   return process.env.OPENROUTER_API_KEY || coachEnvKey('openrouter') || getSetting('openrouter_api_key') || null;
 }
 
+// TrustedRouter API key — env wins (Docker secrets), DB setting as fallback.
+// Never returned to the client; the admin surface only reports whether one is set.
+export function trustedrouterApiKey(): string | null {
+  return process.env.TRUSTEDROUTER_API_KEY || coachEnvKey('trustedrouter') || getSetting('trustedrouter_api_key') || null;
+}
+
 // The key to send. Hosted providers need one; the local ones only have one when
 // COACH_API_KEY gives it (a vLLM behind a key, or any OpenAI-compatible server).
 function providerApiKey(provider: LlmProvider): string | null {
   if (provider === 'deepseek') return deepseekApiKey();
   if (provider === 'gemini') return geminiApiKey();
   if (provider === 'openrouter') return openrouterApiKey();
+  if (provider === 'trustedrouter') return trustedrouterApiKey();
   return coachEnvKey(provider);
 }
 
@@ -328,6 +381,7 @@ export function llmUrl(): string | null {
     : p === 'deepseek' ? (getSetting('deepseek_url') || DEEPSEEK_BASE)
     : p === 'gemini' ? (getSetting('gemini_url') || GEMINI_BASE)
     : p === 'openrouter' ? (getSetting('openrouter_url') || OPENROUTER_BASE)
+    : p === 'trustedrouter' ? (getSetting('trustedrouter_url') || TRUSTEDROUTER_BASE)
     : p === 'lmstudio' ? getSetting('lmstudio_url')
     : getSetting('ollama_url');
   return url ? url.replace(/\/$/, '') : null;
@@ -340,6 +394,7 @@ export function llmConfigured(): boolean {
   if (llmProvider() === 'deepseek') return !!deepseekApiKey();
   if (llmProvider() === 'gemini') return !!geminiApiKey();
   if (llmProvider() === 'openrouter') return !!openrouterApiKey();
+  if (llmProvider() === 'trustedrouter') return !!trustedrouterApiKey();
   return !!llmUrl();
 }
 
@@ -357,6 +412,8 @@ export function llmModel(): string {
   // A cheap, fast model that follows the JSON schema well; its reasoning is
   // switched off per request (applyOpenRouterReasoning).
   if (p === 'openrouter') return getSetting('openrouter_model') || 'deepseek/deepseek-v4-flash';
+  // The same family there, in the version whose reasoning can be switched off.
+  if (p === 'trustedrouter') return getSetting('trustedrouter_model') || 'deepseek/deepseek-v4.1-flash';
   return getSetting('ollama_model') || 'gemma3:1b';
 }
 
@@ -367,7 +424,8 @@ export function llmFallbackModels(): string[] {
 }
 
 // Module-level: which models we've already verified are pulled/served this
-// server lifetime. Avoids hitting the models endpoint on every call.
+// server lifetime. Avoids hitting the models endpoint on every call. Kept per
+// provider: OpenRouter and TrustedRouter use the same ids for many models.
 const verifiedModels = new Set<string>();
 // p95 latency ring buffer for the admin /system surface.
 const latencyRing: number[] = [];
@@ -389,18 +447,18 @@ export function llmStats(): { count: number; p95Ms: number | null; lastError: st
 let lastError: string | null = null;
 let lastModelUsed: string | null = null;
 
-// OpenAI-compatible providers (vLLM, LM Studio, DeepSeek, Gemini, OpenRouter) speak the same dialect; these
+// OpenAI-compatible providers (vLLM, LM Studio, DeepSeek, Gemini, OpenRouter, TrustedRouter) speak the same dialect; these
 // helpers centralize the two places they differ — where the API root is and
-// the auth header (DeepSeek, Gemini and OpenRouter need a Bearer key, vLLM/LM Studio are usually unauthenticated).
+// the auth header (DeepSeek, Gemini, OpenRouter and TrustedRouter need a Bearer key, vLLM/LM Studio are usually unauthenticated).
 //
 // The vLLM / LM Studio URL is the bare server (`http://host:8000` or `http://localhost:1234`)
 // and its routes live under `/v1` — for models *and* chat. 7.15.0 dropped the `/v1` from the model
 // list, which broke "Test" on every existing vLLM setup, and adding `/v1` to
 // the URL as a workaround then broke chat (`/v1/v1/…`). A URL that already
 // ends in `/v1` is accepted, since that is how OpenAI base URLs are usually
-// written. DeepSeek, Gemini and OpenRouter URLs are already the API root. server/test/llm-providers
+// written. DeepSeek, Gemini, OpenRouter and TrustedRouter URLs are already the API root. server/test/llm-providers
 // pins every route.
-type OpenAiLike = 'vllm' | 'deepseek' | 'lmstudio' | 'gemini' | 'openrouter';
+type OpenAiLike = 'vllm' | 'deepseek' | 'lmstudio' | 'gemini' | 'openrouter' | 'trustedrouter';
 function isOpenAiLike(p: LlmProvider): p is OpenAiLike {
   return p !== 'ollama';
 }
@@ -411,10 +469,13 @@ export function openAiRoot(url: string, provider: OpenAiLike): string {
 function openAiEndpoint(base: string, provider: OpenAiLike, path: 'models' | 'chat/completions' = 'chat/completions'): string {
   return `${openAiRoot(base, provider)}/${path}`;
 }
+// Tells TrustedRouter which app a request comes from. No other provider gets it.
+const TRUSTEDROUTER_APP = { 'X-Title': 'Patzer' };
 function openAiHeaders(provider: OpenAiLike, apiKey?: string): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
   const key = apiKey || providerApiKey(provider);
   if (key) h.Authorization = `Bearer ${key}`;
+  if (provider === 'trustedrouter') Object.assign(h, TRUSTEDROUTER_APP);
   return h;
 }
 
@@ -426,11 +487,12 @@ export async function testConnection(url: string, provider: LlmProvider = llmPro
   const base = url.replace(/\/$/, '');
   try {
     if (isOpenAiLike(provider)) {
-      const hosted = provider === 'deepseek' || provider === 'gemini' || provider === 'openrouter';
+      const hosted = provider === 'deepseek' || provider === 'gemini' || provider === 'openrouter' || provider === 'trustedrouter';
       const key = apiKey || providerApiKey(provider);
       if (hosted && !key) return { ok: false, error: `${provider}_api_key_missing` };
-      const res = await fetch(openAiEndpoint(base, provider, 'models'), {
-        headers: key ? { Authorization: `Bearer ${key}` } : undefined,
+      // TrustedRouter's list is public, so the key stays here.
+      const res = await fetch(openAiEndpoint(base, provider, 'models') + (provider === 'trustedrouter' ? TRUSTEDROUTER_MODELS_QUERY : ''), {
+        headers: provider === 'trustedrouter' ? TRUSTEDROUTER_APP : key ? { Authorization: `Bearer ${key}` } : undefined,
         signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) {
@@ -470,17 +532,18 @@ export async function testConnection(url: string, provider: LlmProvider = llmPro
  *  positive results so repeated calls are cheap. Returns false on any error
  *  (caller falls back to next model). */
 export async function ensureModel(model: string): Promise<boolean> {
-  if (verifiedModels.has(model)) return true;
+  const provider = llmProvider();
+  const verified = `${provider}:${model}`;
+  if (verifiedModels.has(verified)) return true;
   const url = llmUrl();
   if (!url) return false;
-  const provider = llmProvider();
   const res = await testConnection(url, provider);
   if (!res.ok) return false;
   // testConnection already normalizes the names it returns for Gemini;
   // only strip the prefix when talking to Gemini.
   const want = provider === 'gemini' ? model.replace(/^models\//, '') : model;
   const ok = res.models.some((m) => m.name === want || m.name.split(':')[0] === want.split(':')[0]);
-  if (ok) verifiedModels.add(model);
+  if (ok) verifiedModels.add(verified);
   return ok;
 }
 
@@ -511,7 +574,7 @@ interface ChatOpts extends UsageTag {
 // Asked of the paid providers only: vLLM and LM Studio cost nothing, and an
 // older build of either may reject a field it doesn't know.
 function wantStreamUsage(body: Record<string, unknown>, provider: LlmProvider): void {
-  if (provider === 'gemini' || provider === 'deepseek' || provider === 'openrouter') body.stream_options = { include_usage: true };
+  if (provider === 'gemini' || provider === 'deepseek' || provider === 'openrouter' || provider === 'trustedrouter') body.stream_options = { include_usage: true };
 }
 
 function record(provider: LlmProvider, model: string, tag: UsageTag, usage: LlmUsage | null): void {
@@ -579,8 +642,9 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
         body: JSON.stringify(b),
         signal: ac.signal,
       });
-      let res = await send(body);
-      let detail: string | null = null;
+      let { res, detail } = provider === 'trustedrouter'
+        ? await sendToTrustedRouter(body, model, send)
+        : { res: await send(body), detail: null as string | null };
       if (provider === 'gemini') ({ res, detail } = await geminiReasoningRetry(res, body, send));
       if (provider === 'openrouter') ({ res, detail } = await openRouterReasoningRetry(res, body, send));
       if (!res.ok || !res.body) {
@@ -735,8 +799,9 @@ export async function chatJson<T = unknown>(
         body: JSON.stringify(b),
         signal: ac.signal,
       });
-      let res = await send(body);
-      let detail: string | null = null;
+      let { res, detail } = provider === 'trustedrouter'
+        ? await sendToTrustedRouter(body, model, send)
+        : { res: await send(body), detail: null as string | null };
       if (provider === 'gemini') ({ res, detail } = await geminiReasoningRetry(res, body, send));
       if (provider === 'openrouter') ({ res, detail } = await openRouterReasoningRetry(res, body, send));
       if (!res.ok) {
@@ -838,8 +903,9 @@ export async function testModel(url: string, model: string, timeoutMs = 30_000, 
         body: JSON.stringify(b),
         signal: AbortSignal.timeout(timeoutMs),
       });
-      let res = await send(body);
-      let detail: string | null = null;
+      let { res, detail } = provider === 'trustedrouter'
+        ? await sendToTrustedRouter(body, model, send)
+        : { res: await send(body), detail: null as string | null };
       if (provider === 'gemini') ({ res, detail } = await geminiReasoningRetry(res, body, send));
       if (provider === 'openrouter') ({ res, detail } = await openRouterReasoningRetry(res, body, send));
       const latencyMs = Date.now() - start;

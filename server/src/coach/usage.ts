@@ -18,7 +18,8 @@ export interface LlmUsage {
   inputTokens: number;
   /** Tokens billed as output: the answer plus any hidden thinking. */
   outputTokens: number;
-  /** USD the provider says it charged (OpenRouter's `usage.cost`), when it says. */
+  /** USD the provider says it charged (OpenRouter's `usage.cost`,
+   *  TrustedRouter's `usage.total_cost_microdollars`), when it says. */
   costUsd?: number;
 }
 
@@ -120,7 +121,8 @@ export function costUsd(price: Price | null, usage: LlmUsage): number | null {
  * bills it as output, so billed output is `total - prompt` whenever the total
  * is present. DeepSeek, vLLM and LM Studio report total = prompt + completion,
  * where the same formula gives plain completion tokens. OpenRouter counts
- * reasoning inside completion_tokens and adds the billed `cost` in USD.
+ * reasoning inside completion_tokens and adds the billed `cost` in USD;
+ * TrustedRouter adds it in millionths of a dollar.
  */
 export function usageFromOpenAi(u: unknown): LlmUsage | null {
   if (!u || typeof u !== 'object') return null;
@@ -130,7 +132,8 @@ export function usageFromOpenAi(u: unknown): LlmUsage | null {
   const output = typeof t === 'number' && t >= input ? t - input : completion;
   if (!input && !output) return null;
   const usage: LlmUsage = { inputTokens: input, outputTokens: Math.max(output, completion) };
-  const cost = (u as Record<string, unknown>).cost;
+  const { cost: usd, total_cost_microdollars: micro } = u as Record<string, unknown>;
+  const cost = typeof micro === 'number' ? micro / 1_000_000 : usd;
   if (typeof cost === 'number' && Number.isFinite(cost) && cost >= 0) usage.costUsd = cost;
   return usage;
 }
