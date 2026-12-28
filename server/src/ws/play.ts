@@ -6,8 +6,7 @@ import { resolveTimeControl } from '../chess/timeClass.js';
 import { applyTakeback } from '../chess/takeback.js';
 import { clocksNow, stopClock, timeLeftMs, timeoutOutcome, watchClock } from '../chess/clock.js';
 import { persistLiveBotGame, clearLiveBotGame, loadLiveBotGame, type LiveHint, type LiveHints } from '../chess/liveBotGames.js';
-import { lookupUser, SESSION_COOKIE_NAME } from '../auth/sessions.js';
-import { wsHandshakeAllowed } from '../auth/hostGuard.js';
+import { handshakeUser, MAX_MESSAGE_BYTES, readMessage } from './handshake.js';
 import { StockfishEngine, type PlayEngine } from '../chess/stockfish.js';
 import { hintBudget, searchHint, startAnalysisEngine, stopHintSearch } from '../chess/hintSearch.js';
 import { db } from '../db.js';
@@ -222,17 +221,6 @@ function send(ws: WebSocket, type: string, data: Record<string, unknown> = {}) {
   if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ type, ...data }));
 }
 
-function parseCookies(header: string | undefined): Record<string, string> {
-  if (!header) return {};
-  const out: Record<string, string> = {};
-  for (const part of header.split(';')) {
-    const idx = part.indexOf('=');
-    if (idx < 0) continue;
-    out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
-  }
-  return out;
-}
-
 async function ensureAnalysisEngine(holder: { analysisEngine: PlayEngine | null }, makeEngine: EngineFactory): Promise<PlayEngine> {
   // One that crashed or was written off stays in the holder; asking it again
   // would fail for the rest of the game.
@@ -327,23 +315,13 @@ async function quickClassify(args: {
 
 /** `makeEngine` is there for the tests, which run on a fake. */
 export function attachPlayWebSocket(server: Server, makeEngine: EngineFactory = () => new StockfishEngine()) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
   startTimeoutSweep();
 
   server.on('upgrade', (req, socket, head) => {
     if (!req.url?.startsWith('/ws/play')) return;
-    if (!wsHandshakeAllowed(req)) {
-      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
-      socket.destroy();
-      return;
-    }
-    const cookies = parseCookies(req.headers.cookie);
-    const user = lookupUser(cookies[SESSION_COOKIE_NAME]);
-    if (!user) {
-      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-      socket.destroy();
-      return;
-    }
+    const user = handshakeUser(req, socket);
+    if (!user) return;
     wss.handleUpgrade(req, socket, head, (ws) => {
       routeConnection(ws, user, req, makeEngine);
     });
@@ -351,6 +329,8 @@ export function attachPlayWebSocket(server: Server, makeEngine: EngineFactory = 
 }
 
 function routeConnection(ws: WebSocket, user: AuthedUser, req: IncomingMessage, makeEngine: EngineFactory) {
+  // Without a listener a malformed frame would take the server down.
+  ws.on('error', () => ws.terminate());
   const url = new URL(req.url ?? '/', 'http://localhost');
   const gameParam = url.searchParams.get('game');
   if (gameParam) {
@@ -360,9 +340,9 @@ function routeConnection(ws: WebSocket, user: AuthedUser, req: IncomingMessage, 
       ws.close();
       return;
     }
-    handlePvpConnection(ws, user, gameId, makeEngine);
+    handlePvpConnection(ws, user, gameId, makeEngine).catch((err) => { console.error('[pvp] connection failed', err); ws.terminate(); });
   } else {
-    handleBotConnection(ws, user, makeEngine);
+    handleBotConnection(ws, user, makeEngine).catch((err) => { console.error('[bot] connection failed', err); ws.terminate(); });
   }
 }
 
@@ -463,8 +443,8 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser, makeEngine: 
   send(ws, 'hello', { user: { id: user.id, username: user.username, display_name: user.profile.display_name } });
 
   ws.on('message', async (raw) => {
-    let msg: Record<string, unknown>;
-    try { msg = JSON.parse(raw.toString()); } catch { return; }
+    const msg = readMessage(raw);
+    if (!msg) return;
     const type = msg.type as string;
 
     try {
@@ -1066,8 +1046,8 @@ async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: numb
   }
 
   ws.on('message', async (raw) => {
-    let msg: Record<string, unknown>;
-    try { msg = JSON.parse(raw.toString()); } catch { return; }
+    const msg = readMessage(raw);
+    if (!msg) return;
     const type = msg.type as string;
 
     if (!session) return;

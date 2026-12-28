@@ -1,22 +1,10 @@
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Server } from 'node:http';
-import { lookupUser, SESSION_COOKIE_NAME } from '../auth/sessions.js';
-import { wsHandshakeAllowed } from '../auth/hostGuard.js';
+import { handshakeUser, MAX_MESSAGE_BYTES } from './handshake.js';
 import type { AuthedUser } from '../types.js';
 
 // In-memory presence: user_id → set of connected lobby WebSockets.
 const presence = new Map<number, Set<WebSocket>>();
-
-function parseCookies(header: string | undefined): Record<string, string> {
-  if (!header) return {};
-  const out: Record<string, string> = {};
-  for (const part of header.split(';')) {
-    const idx = part.indexOf('=');
-    if (idx < 0) continue;
-    out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
-  }
-  return out;
-}
 
 export function isOnline(userId: number): boolean {
   const set = presence.get(userId);
@@ -48,22 +36,12 @@ export function broadcastPresence() {
 }
 
 export function attachLobbyWebSocket(server: Server) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
 
   server.on('upgrade', (req, socket, head) => {
     if (!req.url?.startsWith('/ws/lobby')) return;
-    if (!wsHandshakeAllowed(req)) {
-      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
-      socket.destroy();
-      return;
-    }
-    const cookies = parseCookies(req.headers.cookie);
-    const user = lookupUser(cookies[SESSION_COOKIE_NAME]);
-    if (!user) {
-      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-      socket.destroy();
-      return;
-    }
+    const user = handshakeUser(req, socket);
+    if (!user) return;
     wss.handleUpgrade(req, socket, head, (ws) => {
       handleConnection(ws, user);
     });

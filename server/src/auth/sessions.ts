@@ -32,9 +32,11 @@ function verifySigned(signed: string): string | null {
   if (parts.length !== 2) return null;
   const [token, sig] = parts;
   if (!token || !sig) return null;
-  const expected = sign(token);
-  if (sig.length !== expected.length) return null;
-  if (!timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(expected, 'hex'))) return null;
+  // Compared as bytes: a signature that isn't hex decodes to fewer of them, and
+  // timingSafeEqual throws on different lengths.
+  const given = Buffer.from(sig, 'hex');
+  const expected = Buffer.from(sign(token), 'hex');
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   return token;
 }
 
