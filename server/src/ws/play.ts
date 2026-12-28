@@ -231,7 +231,9 @@ function parseCookies(header: string | undefined): Record<string, string> {
 }
 
 async function ensureAnalysisEngine(holder: { analysisEngine: StockfishEngine | null }): Promise<StockfishEngine> {
-  if (holder.analysisEngine) return holder.analysisEngine;
+  // One that crashed or was written off stays in the holder; asking it again
+  // would fail for the rest of the game.
+  if (holder.analysisEngine?.isReady()) return holder.analysisEngine;
   const e = new StockfishEngine();
   await startAnalysisEngine(e);
   holder.analysisEngine = e;
