@@ -234,6 +234,51 @@ await A.screenshot({ path: `${SHOTS}/pvp-premoved-check.png` });
 await move(B, 'd8', 'd5', 'black');
 ok((await A.locator('text=Qxd5').count()) > 0, 'and the game goes on');
 
+// --- an invitation from a profile, while the last game is still on screen ---
+// The sender picks their own colour, and accepting opens the new game for both.
+// Before 7.46.0 the sender got the other colour, and a player still on an old
+// game kept looking at the old board.
+const oldPlies = await B.locator('[data-ply]').count();
+const profile = await ctxA.newPage();
+await profile.goto(`${BASE}/players/${bobId}`);
+await profile.getByRole('button', { name: 'White', exact: true }).click();
+await profile.getByRole('button', { name: /send challenge/i }).click();
+await B.getByRole('button', { name: /^accept$/i }).first().click({ timeout: 10000 });
+await B.waitForTimeout(3000);
+const newId = Number(new URL(B.url()).searchParams.get('game'));
+ok(newId !== bobGame && oldPlies > 0 && await B.locator('[data-ply]').count() === 0, 'accepting opens the new game over the old one');
+ok(await B.locator('.orientation-black').count() > 0 && await A.locator('.orientation-white').count() > 0, 'the sender asked for White and plays White');
+await move(A, 'd2', 'd4', 'white');
+await B.waitForTimeout(1000);
+ok(await B.locator('[data-ply]').filter({ hasText: 'd4' }).count() > 0, 'and both are in the same new game');
+
+// --- the blunder warning never holds up a move -----------------------------
+// It checks a move before it is played. When the answer never came, the board
+// stayed locked on "Checking…" (reported 2026-12-28).
+db.prepare('UPDATE profiles SET blunder_warning = 1').run();
+let checks: 'unanswered' | 'drop' = 'unanswered';
+await B.routeWebSocket(/\/ws\/play/, (ws) => {
+  const server = ws.connectToServer();
+  server.onMessage((m) => { if (!String(m).includes('"preview_result"')) ws.send(m); });
+  ws.onMessage((m) => {
+    if (checks === 'drop' && String(m).includes('"preview_move"')) { checks = 'unanswered'; void ws.close(); void server.close(); return; }
+    server.send(m);
+  });
+});
+const has = async (p: Page, san: string) => await p.locator('[data-ply]').filter({ hasText: san }).count() > 0;
+await Promise.all([A.reload(), B.reload()]);
+await A.waitForTimeout(2500);
+await move(B, 'd7', 'd5', 'black');
+await A.waitForTimeout(2500);
+ok(await has(A, 'd5'), 'a move is played even if its check never answers');
+await move(A, 'c2', 'c4', 'white');
+await B.waitForTimeout(2500);
+ok(await has(B, 'c4'), 'a check that does answer lets the move through');
+checks = 'drop';
+await move(B, 'e7', 'e6', 'black');
+await A.waitForTimeout(3500);
+ok(await has(A, 'e6') && await has(B, 'e6'), 'and a move survives the connection dropping during its check');
+
 console.log(fails === 0 ? '\nALL OK' : `\n${fails} FAILURE(S)`);
 await browser.close();
 process.exit(fails === 0 ? 0 : 1);

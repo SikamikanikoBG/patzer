@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.46.0] — 2026-12-28
+
+### Changed
+
+- **When you invite someone to a game, you choose your own color.** The choice used to set the other player's pieces, and on a player's profile it even said "Your color" while doing so.
+
+### Fixed
+
+- **Accepting an invitation always opens the game, for both players.** If the previous game was still on screen, the old board stayed there and you had to find the new game from the home page.
+- **The game no longer stops at "Checking…".** That is the *warning before a mistake* (Settings), which looks at your move before it is played. If the answer got lost, because the phone dropped the connection for a moment or the engine had crashed, the board stayed locked. Now a move waits for the check at most a second and a half and is then played anyway.
+
 ## [7.45.1] — 2026-12-28
 
 ### Fixed
