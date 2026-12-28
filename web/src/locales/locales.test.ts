@@ -240,18 +240,17 @@ describe.each([['bg', bg], ['es', es]] as const)('%s Game Review filters', (_lan
   });
 });
 
-// In vs Friend the colour picks the invited opponent's side, so its label must
-// not be the "Your color" the vs Bot picker uses.
+// Inviting someone, you pick your own colour everywhere (lobby.sendChallenge
+// turns it into the invited player's), so every picker says "Your color".
 describe('vs Friend colour label', () => {
-  it('names the opponent in English', () => {
-    expect(flatten(en as Tree)['challenge.opponentColor']).toBe("Opponent's color");
-  });
-
-  it('is the label the vs Friend picker renders', () => {
-    const playSrc = readFileSync(fileURLToPath(new URL('../pages/Play.tsx', import.meta.url)), 'utf8');
-    const friendTab = playSrc.slice(playSrc.indexOf('function FriendTab('));
-    expect(friendTab).toContain("{t('challenge.opponentColor')}");
-    expect(friendTab).not.toContain("{t('play.color')}");
+  it('is your own colour, on the friend tab and on a player profile', () => {
+    expect(flatten(en as Tree)['play.color']).toBe('Your color');
+    for (const [page, from] of [['Play', 'function FriendTab('], ['PlayerProfile', 'function ChallengeBox(']] as const) {
+      const src = readFileSync(fileURLToPath(new URL(`../pages/${page}.tsx`, import.meta.url)), 'utf8');
+      const box = src.slice(src.indexOf(from));
+      expect(box).toContain("t('play.color'");
+      expect(box).toContain('lobby.sendChallenge(');
+    }
   });
 });
 

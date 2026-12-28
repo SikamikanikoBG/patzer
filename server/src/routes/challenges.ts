@@ -58,6 +58,8 @@ function shapeChallenge(row: ChallengeRow) {
 
 const createSchema = z.object({
   to_user_id: z.number().int().positive(),
+  // The color of the player who is invited (the web app asks the sender for
+  // their own and sends the opposite).
   color: z.enum(['white', 'black', 'random']).default('random'),
   time_control: z.enum(['untimed', 'bullet', 'blitz', 'rapid', 'classical']).default('rapid'),
 });

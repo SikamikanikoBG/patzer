@@ -15,7 +15,7 @@ import PieceEmotionsOverlay from '../components/PieceEmotionsOverlay';
 import Spinner from '../components/Spinner';
 import CoachCharacter from '../components/CoachCharacter';
 import { useAuth } from '../state/auth';
-import { useLobby, useLobbyRefresh } from '../state/lobby';
+import { otherColor, useLobby, useLobbyRefresh } from '../state/lobby';
 import { fmtClock } from '../lib/utils';
 import { PHONE_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { api } from '../api';
@@ -93,7 +93,15 @@ interface GameResult { result: string; reason: string; gameId?: number }
 
 interface BlunderPreview { uci: string; classification: Classification; cp_loss: number; best_uci: string | null; best_san: string | null; eval_after_cp: number }
 
-export default function Play() {
+/** Every friend game gets a page of its own. Accepting an invitation while an
+ *  earlier game was still on screen changed the address, but the old board
+ *  stayed and the new game never opened. */
+export default function PlayPage() {
+  const [params] = useSearchParams();
+  return <Play key={params.get('game') ?? ''} />;
+}
+
+function Play() {
   const { t } = useTranslation();
   const isDesktop = !useMediaQuery(PHONE_QUERY);
   const { user } = useAuth();
@@ -1655,8 +1663,7 @@ function FriendTab({ onChallengeAccepted }: { onChallengeAccepted: (gameId: numb
     if (!target) return;
     setBusy(true);
     try {
-      await api.post('/api/challenges', { to_user_id: target, color, time_control: tc });
-      await lobby.refreshChallenges();
+      await lobby.sendChallenge(target, color, tc);
     } finally { setBusy(false); }
   }
   async function cancel(id: number) {
@@ -1709,7 +1716,7 @@ function FriendTab({ onChallengeAccepted }: { onChallengeAccepted: (gameId: numb
                 <span className="text-2xl">{c.to.avatar_emoji}</span>
                 <div className="flex-1 min-w-0">
                   <div className="truncate font-medium">{c.to.display_name}</div>
-                  <div className="text-xs text-ink-500">{t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}</div>
+                  <div className="text-xs text-ink-500">{t(`play.${otherColor(c.color)}`)} · {t(`play.tc.${c.time_control}`)}</div>
                 </div>
                 <button onClick={() => cancel(c.id)} className="btn-secondary text-xs">{t('common.cancel')}</button>
               </div>
@@ -1729,7 +1736,7 @@ function FriendTab({ onChallengeAccepted }: { onChallengeAccepted: (gameId: numb
         <div className="space-y-3 p-5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <div className="label mb-1">{t('challenge.opponentColor')}</div>
+              <div className="label mb-1">{t('play.color')}</div>
               <div className="grid grid-cols-3 gap-1">
                 {(['white','random','black'] as const).map((c) => (
                   <button key={c} onClick={() => setColor(c)} className={`btn text-xs ${color === c ? 'btn-primary' : 'btn-secondary'}`}>{t(`play.${c}`)}</button>
