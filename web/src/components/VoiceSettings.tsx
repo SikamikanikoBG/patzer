@@ -18,7 +18,7 @@ export default function VoiceSettings({ form, set }: Props) {
 
   const { data: info } = useQuery({ queryKey: ['tts'], queryFn: () => api.get<SpeechInfo>('/api/tts'), staleTime: 0 });
   const services = info?.services ?? [];
-  const fallback = info?.default ?? 'browser';
+  const fallback = info?.by_language?.[form.language] ?? info?.default ?? 'browser';
   // A pick the admin has since removed counts as no pick.
   const picked = form.tts_service && (form.tts_service === 'browser' || services.includes(form.tts_service)) ? form.tts_service : null;
   const service = picked ?? fallback;

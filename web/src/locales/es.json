@@ -809,17 +809,34 @@
       "defaultHelp": "Para quienes no hayan elegido el suyo. Si no responde o no tiene voz para el idioma, lee la voz del dispositivo.",
       "help": {
         "piper": "Gratis, funciona en un ordenador normal y tiene voces en muchos idiomas. Inicia el servidor HTTP de Piper con las voces que quieras y escribe su dirección.",
-        "openai": "Para servidores con la API de voz de OpenAI, como Kokoro-FastAPI o LocalAI. Kokoro suena muy natural en inglés, pero no tiene voces para búlgaro, alemán, ruso, ucraniano, árabe ni persa.",
+        "openai": "Para cualquier otro servidor con la API de voz de OpenAI, como LocalAI.",
         "elevenlabs": "Voces muy naturales en muchos idiomas. Crea una clave en tu cuenta de ElevenLabs.",
         "google": "Activa la API Cloud Text-to-Speech en tu proyecto de Google Cloud y crea una clave API.",
-        "azure": "Crea un recurso Speech en el portal de Azure y copia su clave y su región."
+        "azure": "Crea un recurso Speech en el portal de Azure y copia su clave y su región.",
+        "kokoro": "Gratis y muy natural en inglés. Funciona en un ordenador normal con Kokoro-FastAPI.",
+        "supertonic": "Gratis, funciona en un ordenador normal y un solo servidor lee casi todos los idiomas de Patzer. Sirve con \"supertonic serve\" y con supertonic-server.",
+        "chatterbox": "Gratis y expresivo, pero exigente: mejor en un ordenador con tarjeta gráfica. Inicia Chatterbox-TTS-Server con su modelo multilingüe."
       },
       "err": {
         "unreachable": "El servicio no responde. Revisa la dirección. Si Patzer está en Docker, localhost es el propio contenedor: usa la dirección del equipo.",
         "timeout": "El servicio tardó demasiado en responder.",
         "no_voice": "El servicio no tiene voces para ningún idioma de Patzer.",
         "invalid_input": "Algo no es válido. Revisa la dirección, la clave y la región."
-      }
+      },
+      "find": "Buscar en mi red",
+      "findHost": "Buscar en un equipo concreto",
+      "findHelp": "Busca servidores de voz junto a Patzer y en los equipos que ya usa. Si el tuyo está en otro lugar, escribe la dirección de ese equipo.",
+      "found": "Encontrados y rellenados donde la dirección estaba vacía. Revisa abajo el servicio predeterminado y guarda.",
+      "foundNone": "No se encontró ningún servidor. Si está en otro equipo, escribe su dirección arriba.",
+      "use": "Usar",
+      "canRead": "Puede leer:",
+      "reads": "Lee ahora:",
+      "lacks": "Sin voz para:",
+      "ticked": "Idiomas que este servidor lee bien",
+      "tickedHelp": "Muchos servidores no indican qué idiomas conocen. Desmarca los que suenen mal y los leerá otra voz.",
+      "byLanguage": "Otro servicio para algunos idiomas",
+      "byLanguageHelp": "Por ejemplo, Kokoro para inglés y Piper para búlgaro. Quienes hayan elegido su propio servicio lo conservan.",
+      "sameAsDefault": "Predeterminado ({{name}})"
     }
   },
   "palette": {

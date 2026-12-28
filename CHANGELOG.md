@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.44.0] — 2026-12-28
+
+### Added
+
+- **More voices on your own machine.** Supertonic and Chatterbox join Piper and Kokoro for reading aloud, each with its own address, so several can run side by side. Admin → System shows which of Patzer's languages each one can read and which it has no voice for. For any other server with OpenAI's speech API you tick the languages yourself.
+- **A service per language.** An admin can have one service read English and another Bulgarian, for example. Players who picked their own service keep it.
+- **Find on my network** looks for these servers in the usual places, or on a machine you name, and fills in their addresses. See [docs/TTS.md](docs/TTS.md).
+
+### Changed
+
+- An OpenAI-compatible server set up in 7.43 keeps working and is now listed as "OpenAI-compatible". Kokoro has its own entry.
+
 ## [7.43.1] — 2026-12-28
 
 ### Fixed

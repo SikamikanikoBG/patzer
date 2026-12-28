@@ -12,8 +12,9 @@ import { coachEnv, testConnection, testModel, llmUrl, llmStats, llmProvider, llm
 import { StockfishEngine } from '../chess/stockfish.js';
 import {
   TTS_CHOICES, TTS_FIELDS, TTS_SECRETS, TTS_SERVICES, TtsError, configuredServices, defaultChoice, forgetVoices,
-  isConfigured, languagesOf, listVoices, setDefaultChoice, speech, ttsConfig,
+  isConfigured, languageChoices, languagesOf, listVoices, setDefaultChoice, setLanguageChoices, speech, ttsConfig,
 } from '../tts.js';
+import { detectTts, parseHost } from '../ttsDetect.js';
 import { DEFAULT_PRICES, priceFor, priceOverrides, setPriceOverrides, usageSummary } from '../coach/usage.js';
 import { isMailerConfigured, sendMail, verifyConnection, welcomeTemplate } from '../email/mailer.js';
 import {
@@ -456,6 +457,7 @@ const ttsSettings = () => {
   return {
     default: defaultChoice(),
     configured: configuredServices(),
+    by_language: languageChoices(),
     // A key is never returned, only whether there is one.
     ...Object.fromEntries(TTS_FIELDS.map((f) => (TTS_SECRETS.includes(f) ? [`${f}_set`, !!cfg[f]] : [f, cfg[f]]))),
   };
@@ -465,7 +467,12 @@ router.get('/tts', (c) => c.json(ttsSettings()));
 const httpUrl = z.string().trim().url().regex(/^https?:\/\//i).or(z.literal(''));
 const ttsFieldsSchema = z.object({
   tts_piper_url: httpUrl,
+  tts_kokoro_url: httpUrl,
+  tts_supertonic_url: httpUrl,
+  tts_chatterbox_url: httpUrl,
   tts_openai_url: httpUrl,
+  // Comma separated; '' is all of them.
+  tts_openai_langs: z.string().refine((v) => v === '' || v.split(',').every((l) => (LANGUAGES as readonly string[]).includes(l))),
   tts_openai_model: z.string().trim().max(120),
   tts_elevenlabs_model: z.string().trim().max(120),
   // Becomes part of a host name.
@@ -478,16 +485,37 @@ const ttsFieldsSchema = z.object({
 }).partial();
 
 router.patch('/tts', async (c) => {
-  const parsed = ttsFieldsSchema.extend({ default: z.enum(TTS_CHOICES).optional() }).safeParse(await c.req.json().catch(() => null));
+  const parsed = ttsFieldsSchema.extend({
+    default: z.enum(TTS_CHOICES).optional(),
+    by_language: z.record(z.enum(LANGUAGES), z.enum(TTS_CHOICES).nullable()).optional(),
+  }).safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: 'invalid_input', details: parsed.error.flatten() }, 400);
-  const { default: choice, ...fields } = parsed.data;
+  const { default: choice, by_language: byLanguage, ...fields } = parsed.data;
   for (const f of TTS_FIELDS) {
     const v = fields[f];
     if (v !== undefined) setSetting(f, v);
   }
   if (choice) setDefaultChoice(choice);
+  if (byLanguage) setLanguageChoices(byLanguage);
   forgetVoices();
   return c.json(ttsSettings());
+});
+
+/** The languages each service that is set up reads right now; null when it is down. */
+router.get('/tts/languages', async (c) => {
+  const entries = await Promise.all(configuredServices().map(async (s) => {
+    const languages = await listVoices(s).then(() => languagesOf(s), () => null);
+    return [s, languages] as const;
+  }));
+  return c.json(Object.fromEntries(entries));
+});
+
+// Looks for local servers in the usual places, or on the machine that is typed in.
+router.post('/tts/detect', async (c) => {
+  const parsed = z.object({ host: z.string().trim().max(200).optional() }).safeParse(await c.req.json().catch(() => null));
+  const host = parsed.data?.host ? parseHost(parsed.data.host) : undefined;
+  if (!parsed.success || host === null) return c.json({ error: 'invalid_input' }, 400);
+  return c.json({ found: await detectTts(host) });
 });
 
 // Tries a service with what is in the form, saved or not, and sends back a

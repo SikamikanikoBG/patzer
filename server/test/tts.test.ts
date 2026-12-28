@@ -34,6 +34,13 @@ function fakeFetch(input: string | URL | Request, init: RequestInit = {}): Promi
       case 'POST http://piper:5000/': return sound('audio/wav');
       case 'GET http://kokoro:8880/v1/audio/voices': return json({ voices: ['af_heart', 'ff_siwis'] });
       case 'POST http://kokoro:8880/v1/audio/speech': return sound('audio/mpeg');
+      case 'GET http://supertonic:7788/v1/health': return json({ status: 'ok', model: 'supertonic-3' });
+      case 'GET http://supertonic:7788/v1/styles': return json({ styles: [{ name: 'F1' }, { name: 'M1' }] });
+      case 'POST http://supertonic:7788/v1/audio/speech': return sound('audio/wav');
+      case 'GET http://tonic2:8000/healthz': return json({ model: 'supertonic-3', voices: ['F1'], languages: ['en', 'bg', 'ko'] });
+      case 'GET http://chatterbox:8004/v1/audio/voices': return json({ voices: ['Abigail.wav'] });
+      case 'GET http://chatterbox:8004/api/model-info': return json({ type: 'multilingual', supports_paralinguistic_tags: false, supported_languages: { en: 'English', de: 'German', ar: 'Arabic' } });
+      case 'POST http://chatterbox:8004/v1/audio/speech': return sound('audio/wav');
       case 'GET http://localai:8080/v1/audio/voices': return new Response('', { status: 404 });
       case 'GET https://api.elevenlabs.io/v2/voices?page_size=100': return need('xi-api-key', KEY) ? json({ voices: [{ voice_id: 'v1', name: 'Rachel' }] }) : json({}, 401);
       case 'POST https://api.elevenlabs.io/v1/text-to-speech/v1?output_format=mp3_44100_64': return need('xi-api-key', KEY) ? sound('audio/mpeg') : json({}, 401);
@@ -53,7 +60,7 @@ const send = (router: Router, method: string, path: string, who: 'boss' | 'kid',
 const save = (body: unknown) => send(admin, 'PATCH', '/tts', 'boss', body);
 const say = (body: Record<string, unknown>, who: 'boss' | 'kid' = 'kid') => send(tts, 'POST', '/speak', who, { lang: 'bg', ...body });
 const posts = () => seen.filter((s) => s.method === 'POST');
-const EMPTY = Object.fromEntries(['piper_url', 'openai_url', 'openai_model', 'openai_key', 'elevenlabs_key', 'elevenlabs_model', 'google_key', 'azure_key', 'azure_region'].map((f) => [`tts_${f}`, '']));
+const EMPTY = Object.fromEntries(['piper_url', 'kokoro_url', 'supertonic_url', 'chatterbox_url', 'openai_langs', 'openai_url', 'openai_model', 'openai_key', 'elevenlabs_key', 'elevenlabs_model', 'google_key', 'azure_key', 'azure_region'].map((f) => [`tts_${f}`, '']));
 
 beforeAll(async () => {
   ({ db } = await import('../src/db.js'));
@@ -72,7 +79,7 @@ afterAll(() => { try { db.close(); } catch { /* ignore */ } rmSync(dir, { recurs
 beforeEach(async () => {
   vi.stubGlobal('fetch', fakeFetch);
   down = false; oldPiper = false;
-  await save({ ...EMPTY, default: 'browser' });
+  await save({ ...EMPTY, default: 'browser', by_language: { bg: null, en: null } });
   await send(settings, 'PATCH', '/profile', 'kid', { tts_service: null });
   seen = [];
 });
@@ -80,7 +87,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('text-to-speech services', () => {
   it('reads with the browser until an admin sets something up', async () => {
-    expect(await (await send(tts, 'GET', '/', 'kid')).json()).toEqual({ services: [], default: 'browser', active: 'browser', languages: [] });
+    expect(await (await send(tts, 'GET', '/', 'kid')).json()).toEqual({ services: [], default: 'browser', by_language: {}, active: 'browser', languages: [] });
     expect((await say({ text: 'Здравей' })).status).toBe(409);
     expect(seen).toEqual([]);
   });
@@ -117,6 +124,45 @@ describe('text-to-speech services', () => {
     await save({ tts_openai_url: 'http://localai:8080' });
     const { voices } = await (await send(tts, 'GET', '/voices?service=openai&lang=bg', 'kid')).json() as { voices: { id: string }[] };
     expect(voices.map((v) => v.id)).toContain('alloy');
+  });
+
+  it('tells Supertonic and Chatterbox the language, each in its own word', async () => {
+    await save({ tts_supertonic_url: 'http://supertonic:7788', default: 'supertonic' });
+    expect((await (await send(tts, 'GET', '/', 'kid')).json() as { languages: string[] }).languages).toEqual(['en', 'bg', 'es', 'de', 'ru', 'fr', 'uk', 'ar']);
+    expect((await say({ text: 'Здравей' })).status).toBe(200);
+    expect(JSON.parse(posts()[0]!.body)).toMatchObject({ model: 'supertonic-3', voice: 'F1', lang: 'bg', response_format: 'wav' });
+    await save({ tts_supertonic_url: 'http://tonic2:8000' }); // the other server of that name
+    expect((await (await send(tts, 'GET', '/', 'kid')).json() as { languages: string[] }).languages).toEqual(['en', 'bg']);
+
+    seen = [];
+    await save({ tts_chatterbox_url: 'http://chatterbox:8004', default: 'chatterbox' });
+    expect((await say({ text: 'Здравей' })).status).toBe(422);
+    expect((await say({ text: 'Hallo', lang: 'de' })).status).toBe(200);
+    expect(JSON.parse(posts()[0]!.body)).toMatchObject({ voice: 'Abigail.wav', language: 'de' });
+  });
+
+  it('reads only the ticked languages with a server that cannot list its own', async () => {
+    await save({ tts_openai_url: 'http://localai:8080', tts_openai_langs: 'en,de', default: 'openai' });
+    expect((await (await send(tts, 'GET', '/', 'kid')).json() as { languages: string[] }).languages).toEqual(['en', 'de']);
+    expect((await say({ text: 'Здравей' })).status).toBe(422);
+    expect((await save({ tts_openai_langs: 'en,klingon' })).status).toBe(400);
+  });
+
+  it('gives a language to another service than the default', async () => {
+    await save({ tts_kokoro_url: 'http://kokoro:8880', tts_piper_url: 'http://piper:5000', default: 'kokoro', by_language: { bg: 'piper' } });
+    const mine = async () => (await (await send(tts, 'GET', '/', 'kid')).json()) as { by_language: object; languages: string[] };
+    expect(await mine()).toMatchObject({ by_language: { bg: 'piper' }, languages: ['en', 'bg', 'fr'] });
+    await say({ text: 'Кон' }); await say({ text: 'Knight', lang: 'en' });
+    expect(posts().map((p) => p.url)).toEqual(['http://piper:5000/synthesize', 'http://kokoro:8880/v1/audio/speech']);
+    // Their own pick counts for every language.
+    await send(settings, 'PATCH', '/profile', 'kid', { tts_service: 'kokoro' });
+    expect((await mine()).languages).toEqual(['en', 'fr']);
+    await send(settings, 'PATCH', '/profile', 'kid', { tts_service: null });
+    // Gone from the settings, or given back: the default again.
+    await save({ tts_piper_url: '' });
+    expect(await mine()).toMatchObject({ by_language: {}, languages: ['en', 'fr'] });
+    await save({ tts_piper_url: 'http://piper:5000', by_language: { bg: null } });
+    expect(await mine()).toMatchObject({ by_language: {} });
   });
 
   it('still talks to a Piper server from before /synthesize', async () => {
@@ -197,5 +243,30 @@ describe('the admin side', () => {
     expect(await (await send(admin, 'GET', '/tts', 'boss')).json()).toMatchObject({ configured: [] });
     down = true;
     expect(await test({ service: 'piper', tts_piper_url: 'http://piper:5000' })).toEqual({ ok: false, error: 'unreachable' });
+  });
+
+  it('says which languages each service reads, and which one is down', async () => {
+    await save({ tts_piper_url: 'http://piper:5000', tts_chatterbox_url: 'http://nobody:8004' });
+    expect(await (await send(admin, 'GET', '/tts/languages', 'boss')).json()).toEqual({ piper: ['en', 'bg'], chatterbox: null });
+  });
+
+  it('finds servers by asking them, and saves nothing', async () => {
+    const find = async (body: object) => (await send(admin, 'POST', '/tts/detect', 'boss', body)).json();
+    expect(await find({})).toEqual({ found: [
+      { service: 'piper', url: 'http://piper:5000', languages: ['en', 'bg'] },
+      { service: 'kokoro', url: 'http://kokoro:8880', languages: ['en', 'fr'] },
+      { service: 'supertonic', url: 'http://supertonic:7788', languages: ['en', 'bg', 'es', 'de', 'ru', 'fr', 'uk', 'ar'] },
+      { service: 'chatterbox', url: 'http://chatterbox:8004', languages: ['en', 'de', 'ar'] },
+    ] });
+    expect(await (await send(admin, 'GET', '/tts', 'boss')).json()).toMatchObject({ configured: [], default: 'browser' });
+  });
+
+  it('looks only at the machine that is typed in', async () => {
+    const find = (host: string, who: 'boss' | 'kid' = 'boss') => send(admin, 'POST', '/tts/detect', who, { host });
+    expect(await (await find('http://tonic2:8000/')).json()).toEqual({ found: [{ service: 'supertonic', url: 'http://tonic2:8000', languages: ['en', 'bg'] }] });
+    expect(await (await find('piper')).json()).toMatchObject({ found: [{ service: 'piper', url: 'http://piper:5000' }] });
+    expect(new Set(seen.map((s) => new URL(s.url).hostname))).toEqual(new Set(['tonic2', 'piper']));
+    expect((await find('not a host')).status).toBe(400);
+    expect((await find('piper', 'kid')).status).toBe(403);
   });
 });

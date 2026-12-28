@@ -7,8 +7,11 @@ everyone. Each player can pick another service and voice in *Settings → Voice*
 
 | Service | Runs | Needs | Languages |
 |---|---|---|---|
-| [Piper](https://github.com/OHF-Voice/piper1-gpl) | on your machine | server address | those of the voices you download, Bulgarian included |
-| [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI), LocalAI and other servers with OpenAI's speech API | on your machine | server address; model and key if the server asks for them | depends on the server; of Patzer's languages Kokoro has English, Spanish and French |
+| [Piper](https://github.com/OHF-Voice/piper1-gpl) | on your machine | server address | all of Patzer's, for the voices you download |
+| [Kokoro](https://github.com/remsky/Kokoro-FastAPI) (Kokoro-FastAPI) | on your machine | server address | English, Spanish, French |
+| [Supertonic](https://github.com/supertone-inc/supertonic-py) (`supertonic serve`, or [supertonic-server](https://github.com/ARahim3/supertonic-server)) | on your machine | server address | all of Patzer's but Persian |
+| [Chatterbox](https://github.com/devnen/Chatterbox-TTS-Server) (Chatterbox-TTS-Server) | on your machine, best with a graphics card | server address | English, Spanish, German, Russian, French, Arabic, with its multilingual model |
+| LocalAI and other servers with OpenAI's speech API | on your machine | server address; model and key if the server asks for them | those you tick |
 | ElevenLabs | cloud | API key | all of Patzer's; Persian needs a newer model than the default `eleven_flash_v2_5`, such as `eleven_v4` |
 | Google Cloud Text-to-Speech | cloud | API key | those Google lists for your key |
 | Microsoft Azure Speech | cloud | key and region | those Azure lists for your region |
@@ -16,6 +19,13 @@ everyone. Each player can pick another service and voice in *Settings → Voice*
 OpenAI's own cloud is not on the list: its speech models
 [shut down on January 6, 2027](https://developers.openai.com/api/docs/deprecations).
 
+- **Find on my network** looks for the local servers at their usual ports: in
+  containers next to Patzer's (named `piper`, `kokoro`, `supertonic`,
+  `chatterbox` or `localai`), on the machine Patzer runs on, and on the machines
+  whose addresses it already has, such as the coach's. For any other machine,
+  type its address. It does not scan the network, and saves nothing by itself.
+- **Another service for some languages** splits the work, for example Kokoro for
+  English and Piper for Bulgarian. A player's own pick counts for every language.
 - **Test and listen** tries what is in the form before you save it.
 - When a service does not answer, or has no voice for the language, the
   device's own voice reads instead.
@@ -36,3 +46,13 @@ python3 -m piper_tts.http_server -m en_US-lessac-medium --host 0.0.0.0
 Then enter `http://<that machine's address>:5000`. If Patzer runs in Docker, do
 not use `localhost`: inside the container that is the container itself. Piper's
 server has no password, so keep it on your own network.
+
+## Supertonic in a minute
+
+```sh
+python3 -m pip install 'supertonic[serve]'
+supertonic serve --host 0.0.0.0
+```
+
+Then enter `http://<that machine's address>:7788`. It downloads its model (about
+400 MB) the first time. It has no password either.
