@@ -83,6 +83,7 @@ export default function VoiceSettings({ form, set }: Props) {
         )}
       </div>
       <button
+        disabled={onDevice && voices.length === 0}
         onClick={() => speak(i18n.getFixedT(form.language)('settings.ttsPreviewText'), {
           service, voice: form.tts_voice, rate: form.tts_rate, pitch: form.tts_pitch, lang: form.language,
         })}

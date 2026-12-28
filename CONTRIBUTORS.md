@@ -27,3 +27,4 @@
  - [karabarez](https://github.com/karabarez) — a taller board on computers, with the footer moved into the menu (#190)
  - [BalderSKY](https://github.com/BalderSKY) — a "Delete my traces" button for the coach (#192)
  - [voida6](https://github.com/voida6) — coach settings from environment variables, and an API key for vLLM servers (#193)
+ - [SaLeH0xfr](https://github.com/SaLeH0xfr) — privately reported that very large requests could crash the server (7.44.1)

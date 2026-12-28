@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Sparkles, Volume2, VolumeX, Pause, Play, Info, GraduationCap, Puzzle } from 'lucide-react';
 import { useAuth } from '../state/auth';
 import { speak, cancel as cancelSpeak } from '../lib/tts';
+import { useCanSpeak } from '../lib/useCanSpeak';
 import { renderMarkdown, stripReasoning } from '../lib/markdown';
 import { CoachStreamError, readCoachStream, type CoachAction } from '../lib/coachStream';
 import { moodFor } from './CoachBubble';
@@ -111,6 +112,7 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
     }
   }
 
+  const canRead = useCanSpeak(user?.profile.language ?? 'en');
   function playTts(s?: string) {
     const content = s ?? text;
     if (!content.trim() || !user || mutedRef.current) return;
@@ -122,6 +124,7 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
       lang: user.profile.language,
     });
     if (u) u.onend = () => setSpeaking(false);
+    else setSpeaking(false); // no voice for the language
   }
 
   function toggleMute() {
@@ -241,7 +244,7 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
           {text && !muted && (
             speaking
               ? <button onClick={() => { cancelSpeak(); setSpeaking(false); }} className="btn-ghost p-1.5"><VolumeX className="h-4 w-4" /></button>
-              : <button onClick={() => playTts()} className="btn-ghost p-1.5"><Volume2 className="h-4 w-4" /></button>
+              : <button onClick={() => playTts()} disabled={!canRead} title={canRead ? undefined : t('settings.ttsNoVoices')} className="btn-ghost p-1.5 disabled:opacity-40"><Volume2 className="h-4 w-4" /></button>
           )}
         </div>
       </div>

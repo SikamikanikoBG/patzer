@@ -22,7 +22,8 @@ import ReadToMe from './ReadToMe';
 import { api } from '../../api';
 import { useAuth } from '../../state/auth';
 import i18n from '../../i18n';
-import { normalizeLanguage } from '../../lib/languages';
+import { normalizeLanguage, type Language } from '../../lib/languages';
+import { useCanSpeak } from '../../lib/useCanSpeak';
 import { playSound, soundForMove } from '../../lib/sounds';
 import { speak, cancel as cancelSpeech } from '../../lib/tts';
 import { cn } from '../../lib/utils';
@@ -110,8 +111,15 @@ function Frame({ board, text, tone = 'neutral', note, actions, extra, choices }:
   );
 }
 
+/** The language the text is actually in: a lesson without its own translation reads English. */
+function lessonLanguage(): Language {
+  const ui = normalizeLanguage(i18n.language);
+  return i18n.hasResourceBundle(ui, 'learn') ? ui : 'en';
+}
+
 function CoachBubble({ text, tone, note, onSpeak }: { text: string; tone: Tone; note?: React.ReactNode; onSpeak: () => void }) {
   const { t } = useTranslation();
+  const canRead = useCanSpeak(lessonLanguage());
   const kid = useIsKid();
   const ring = {
     neutral: 'border-chesscom-200 dark:border-chesscom-700',
@@ -136,8 +144,9 @@ function CoachBubble({ text, tone, note, onSpeak }: { text: string; tone: Tone; 
           </p>
           <button
             onClick={onSpeak}
-            className="-mr-1 -mt-1 shrink-0 rounded-md p-1.5 text-chesscom-400 hover:bg-chesscom-100 hover:text-chesscom-700 dark:hover:bg-chesscom-700 dark:hover:text-chesscom-200"
-            title={t('learn.readAloud')}
+            disabled={!canRead}
+            className="-mr-1 -mt-1 shrink-0 rounded-md p-1.5 disabled:opacity-40 text-chesscom-400 hover:bg-chesscom-100 hover:text-chesscom-700 dark:hover:bg-chesscom-700 dark:hover:text-chesscom-200"
+            title={t(canRead ? 'learn.readAloud' : 'settings.ttsNoVoices')}
             aria-label={t('learn.readAloud')}
           >
             <Volume2 className="h-4 w-4" />
@@ -298,11 +307,7 @@ export default function LessonPlayer({ refInfo, resume, bestStars, totalStars, n
   }, [lesson.id, qc]);
 
   const speakText = useCallback((s: string) => {
-    const ui = normalizeLanguage(i18n.language);
-    // Speak in the language the text is actually in (a lesson without its
-    // own translation reads English).
-    const lang = i18n.hasResourceBundle(ui, 'learn') ? ui : 'en';
-    speak(s.replace(/\*\*/g, ''), { lang, voice: user?.profile.tts_voice, rate: user?.profile.tts_rate, pitch: user?.profile.tts_pitch });
+    speak(s.replace(/\*\*/g, ''), { lang: lessonLanguage(), voice: user?.profile.tts_voice, rate: user?.profile.tts_rate, pitch: user?.profile.tts_pitch });
   }, [user]);
 
   function advance() {
