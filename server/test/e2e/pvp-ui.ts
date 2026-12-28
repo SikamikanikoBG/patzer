@@ -195,6 +195,90 @@ if (hasBar) {
   ok(true, 'phone: moves sheet opens');
 }
 
+// --- a premoved check, and the king behind it ------------------------------
+// 2026-12-28: White queued a check and then clicked the king. The board took it,
+// drew a position without a king, and the whole page went black; the opponent
+// was told she had left.
+const ch2 = await api('/api/challenges', { to_user_id: bobId, color: 'black', time_control: 'untimed' }, admin.cookie);
+const acc2 = await api(`/api/challenges/${ch2.json.challenge.id}/accept`, {}, bobLogin.cookie);
+const { db } = await import('../../src/db.js');
+const pair = db.prepare('SELECT id, user_id FROM games WHERE external_id = (SELECT external_id FROM games WHERE id = ?)').all(acc2.json.game_id) as { id: number; user_id: number }[];
+const bobGame = pair.find((g) => g.user_id === bobId)!.id;
+const aliceGame = pair.find((g) => g.user_id !== bobId)!.id;
+const real = '1. h4 e5 2. g4 Bc5 3. f4 e4 4. d4 Bb6 5. c4 d5 6. b4 Bxg4 7. c5 Bxc5 8. bxc5 Nc6 9. Nc3 Nf6 10. Nf3 O-O 11. Ng1 e3 *';
+db.prepare('UPDATE games SET pgn = ? WHERE id IN (?, ?)').run(real, aliceGame, bobGame);
+
+// Both come back to the game from Home.
+const crashes: string[] = [];
+A.on('pageerror', (e) => crashes.push(e.message));
+for (const p of [A, B]) {
+  await p.goto(BASE);
+  await p.locator('[data-testid="current-games"]').waitFor({ timeout: 10000 }).catch(() => { /* reported below */ });
+}
+ok(await A.locator(`[data-testid="current-games"] a[href="/play?game=${aliceGame}"]`).count() === 1, 'Home lists the game in progress');
+ok(/your turn/i.test(await A.locator('[data-testid="current-games"]').innerText({ timeout: 1000 }).catch(() => '')), 'and says it is your turn');
+await A.screenshot({ path: `${SHOTS}/pvp-home-desktop.png` });
+await P.goto(BASE); await P.waitForTimeout(1200);
+await P.screenshot({ path: `${SHOTS}/pvp-home-phone.png` });
+for (const [p, id] of [[A, aliceGame], [B, bobGame]] as const) {
+  const link = p.locator(`[data-testid="current-games"] a[href="/play?game=${id}"]`);
+  if (await link.count()) await link.click(); else await p.goto(`${BASE}/play?game=${id}`);
+}
+await A.waitForTimeout(2000);
+await move(A, 'c3', 'd5', 'white');
+await move(A, 'd5', 'e7', 'white');
+await move(A, 'e7', 'g8', 'white');
+ok(crashes.length === 0 && await A.locator('cg-container').first().isVisible().catch(() => false), `clicking the king after a premoved check leaves the board standing ${crashes[0] ?? ''}`);
+ok(!(await B.getByText(/disconnected/i).first().isVisible().catch(() => false)), 'and the opponent is not told that she left');
+await A.screenshot({ path: `${SHOTS}/pvp-premoved-check.png` });
+await move(B, 'd8', 'd5', 'black');
+ok((await A.locator('text=Qxd5').count()) > 0, 'and the game goes on');
+
+// --- an invitation from a profile, while the last game is still on screen ---
+// The sender picks their own colour, and accepting opens the new game for both.
+// Before 7.46.0 the sender got the other colour, and a player still on an old
+// game kept looking at the old board.
+const oldPlies = await B.locator('[data-ply]').count();
+const profile = await ctxA.newPage();
+await profile.goto(`${BASE}/players/${bobId}`);
+await profile.getByRole('button', { name: 'White', exact: true }).click();
+await profile.getByRole('button', { name: /send challenge/i }).click();
+await B.getByRole('button', { name: /^accept$/i }).first().click({ timeout: 10000 });
+await B.waitForTimeout(3000);
+const newId = Number(new URL(B.url()).searchParams.get('game'));
+ok(newId !== bobGame && oldPlies > 0 && await B.locator('[data-ply]').count() === 0, 'accepting opens the new game over the old one');
+ok(await B.locator('.orientation-black').count() > 0 && await A.locator('.orientation-white').count() > 0, 'the sender asked for White and plays White');
+await move(A, 'd2', 'd4', 'white');
+await B.waitForTimeout(1000);
+ok(await B.locator('[data-ply]').filter({ hasText: 'd4' }).count() > 0, 'and both are in the same new game');
+
+// --- the blunder warning never holds up a move -----------------------------
+// It checks a move before it is played. When the answer never came, the board
+// stayed locked on "Checking…" (reported 2026-12-28).
+db.prepare('UPDATE profiles SET blunder_warning = 1').run();
+let checks: 'unanswered' | 'drop' = 'unanswered';
+await B.routeWebSocket(/\/ws\/play/, (ws) => {
+  const server = ws.connectToServer();
+  server.onMessage((m) => { if (!String(m).includes('"preview_result"')) ws.send(m); });
+  ws.onMessage((m) => {
+    if (checks === 'drop' && String(m).includes('"preview_move"')) { checks = 'unanswered'; void ws.close(); void server.close(); return; }
+    server.send(m);
+  });
+});
+const has = async (p: Page, san: string) => await p.locator('[data-ply]').filter({ hasText: san }).count() > 0;
+await Promise.all([A.reload(), B.reload()]);
+await A.waitForTimeout(2500);
+await move(B, 'd7', 'd5', 'black');
+await A.waitForTimeout(2500);
+ok(await has(A, 'd5'), 'a move is played even if its check never answers');
+await move(A, 'c2', 'c4', 'white');
+await B.waitForTimeout(2500);
+ok(await has(B, 'c4'), 'a check that does answer lets the move through');
+checks = 'drop';
+await move(B, 'e7', 'e6', 'black');
+await A.waitForTimeout(3500);
+ok(await has(A, 'e6') && await has(B, 'e6'), 'and a move survives the connection dropping during its check');
+
 console.log(fails === 0 ? '\nALL OK' : `\n${fails} FAILURE(S)`);
 await browser.close();
 process.exit(fails === 0 ? 0 : 1);

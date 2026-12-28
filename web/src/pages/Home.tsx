@@ -21,6 +21,7 @@ import { levelOf } from '../learn/engine';
 import { localDay } from '../lib/openingTrainer';
 import { playerOf, positionAt, type TacticsPuzzle } from '../lib/tactics';
 import MiniBoard from '../components/MiniBoard';
+import CurrentGames from '../components/CurrentGames';
 
 // Home — laid out like chess.com's: your name and streak, then one panel with
 // everything to play on the left and three boards beside it (the puzzle of the
@@ -92,6 +93,8 @@ export default function Home() {
         stats={stats ?? null}
         tagline={t('app.tagline')}
       />
+
+      <CurrentGames />
 
       <div className="card grid gap-3 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-4">
         <PlayColumn />

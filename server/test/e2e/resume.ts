@@ -177,6 +177,7 @@ async function main() {
 
   const livePvp = await api('/api/games/live', undefined, alice);
   check(livePvp.json.pvp.length === 1 && livePvp.json.pvp[0].ply === 2, 'the unfinished friend game is listed');
+  check(livePvp.json.pvp[0].your_turn === true && livePvp.json.pvp[0].fen.includes('/4p3/4P3/'), 'with the position and whose move it is');
   check(livePvp.json.pvp[0].opponent === 'Bob' && livePvp.json.pvp[0].game_id === aliceGame, 'with the opponent and a way back in');
 
   console.log('pvp: both phones go to sleep');
@@ -196,6 +197,43 @@ async function main() {
   const relayed = await Q2.wait('move_made');
   check(relayed.san === 'Nf3', 'and the game plays on between the reconnected pair');
   P2.kill(); Q2.kill();
+
+  console.log('pvp: the clock runs out and nobody moves');
+  const { db } = await import('../../src/db.js');
+  const { createPvpGamePair } = await import('../../src/chess/pvpGames.js');
+  const { endTimedOutGames } = await import('../../src/ws/play.js');
+  const aliceId = (db.prepare(`SELECT user_id FROM games WHERE id = ?`).get(aliceGame) as { user_id: number }).user_id;
+  const pair = (id: string, timeControl: string) => createPvpGamePair({
+    externalId: id, whiteUserId: aliceId, blackUserId: bobId, whiteName: 'Alice', blackName: 'Bob', timeControl,
+  });
+  const saved = (id: number) => db.prepare(`SELECT result, end_time, white_time_ms FROM games WHERE id = ?`).get(id) as { result: string | null; end_time: string | null; white_time_ms: number };
+
+  const short = pair('pvp-clock-open', '3+0');
+  const white = new Client(`${botUrl}?game=${short.whiteGameId}`, alice);
+  const black = new Client(`${botUrl}?game=${short.blackGameId}`, bob);
+  await Promise.all([white.open(), black.open()]);
+  await white.wait('pvp_hello'); await black.wait('pvp_hello');
+  white.send('move', { uci: 'e2e4' }); await white.wait('move_made'); await black.wait('move_made');
+  black.send('move', { uci: 'e7e5' }); await white.wait('move_made'); await black.wait('move_made');
+  const lost = await white.wait('game_over', 6000).catch(() => null);
+  const won = await black.wait('game_over', 1000).catch(() => null);
+  check(lost?.result === '0-1' && lost?.reason === 'time' && won?.result === '0-1', 'the game ends by itself, for both players');
+  check(saved(short.whiteGameId).result === 'loss' && saved(short.blackGameId).result === 'win' && saved(short.whiteGameId).white_time_ms === 0, 'and is saved as lost and won, with 0:00 on the clock');
+  white.kill(); black.kill();
+
+  const again = new Client(`${botUrl}?game=${short.blackGameId}`, bob);
+  await again.open();
+  const reopened = await again.wait('game_over', 3000).catch(() => null);
+  check(reopened?.result === '0-1' && reopened?.reason === 'time', 'opening it again shows the result, not a game to play on');
+  again.kill();
+
+  const left = pair('pvp-clock-left', '600+0');
+  const fresh = pair('pvp-clock-fresh', '600+0');
+  db.prepare(`UPDATE games SET pgn = '1. e4 e5', white_time_ms = 60000, black_time_ms = 60000, last_move_at = ? WHERE external_id = ?`)
+    .run(new Date(Date.now() - 120_000).toISOString(), left.externalId);
+  await endTimedOutGames();
+  check(saved(left.blackGameId).result === 'win' && saved(left.whiteGameId).result === 'loss', 'a game both players left is decided when the time is up');
+  check(saved(fresh.whiteGameId).end_time === null, 'a game nobody has started is left alone');
 
   await sleep(200);
   console.log(failures === 0 ? '\nAll resume checks passed.' : `\n${failures} check(s) FAILED.`);

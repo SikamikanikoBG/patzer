@@ -529,8 +529,7 @@
     "incomingList": "Eingehende Herausforderungen",
     "waiting": "Warte auf Annahme",
     "players": "Spieler",
-    "playersDesc": "Wähle jemanden aus, dazu die Farbe des Gegners und die Bedenkzeit, und schick eine Herausforderung.",
-    "opponentColor": "Farbe des Gegners",
+    "playersDesc": "Wähle jemanden aus, dazu deine Farbe und die Bedenkzeit, und schick eine Herausforderung.",
     "noPlayers": "Es gibt noch keine anderen Spieler. Bitte einen Admin, ein weiteres Konto anzulegen.",
     "send": "Herausforderung senden",
     "accept": "Annehmen",
@@ -1569,7 +1568,14 @@
     "playFromHere": "Ab hier gegen Patzer spielen",
     "playFromHint": "Ab hier spielen geht, wenn Weiß am Zug ist – oder direkt nach einem Zug, den du hier im Lab gemacht hast."
   },
+  "crash": {
+    "title": "Auf dieser Seite ist etwas schiefgelaufen",
+    "body": "Nichts ist verloren: Deine Partien sind auf dem Server gespeichert.",
+    "reload": "Seite neu laden",
+    "home": "Startseite"
+  },
   "home": {
+    "theirTurn": "Warten auf den Zug des Gegners",
     "greeting": "Hallo, {{name}}!",
     "playTitle": "Spielen",
     "playDesc": "Gegen einen Bot spielen oder einen Freund herausfordern",

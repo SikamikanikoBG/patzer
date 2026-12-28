@@ -377,8 +377,7 @@ function ChallengeBox({ toUserId, displayName, onPlay }: { toUserId: number; dis
   async function send() {
     setBusy(true);
     try {
-      await api.post('/api/challenges', { to_user_id: toUserId, color, time_control: tc });
-      await lobby.refreshChallenges();
+      await lobby.sendChallenge(toUserId, color, tc);
       setSent(true);
     } finally { setBusy(false); }
   }

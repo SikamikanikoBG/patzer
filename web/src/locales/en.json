@@ -529,8 +529,7 @@
     "incomingList": "Incoming challenges",
     "waiting": "Waiting for accept",
     "players": "Players",
-    "playersDesc": "Pick someone, choose their color and the time, then send a challenge.",
-    "opponentColor": "Opponent's color",
+    "playersDesc": "Pick someone, choose your color and the time, then send a challenge.",
     "noPlayers": "No other players exist yet. Ask an admin to create another account.",
     "send": "Send challenge",
     "accept": "Accept",
@@ -1569,7 +1568,14 @@
     "playFromHere": "Play from here against Patzer",
     "playFromHint": "Playing from here needs White to move — or a move you made here in the Lab just before."
   },
+  "crash": {
+    "title": "Something went wrong on this page",
+    "body": "Nothing is lost: your games are saved on the server.",
+    "reload": "Reload the page",
+    "home": "Home"
+  },
   "home": {
+    "theirTurn": "Waiting for their move",
     "greeting": "Hi, {{name}}!",
     "playTitle": "Play",
     "playDesc": "Play a bot or challenge a friend",

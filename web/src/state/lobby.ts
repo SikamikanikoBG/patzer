@@ -10,15 +10,24 @@ export interface LobbyUser {
   online: boolean;
 }
 
+type ChallengeColor = 'white' | 'black' | 'random';
+
 export interface Challenge {
   id: number;
-  color: 'white' | 'black' | 'random';
+  /** The color of the player who is invited, not of the one who sent it. */
+  color: ChallengeColor;
   time_control: string;
   status: 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired';
   game_id: number | null;
   created_at: string;
   from: { id: number; username: string; display_name: string; avatar_emoji: string };
   to:   { id: number; username: string; display_name: string; avatar_emoji: string };
+}
+
+/** The other side's color: turns the sender's own color into the one a
+ *  challenge carries, and back. */
+export function otherColor(c: ChallengeColor): ChallengeColor {
+  return c === 'white' ? 'black' : c === 'black' ? 'white' : 'random';
 }
 
 type AcceptedNav = { challenge_id: number; game_id: number; your_color: 'white' | 'black'; time_control: string };
@@ -36,6 +45,8 @@ interface LobbyState {
   disconnect: () => void;
   refreshUsers: () => Promise<void>;
   refreshChallenges: () => Promise<void>;
+  /** Invite someone to a game; `myColor` is the color YOU will play. */
+  sendChallenge: (toUserId: number, myColor: ChallengeColor, timeControl: string) => Promise<void>;
 }
 
 export const useLobby = create<LobbyState>((set, get) => ({
@@ -110,6 +121,11 @@ export const useLobby = create<LobbyState>((set, get) => ({
       ]);
       set({ incoming: inc.challenges, outgoing: out.challenges });
     } catch { /* ignore */ }
+  },
+
+  sendChallenge: async (toUserId, myColor, timeControl) => {
+    await api.post('/api/challenges', { to_user_id: toUserId, color: otherColor(myColor), time_control: timeControl });
+    await get().refreshChallenges();
   },
 }));
 

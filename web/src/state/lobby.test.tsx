@@ -2,8 +2,8 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock('../api', () => ({ api: { get } }));
+const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('../api', () => ({ api: { get, post } }));
 
 import { useLobby, useLobbyRefresh } from './lobby';
 
@@ -49,5 +49,16 @@ describe('useLobbyRefresh (#109)', () => {
     rerender({ on: true });
     await settle();
     expect(get).toHaveBeenCalledTimes(6);
+  });
+});
+
+describe('sendChallenge', () => {
+  it('takes the color you want for yourself and invites the other player to the opposite one', async () => {
+    get.mockResolvedValue({ challenges: [] });
+    post.mockResolvedValue({});
+    for (const [mine, theirs] of [['white', 'black'], ['black', 'white'], ['random', 'random']] as const) {
+      await useLobby.getState().sendChallenge(7, mine, 'rapid');
+      expect(post).toHaveBeenLastCalledWith('/api/challenges', { to_user_id: 7, color: theirs, time_control: 'rapid' });
+    }
   });
 });

@@ -94,6 +94,9 @@ router.get('/', (c) => {
 // game with a friend that hasn't finished. Registered BEFORE `/:id` — Hono
 // matches in order, and `/:id` would otherwise swallow `/live`.
 //
+// An untimed game is one people play over days or weeks, so it stays listed
+// much longer than one with a clock.
+//
 // This is the entry point that didn't exist before v7.14.0: leaving a game and
 // coming back had no route through the UI at all. You had to still have the
 // original URL.
@@ -109,21 +112,19 @@ router.get('/live', (c) => {
     SELECT id, white, black, user_color, time_control, pgn, last_move_at, created_at
     FROM games
     WHERE user_id = ? AND source = 'pvp' AND end_time IS NULL
-      AND COALESCE(last_move_at, created_at) > datetime('now','-14 days')
+      AND COALESCE(last_move_at, created_at) > datetime('now', CASE WHEN time_control = 'untimed' THEN '-90 days' ELSE '-14 days' END)
     ORDER BY COALESCE(last_move_at, created_at) DESC
     LIMIT 20
   `).all(user.id) as UnfinishedPvpRow[];
 
   const pvp = [];
   for (const row of pvpRows) {
-    let ply = 0;
+    const probe = new Chess();
     try {
-      const probe = new Chess();
       if (row.pgn && row.pgn.trim()) probe.loadPgn(row.pgn, { strict: false });
       // A finished position with no end_time means the game ended in a way we
       // failed to record. Don't invite the user back into a game they cannot play.
       if (probe.isGameOver()) continue;
-      ply = probe.history().length;
     } catch {
       continue;
     }
@@ -132,7 +133,9 @@ router.get('/live', (c) => {
       opponent: row.user_color === 'white' ? row.black : row.white,
       user_color: row.user_color,
       time_control: row.time_control,
-      ply,
+      ply: probe.history().length,
+      fen: probe.fen(),
+      your_turn: probe.turn() === row.user_color[0],
       updated_at: row.last_move_at ?? row.created_at,
     });
   }

@@ -79,6 +79,11 @@ describe('live bot games survive the socket that created them', () => {
     expect(live.resumableSummary(live.loadLiveBotGame(USER))!.ply).toBe(4);
   });
 
+  it('says what the board looks like and whose move it is', () => {
+    live.persistLiveBotGame(snapshotAfter(['e4'], { user_color: 'black' }));
+    expect(live.resumableSummary(live.loadLiveBotGame(USER))).toMatchObject({ your_turn: true, fen: expect.stringContaining('/4P3/') });
+  });
+
   it('refuses to offer a finished game — a resumed position must be playable', () => {
     // Fool's mate: stored, but there is nothing left to play.
     live.persistLiveBotGame(snapshotAfter(['f3', 'e5', 'g4', 'Qh4#']));
