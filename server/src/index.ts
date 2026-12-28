@@ -38,6 +38,7 @@ import { prepareSsoOnlyFirstRun, warnIfNoPublicBaseUrl } from './auth/oidc.js';
 import { coachEnvProblems } from './coach/llm.js';
 import { seedAdminFromEnv } from './auth/adminSeed.js';
 import { hostGuard } from './auth/hostGuard.js';
+import { requestLimit } from './requestLimit.js';
 
 const app = new Hono();
 app.use('*', logger());
@@ -94,6 +95,8 @@ app.use('/api/*', async (c, next) => {
   if (c.req.header('X-Requested-With') === 'patzer') return next();
   return c.json({ error: 'csrf_required' }, 403);
 });
+
+app.use('/api/*', requestLimit);
 
 app.get('/api/health', (c) => c.json({ ok: true, time: new Date().toISOString() }));
 

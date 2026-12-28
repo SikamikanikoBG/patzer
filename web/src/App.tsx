@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from './state/auth';
 import { useLobby } from './state/lobby';
 import { setMoveSoundSet, setSoundEnabled, setSoundSet, unlockAudio } from './lib/sounds';
-import { loadSpeechService, resetSpeechService } from './lib/tts';
+import { loadSpeechService, refreshSpeechService, resetSpeechService } from './lib/tts';
 import Layout from './components/Layout';
 import Setup from './pages/Setup';
 import Login from './pages/Login';
@@ -64,6 +64,14 @@ export default function App() {
     else resetSpeechService();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, user?.profile.tts_service]);
+  useEffect(() => {
+    if (!user) return;
+    const back = () => { if (document.visibilityState === 'visible') void refreshSpeechService(); };
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
+    return () => { window.removeEventListener('focus', back); document.removeEventListener('visibilitychange', back); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   // Unlock Web Audio on first user interaction (browser policy)
   useEffect(() => {

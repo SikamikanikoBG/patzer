@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const ctx = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock('./sounds', () => ({ audioContext: () => ctx.current }));
-import { canSpeak, cancel, loadSpeechService, resetSpeechService, speak, speechParts } from './tts';
+import { canSpeak, cancel, loadSpeechService, refreshSpeechService, resetSpeechService, speak, speechParts } from './tts';
 
 // Reading through a service: pieces in order, silence on cancel, and the
 // browser's voice whenever the service lets us down.
@@ -74,6 +74,7 @@ describe('reading through a service', () => {
 
   it('lets the browser read what is left when the service fails', async () => {
     failFrom = 1;
+    vi.spyOn(speechSynthesis, 'getVoices').mockReturnValue([{ name: 'Ivan', lang: 'bg-BG', voiceURI: 'ivan' } as SpeechSynthesisVoice]);
     const over = vi.fn();
     speak(long, { lang: 'bg' })!.onend = over;
     await settle();
@@ -81,6 +82,21 @@ describe('reading through a service', () => {
     expect(browser).toHaveLength(1);
     expect(browser[0]).toMatch(/^б+\. в+\.$/);
     expect(over).toHaveBeenCalledTimes(1);
+  });
+
+  it('notices a voice set up while the page was open', async () => {
+    resetSpeechService(); // what a page knows that was opened before
+    expect(canSpeak('bg')).toBe(false);
+    await refreshSpeechService(); // asked a moment ago
+    expect(canSpeak('bg')).toBe(false);
+    const later = Date.now() + 60_000;
+    vi.spyOn(Date, 'now').mockReturnValue(later);
+    await refreshSpeechService();
+    expect(canSpeak('bg')).toBe(true);
+    vi.spyOn(Date, 'now').mockReturnValue(later + 60_000);
+    vi.stubGlobal('fetch', async () => { throw new TypeError('offline'); });
+    await refreshSpeechService(); // no answer: what we knew still holds
+    expect(canSpeak('bg')).toBe(true);
   });
 
   it('makes no sound before the page is allowed to', async () => {

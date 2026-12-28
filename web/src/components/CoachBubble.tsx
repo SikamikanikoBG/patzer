@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Play, Volume2 } from 'lucide-react';
 import CoachCharacter, { type CoachMood } from './CoachCharacter';
 import { speak } from '../lib/tts';
+import { useCanSpeak } from '../lib/useCanSpeak';
 import { normalizeLanguage } from '../lib/languages';
 import type { Demo } from '../lib/useDemo';
 import type { Story } from '../lib/usePlainExplanation';
@@ -79,6 +80,7 @@ export default function CoachBubble({
     return () => window.clearTimeout(id);
   }, [text, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const canRead = useCanSpeak(normalizeLanguage(i18n.language));
   const onSpeak = () => {
     talkFor(text);
     speak(text, {
@@ -131,8 +133,9 @@ export default function CoachBubble({
               <button
                 type="button"
                 onClick={onSpeak}
-                className="-mr-1 -mt-1 shrink-0 rounded-md p-1.5 text-[#8b8987] hover:bg-black/5 hover:text-[#312e2b]"
-                title={t('learn.readAloud')}
+                disabled={!canRead}
+                className="-mr-1 -mt-1 shrink-0 rounded-md p-1.5 text-[#8b8987] enabled:hover:bg-black/5 enabled:hover:text-[#312e2b] disabled:opacity-40"
+                title={t(canRead ? 'learn.readAloud' : 'settings.ttsNoVoices')}
                 aria-label={t('learn.readAloud')}
               >
                 <Volume2 className="h-4 w-4" />

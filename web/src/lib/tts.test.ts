@@ -29,6 +29,23 @@ beforeEach(() => {
       constructor(t: string) { this.text = t; } };
 });
 
+describe('a language without a voice', () => {
+  it('stays quiet rather than reading Cyrillic with an English voice', () => {
+    expect(speak('Конят отива на e4.', { lang: 'bg' })).toBeNull();
+    // Not even with a voice saved while the profile was in English.
+    expect(speak('Конят отива на e4.', { lang: 'bg', voice: 'test' })).toBeNull();
+    vi.runAllTimers();
+    expect(spoken).toEqual([]);
+  });
+
+  it('reads once the device has one', () => {
+    voices.push({ name: 'Ivan', lang: 'bg-BG', voiceURI: 'ivan' });
+    speak('Конят отива на e4.', { lang: 'bg', voice: 'test' });
+    vi.runAllTimers();
+    expect(spoken).toEqual(['Конят отива на e4.']);
+  });
+});
+
 describe('tts cancel', () => {
   it('speaks normally when nothing cancels', () => {
     speak('your knight is hanging');

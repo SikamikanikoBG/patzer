@@ -57,13 +57,28 @@ function setInfo(next: SpeechInfo) {
   infoListeners.forEach((cb) => cb());
 }
 
+let askedAt = 0;
+
 /** Ask the server what this player hears. Called on sign-in and after a change. */
 export async function loadSpeechService(): Promise<void> {
+  askedAt = Date.now();
   try {
     const res = await fetch('/api/tts', { credentials: 'same-origin' });
     const next = res.ok ? await res.json() as SpeechInfo : null;
     setInfo(Array.isArray(next?.languages) ? next : BROWSER);
   } catch { setInfo(BROWSER); }
+}
+
+/** Ask again when someone comes back to a page that has been open for a while:
+ *  an admin may have set up a voice since. No answer changes nothing. */
+export async function refreshSpeechService(): Promise<void> {
+  if (Date.now() - askedAt < 30_000) return;
+  askedAt = Date.now();
+  try {
+    const res = await fetch('/api/tts', { credentials: 'same-origin' });
+    const next = res.ok ? await res.json() as SpeechInfo : null;
+    if (Array.isArray(next?.languages)) setInfo(next);
+  } catch { /* the next time, then */ }
 }
 export function resetSpeechService() { setInfo(BROWSER); }
 
@@ -82,7 +97,8 @@ export function onSpeechChange(cb: () => void): () => void {
 function pickVoice(opts: SpeakOpts): SpeechSynthesisVoice | undefined {
   const voices = getVoices();
   if (opts.voice) {
-    const explicit = voices.find((v) => v.voiceURI === opts.voice || v.name === opts.voice);
+    const explicit = voices.find((v) => (v.voiceURI === opts.voice || v.name === opts.voice)
+      && (!opts.lang || v.lang.toLowerCase().startsWith(opts.lang)));
     if (explicit) return explicit;
     // Stored voice no longer exists (different machine, removed pack); fall through
   }
@@ -234,6 +250,11 @@ function speakInBrowser(text: string, opts: SpeakOpts): SpeechSynthesisUtterance
 
   speechSynthesis.cancel();
 
+  // A voice for another language would read only the letters it knows: an English
+  // one says nothing of a Bulgarian sentence but its "e4". Better to stay quiet.
+  const voice = pickVoice(opts);
+  if (opts.lang && !voice) return null;
+
   const u = new SpeechSynthesisUtterance(clean);
   u.rate = opts.rate ?? 1;
   u.pitch = opts.pitch ?? 1;
@@ -243,7 +264,6 @@ function speakInBrowser(text: string, opts: SpeakOpts): SpeechSynthesisUtterance
   // to en-US and reads Cyrillic text as gibberish.
   if (opts.lang) u.lang = bcp47For(opts.lang);
 
-  const voice = pickVoice(opts);
   if (voice) {
     u.voice = voice;
     u.lang = voice.lang; // make sure lang matches the picked voice

@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.44.1] — 2026-12-28
+
+### Security
+
+- **Requests now have a size limit.** Anyone who could reach the server could fill its memory with a few very large requests, without signing in, and so crash it where memory is limited. Requests are now refused above 1 MB (a PGN import, for signed-in players, still takes 10 MB). Please update, especially if your Patzer is open to the internet. Thanks to [SaLeH0xfr](https://github.com/SaLeH0xfr) for the private report.
+
+### Fixed
+
+- **No more Cyrillic read by an English voice.** On a computer without a voice for your language, Patzer read out only the Latin letters. It now stays quiet, and the read-aloud buttons say that a voice is missing.
+- **A new voice service shows up without reloading the page.** A page that was open while an admin set one up kept using the device's voices.
+
 ## [7.44.0] — 2026-12-28
 
 ### Added
