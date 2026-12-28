@@ -13,7 +13,7 @@ import TextToSpeech, { type TextToSpeechHandle } from './TextToSpeech';
 beforeAll(async () => { await i18n.changeLanguage('en'); });
 beforeEach(() => {
   vi.clearAllMocks();
-  get.mockResolvedValue({ default: 'google', configured: ['google'], tts_google_key_set: true, tts_piper_url: '' });
+  get.mockImplementation(async (url: string) => (url.endsWith('/languages') ? { google: ['en', 'bg'] } : { default: 'google', configured: ['google'], tts_google_key_set: true, tts_piper_url: '' }));
   patch.mockImplementation(async (_: string, body: object) => ({ configured: [], ...body }));
 });
 afterEach(cleanup);
@@ -63,4 +63,38 @@ it('explains a failed test, and a refused save', async () => {
   patch.mockRejectedValue(new Error('400'));
   expect(await save(ref)).toBe(false);
   screen.getByRole('alert');
+});
+
+it('gives a language to another service, from those that read it', async () => {
+  const ref = await open();
+  await screen.findByText('Reads now:');
+  fireEvent.click(screen.getByRole('button', { name: 'Kokoro' }));
+  screen.getByText('English, Español, Français');
+  fireEvent.change(screen.getByLabelText('Server address'), { target: { value: 'http://kokoro:8880' } });
+  const options = (name: string) => [...(screen.getByLabelText(name) as HTMLSelectElement).options].map((o) => o.value);
+  expect(options('Français')).toEqual(['', 'browser', 'kokoro']);
+  expect(options('Български')).toEqual(['', 'browser', 'google']);
+  fireEvent.change(screen.getByLabelText('English'), { target: { value: 'kokoro' } });
+  expect(await save(ref)).toBe(true);
+  expect(patch).toHaveBeenCalledWith('/api/admin/tts', { tts_kokoro_url: 'http://kokoro:8880', default: 'google', by_language: { en: 'kokoro' } });
+});
+
+it('fills in what it finds, and keeps an address that is already there', async () => {
+  get.mockImplementation(async (url: string) => (url.endsWith('/languages') ? {} : { default: 'browser', configured: [], tts_piper_url: '' }));
+  const ref = createRef<TextToSpeechHandle>();
+  render(<TextToSpeech ref={ref} />);
+  await act(async () => {});
+  post.mockResolvedValue({ found: [
+    { service: 'kokoro', url: 'http://kokoro:8880', languages: ['en'] },
+    { service: 'piper', url: 'http://piper:5000', languages: ['en', 'bg'] },
+    { service: 'piper', url: 'http://nas:5000', languages: ['en'] },
+  ] });
+  fireEvent.change(screen.getByLabelText(/Look on a specific machine/), { target: { value: ' nas ' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Find on my network' })); });
+  expect(post).toHaveBeenCalledWith('/api/admin/tts/detect', { host: 'nas' });
+  expect((screen.getByLabelText('Default voice service') as HTMLSelectElement).value).toBe('piper');
+  expect(patch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Use' })); // the second Piper
+  expect(await save(ref)).toBe(true);
+  expect(patch).toHaveBeenCalledWith('/api/admin/tts', { tts_kokoro_url: 'http://kokoro:8880', tts_piper_url: 'http://nas:5000', default: 'piper' });
 });

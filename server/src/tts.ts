@@ -4,7 +4,10 @@
 // browser asks Patzer for audio, and Patzer asks the service.
 //
 //   piper      — local, piper1-gpl's HTTP server
-//   openai     — any server with OpenAI's speech API (Kokoro-FastAPI, LocalAI …)
+//   kokoro     — local, Kokoro-FastAPI
+//   supertonic — local, "supertonic serve" or supertonic-server
+//   chatterbox — local, Chatterbox-TTS-Server
+//   openai     — any other server with OpenAI's speech API (LocalAI …)
 //   elevenlabs, google, azure — cloud, with the admin's own key
 //
 // OpenAI's own cloud is not on the list: it shuts its speech models down on
@@ -14,19 +17,22 @@ import { createHash } from 'node:crypto';
 import { getSetting, setSetting } from './db.js';
 import { LANGUAGES, type Language } from './types.js';
 
-export const TTS_SERVICES = ['piper', 'openai', 'elevenlabs', 'google', 'azure'] as const;
+export const TTS_SERVICES = ['piper', 'kokoro', 'supertonic', 'chatterbox', 'openai', 'elevenlabs', 'google', 'azure'] as const;
 export type TtsService = (typeof TTS_SERVICES)[number];
 /** What a player or the admin can pick: a service, or the browser's voices. */
 export const TTS_CHOICES = ['browser', ...TTS_SERVICES] as const;
 export type TtsChoice = (typeof TTS_CHOICES)[number];
 
-/** `lang` is a language code, or '' for a voice that reads any language. */
-export interface TtsVoice { id: string; name: string; lang: string }
+/** `lang` is a language code, or '' for a voice that reads several: those in
+ *  `langs`, or any when there is no such list. `model` is the one it belongs to,
+ *  for a server that wants to hear it back. */
+export interface TtsVoice { id: string; name: string; lang: string; langs?: string[]; model?: string }
 export interface TtsAudio { data: Buffer; mime: string }
 
 // The saved fields, by their names in the settings table.
 export const TTS_FIELDS = [
-  'tts_piper_url', 'tts_openai_url', 'tts_openai_model', 'tts_openai_key',
+  'tts_piper_url', 'tts_kokoro_url', 'tts_supertonic_url', 'tts_chatterbox_url',
+  'tts_openai_url', 'tts_openai_model', 'tts_openai_key', 'tts_openai_langs',
   'tts_elevenlabs_key', 'tts_elevenlabs_model', 'tts_google_key', 'tts_azure_key', 'tts_azure_region',
 ] as const;
 export type TtsField = (typeof TTS_FIELDS)[number];
@@ -44,8 +50,8 @@ export function ttsConfig(unsaved: Partial<TtsConfig> = {}): TtsConfig {
 
 export function isConfigured(service: TtsService, cfg = ttsConfig()): boolean {
   switch (service) {
-    case 'piper': return !!cfg.tts_piper_url;
-    case 'openai': return !!cfg.tts_openai_url;
+    case 'piper': case 'kokoro': case 'supertonic': case 'chatterbox': case 'openai':
+      return !!cfg[`tts_${service}_url`];
     case 'elevenlabs': return !!cfg.tts_elevenlabs_key;
     case 'google': return !!cfg.tts_google_key;
     case 'azure': return !!(cfg.tts_azure_key && cfg.tts_azure_region);
@@ -64,10 +70,34 @@ export function defaultChoice(): TtsChoice {
 }
 export const setDefaultChoice = (choice: TtsChoice): void => setSetting('tts_default', choice);
 
-/** What this player hears: their own pick while it still works, else the default. */
-export function choiceFor(picked: string | null | undefined): TtsChoice {
+/** The languages the admin gave to another service than the default. */
+export function languageChoices(): Partial<Record<Language, TtsChoice>> {
+  let saved: Record<string, string>;
+  try { saved = JSON.parse(getSetting('tts_by_language') || '{}') ?? {}; } catch { return {}; }
+  return Object.fromEntries(LANGUAGES.flatMap((l) => {
+    const choice = asChoice(saved[l]);
+    return usable(choice) ? [[l, choice]] : [];
+  }));
+}
+/** Changes the languages named here; null gives one back to the default. */
+export function setLanguageChoices(changes: Partial<Record<Language, TtsChoice | null>>): void {
+  const next = Object.entries({ ...languageChoices(), ...changes }).filter(([, choice]) => choice);
+  setSetting('tts_by_language', JSON.stringify(Object.fromEntries(next)));
+}
+
+/** What this player hears in this language: their own pick while it still works,
+ *  else the admin's pick for the language, else the default. */
+export function choiceFor(picked: string | null | undefined, lang: Language): TtsChoice {
   const own = asChoice(picked);
-  return usable(own) ? own : defaultChoice();
+  return usable(own) ? own : languageChoices()[lang] ?? defaultChoice();
+}
+
+/** The languages this player hears from a service rather than from the device. */
+export async function languagesFor(picked: string | null | undefined): Promise<Language[]> {
+  const choices = LANGUAGES.map((l) => choiceFor(picked, l));
+  const read = new Map<TtsChoice, Language[]>([['browser', []]]);
+  await Promise.all([...new Set(choices)].map(async (s) => { if (s !== 'browser') read.set(s, await languagesOf(s)); }));
+  return LANGUAGES.filter((l, i) => read.get(choices[i]!)!.includes(l));
 }
 
 // ---- Talking to the services ----
@@ -118,6 +148,31 @@ const KOKORO_LANG: Record<string, string> = { a: 'en', b: 'en', e: 'es', f: 'fr'
 // For servers that speak OpenAI's API but do not list their voices.
 const OPENAI_NAMES = ['alloy', 'echo', 'fable', 'nova', 'onyx', 'shimmer'];
 
+// Every Supertonic model reads all its languages with every voice.
+const SUPERTONIC_LANGS: Record<string, string[]> = {
+  supertonic: ['en'],
+  'supertonic-2': ['en', 'es', 'fr'],
+  'supertonic-3': LANGUAGES.filter((l) => l !== 'fa'),
+};
+const missing = (e: unknown): boolean => /^HTTP 40[45]/.test((e as Error).message);
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** Two servers go by this name: Supertone's own "supertonic serve", and supertonic-server. */
+async function supertonicVoices(url: string): Promise<TtsVoice[]> {
+  const voices = (names: string[], model: string, langs = SUPERTONIC_LANGS[model] ?? SUPERTONIC_LANGS['supertonic-3']!): TtsVoice[] =>
+    names.map((id) => ({ id, name: id, lang: '', langs, model }));
+  try {
+    const { model } = await callJson(`${url}/v1/health`) as { model?: string };
+    const { styles } = await callJson(`${url}/v1/styles`) as { styles?: { name: string }[] };
+    return voices((styles ?? []).map((v) => v.name), model ?? 'supertonic-3');
+  } catch (e) {
+    if (!missing(e)) throw e;
+    const health = await callJson(`${url}/healthz`) as { model?: string; voices?: unknown; languages?: unknown };
+    const langs = strings(health.languages);
+    return voices(strings(health.voices), health.model ?? 'supertonic-3', langs.length ? langs : undefined);
+  }
+}
+
 const LOCALE: Record<Language, string> = {
   en: 'en-US', bg: 'bg-BG', es: 'es-ES', de: 'de-DE', ru: 'ru-RU', fr: 'fr-FR', uk: 'uk-UA', ar: 'ar-XA', fa: 'fa-IR',
 };
@@ -129,13 +184,21 @@ async function fetchVoices(service: TtsService, cfg: TtsConfig): Promise<TtsVoic
       // Keys look like "bg_BG-dimitar-medium".
       return Object.keys(list ?? {}).map((id) => ({ id, name: id, lang: baseLang(id.split('-')[0]!) }));
     }
-    case 'openai': {
+    case 'supertonic': return supertonicVoices(base(cfg.tts_supertonic_url));
+    case 'chatterbox': {
+      const url = base(cfg.tts_chatterbox_url);
+      const [list, info] = await Promise.all([callJson(`${url}/v1/audio/voices`), callJson(`${url}/api/model-info`)]) as [{ voices?: unknown }, { supported_languages?: object }];
+      // Voices are sound files, each of which can speak every language of the model.
+      const langs = Object.keys(info?.supported_languages ?? { en: 'English' });
+      return strings(list?.voices).map((id) => ({ id, name: id.replace(/\.\w+$/, ''), lang: '', langs }));
+    }
+    case 'kokoro': case 'openai': {
       let list: { voices?: unknown };
       try {
-        list = await callJson(`${openaiBase(cfg.tts_openai_url)}/audio/voices`, { headers: bearer(cfg.tts_openai_key) }) as { voices?: unknown };
+        list = await callJson(`${openaiBase(cfg[`tts_${service}_url`])}/audio/voices`, { headers: service === 'openai' ? bearer(cfg.tts_openai_key) : {} }) as { voices?: unknown };
       } catch (e) {
         // The list is not part of OpenAI's API, so a server may not have it.
-        if (!/^HTTP 40[45]/.test((e as Error).message)) throw e;
+        if (service === 'kokoro' || !missing(e)) throw e;
         return OPENAI_NAMES.map((id) => ({ id, name: id, lang: '' }));
       }
       const voices = Array.isArray(list?.voices) ? list.voices : [];
@@ -175,11 +238,25 @@ async function synthesize(service: TtsService, cfg: TtsConfig, text: string, voi
       const url = base(cfg.tts_piper_url);
       const res = await post(`${url}/synthesize`, {}, body).catch((e: Error) => {
         // Earlier versions of the server take the same request at the root.
-        if (/^HTTP 40[45]/.test(e.message)) return post(`${url}/`, {}, body);
+        if (missing(e)) return post(`${url}/`, {}, body);
         throw e;
       });
       return audio(res, 'audio/wav');
     }
+    case 'kokoro':
+      return audio(await post(`${openaiBase(cfg.tts_kokoro_url)}/audio/speech`, {}, {
+        model: 'kokoro', input: text, voice: voice.id, speed: rate, response_format: 'mp3',
+      }), 'audio/mpeg');
+    // These two read many languages with one voice, so they are told which one it
+    // is, each in its own word for it. WAV is what every version of them can make.
+    case 'supertonic':
+      return audio(await post(`${base(cfg.tts_supertonic_url)}/v1/audio/speech`, {}, {
+        model: voice.model, input: text, voice: voice.id, lang, speed: clamp(rate, 0.7, 2), response_format: 'wav',
+      }), 'audio/wav');
+    case 'chatterbox':
+      return audio(await post(`${base(cfg.tts_chatterbox_url)}/v1/audio/speech`, {}, {
+        model: 'chatterbox', input: text, voice: voice.id, language: lang, speed: rate, response_format: 'wav',
+      }), 'audio/wav');
     case 'openai':
       return audio(await post(`${openaiBase(cfg.tts_openai_url)}/audio/speech`, bearer(cfg.tts_openai_key), {
         model: cfg.tts_openai_model || 'tts-1', input: text, voice: voice.id, speed: rate, response_format: 'mp3',
@@ -241,7 +318,10 @@ export function forgetVoices(): void { voiceLists.clear(); }
 
 /** Can this service read this language with this voice? */
 function reads(service: TtsService, cfg: TtsConfig, voice: TtsVoice, lang: string): boolean {
+  // What the admin ticked for a server that cannot tell us itself.
+  if (service === 'openai' && cfg.tts_openai_langs && !cfg.tts_openai_langs.split(',').includes(lang)) return false;
   if (voice.lang) return voice.lang === lang;
+  if (voice.langs) return voice.langs.includes(lang);
   // ElevenLabs' v2 models do not know Persian; the later ones do.
   return !(service === 'elevenlabs' && lang === 'fa' && /_v2(_5)?$/.test(cfg.tts_elevenlabs_model || ELEVENLABS_MODEL));
 }

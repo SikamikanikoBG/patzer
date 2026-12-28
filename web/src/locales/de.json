@@ -947,17 +947,34 @@
       "defaultHelp": "Für alle, die nichts gewählt haben. Antwortet er nicht oder fehlt eine Stimme für die Sprache, liest die Stimme des Geräts.",
       "help": {
         "piper": "Kostenlos, läuft auf einem gewöhnlichen Computer und bietet Stimmen für viele Sprachen. Starte den HTTP-Server von Piper mit den gewünschten Stimmen und gib seine Adresse ein.",
-        "openai": "Für Server mit der Sprach-API von OpenAI, etwa Kokoro-FastAPI oder LocalAI. Kokoro klingt auf Englisch sehr natürlich, hat aber keine Stimmen für Deutsch, Bulgarisch, Russisch, Ukrainisch, Arabisch und Persisch.",
+        "openai": "Für jeden anderen Server mit der Sprach-API von OpenAI, etwa LocalAI.",
         "elevenlabs": "Sehr natürliche Stimmen in vielen Sprachen. Erstelle einen Schlüssel in deinem ElevenLabs-Konto.",
         "google": "Aktiviere die Cloud Text-to-Speech API in deinem Google-Cloud-Projekt und erstelle einen API-Schlüssel dafür.",
-        "azure": "Erstelle im Azure-Portal eine Speech-Ressource und kopiere Schlüssel und Region."
+        "azure": "Erstelle im Azure-Portal eine Speech-Ressource und kopiere Schlüssel und Region.",
+        "kokoro": "Kostenlos und auf Englisch sehr natürlich. Läuft mit Kokoro-FastAPI auf einem normalen Computer.",
+        "supertonic": "Kostenlos, läuft auf einem normalen Computer, und ein Server liest fast alle Sprachen von Patzer. Geht mit \"supertonic serve\" und supertonic-server.",
+        "chatterbox": "Kostenlos und ausdrucksstark, aber anspruchsvoll: am besten auf einem Computer mit Grafikkarte. Starte Chatterbox-TTS-Server mit dem mehrsprachigen Modell."
       },
       "err": {
         "unreachable": "Der Dienst antwortet nicht. Prüfe die Adresse. Läuft Patzer in Docker, ist localhost der Container selbst; nimm dann die Adresse des Rechners.",
         "timeout": "Der Dienst hat zu lange gebraucht.",
         "no_voice": "Der Dienst hat keine Stimme für eine der Sprachen von Patzer.",
         "invalid_input": "Hier stimmt etwas nicht. Prüfe Adresse, Schlüssel und Region."
-      }
+      },
+      "find": "In meinem Netzwerk suchen",
+      "findHost": "Auf einem bestimmten Rechner suchen",
+      "findHelp": "Sucht Vorleseserver neben Patzer und auf den Rechnern, die es schon nutzt. Läuft deiner woanders, gib die Adresse dieses Rechners ein.",
+      "found": "Gefunden und dort eingetragen, wo die Adresse leer war. Prüfe unten den Standarddienst und speichere dann.",
+      "foundNone": "Kein Server gefunden. Läuft er auf einem anderen Rechner, gib oben dessen Adresse ein.",
+      "use": "Verwenden",
+      "canRead": "Kann vorlesen:",
+      "reads": "Liest jetzt:",
+      "lacks": "Keine Stimme für:",
+      "ticked": "Sprachen, die dieser Server gut liest",
+      "tickedHelp": "Viele Server können nicht sagen, welche Sprachen sie beherrschen. Entferne den Haken bei denen, die falsch klingen, dann liest sie eine andere Stimme.",
+      "byLanguage": "Anderer Dienst für einzelne Sprachen",
+      "byLanguageHelp": "Zum Beispiel Kokoro für Englisch und Piper für Bulgarisch. Wer selbst einen Dienst gewählt hat, behält ihn.",
+      "sameAsDefault": "Standard ({{name}})"
     }
   },
   "palette": {

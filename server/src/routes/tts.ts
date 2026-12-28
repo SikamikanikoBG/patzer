@@ -4,19 +4,20 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { requireAuth } from '../auth/middleware.js';
 import { LANGUAGES } from '../types.js';
-import { TTS_SERVICES, TtsError, choiceFor, configuredServices, defaultChoice, isConfigured, languagesOf, speech, voicesFor } from '../tts.js';
+import { TTS_SERVICES, TtsError, choiceFor, configuredServices, defaultChoice, isConfigured, languageChoices, languagesFor, speech, voicesFor } from '../tts.js';
 
 const router = new Hono();
 router.use('*', requireAuth);
 
 /** What there is to pick from, and what this player hears now. */
 router.get('/', async (c) => {
-  const active = choiceFor(c.get('user').profile.tts_service);
+  const { tts_service: picked, language } = c.get('user').profile;
   return c.json({
     services: configuredServices(),
     default: defaultChoice(),
-    active,
-    languages: active === 'browser' ? [] : await languagesOf(active),
+    by_language: languageChoices(),
+    active: choiceFor(picked, language),
+    languages: await languagesFor(picked),
   });
 });
 
@@ -57,7 +58,7 @@ router.post('/speak', async (c) => {
   const parsed = speakSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: 'invalid_input' }, 400);
   const me = c.get('user');
-  const service = parsed.data.service ?? choiceFor(me.profile.tts_service);
+  const service = parsed.data.service ?? choiceFor(me.profile.tts_service, parsed.data.lang);
   if (service === 'browser' || !isConfigured(service)) return c.json({ error: 'not_configured' }, 409);
   try {
     const { data, mime } = await speech(service, parsed.data, undefined, () => allow(me.id));

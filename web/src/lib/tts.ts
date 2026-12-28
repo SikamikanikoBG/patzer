@@ -41,7 +41,13 @@ export interface Speech { onend: ((...args: never[]) => unknown) | null }
 
 // ---- The service in force ----
 
-export interface SpeechInfo { services: string[]; default: string; active: string; languages: Language[] }
+export interface SpeechInfo {
+  services: string[]; default: string; active: string;
+  /** The languages the server has a voice for; it knows which service that is. */
+  languages: Language[];
+  /** Where the admin chose another service than the default. */
+  by_language?: Partial<Record<Language, string>>;
+}
 const BROWSER: SpeechInfo = { services: [], default: 'browser', active: 'browser', languages: [] };
 let info = BROWSER;
 const infoListeners = new Set<() => void>();
@@ -97,7 +103,7 @@ function pickVoice(opts: SpeakOpts): SpeechSynthesisVoice | undefined {
 let generation = 0;
 
 export function speak(text: string, opts: SpeakOpts = {}): Speech | null {
-  const service = opts.service ?? (opts.lang && info.languages.includes(opts.lang) ? info.active : 'browser');
+  const service = opts.service ?? (opts.lang && info.languages.includes(opts.lang) ? 'server' : 'browser');
   if (service === 'browser') {
     generation++; // whatever a service was still preparing is out of date
     stopAudio();

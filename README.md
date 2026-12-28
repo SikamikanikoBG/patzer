@@ -56,12 +56,35 @@ Patzer is a tiny, self-hosted take on the Chess.com / Lichess workflow you actua
 - **Your board** — 17 boards and 14 piece sets, six of them 3D, two sound sets, light and dark, and whole-app Pixel and Heroes themes. Switches for auto-queen, move confirmation, focus mode, the evaluation bar and more.
 - **Family-ready** — multi-user with admin console, open / invite-only / closed sign-up, per-profile language, kid-mode blunder warnings, "horsey" piece names for the youngest profiles.
 - **Single sign-on (optional)** — sign in with Authentik, Keycloak or any other OpenID Connect provider: SSO next to passwords or SSO only, admins chosen by a provider group, automatic accounts, and a logout that ends the provider session too. See [docs/OIDC.md](docs/OIDC.md).
-- **Learn (beta)** — 71 interactive lessons in four levels, from how the pieces move to tactics, mating patterns and endgames. Stars and progress per profile; kids get the same lessons as a map of worlds, in simpler words, read aloud, with stickers to collect.
+- **Learn (beta)** — 71 interactive lessons in four levels, from how the pieces move to tactics, mating patterns and endgames. Stars and progress per profile; kids get the same lessons as a map of worlds ([Kids mode](#kids-mode)).
 - **Opening trainer (beta)** — drill 16 built-in main lines or any line from your own repertoire; the moves you miss come back in a daily review queue.
 - **Multilingual** — English, Bulgarian, Spanish, German, Russian, Ukrainian, French, Arabic and Persian out of the box, UI *and* coach prompts. Adding a language is one table entry per file — see CONTRIBUTING.
 - **Self-hosted, single container** — runs on a Pi, a NAS, an old laptop. Your games never leave home.
 - **Phone-friendly** — full-width board, sticky action bar and a swipe-up move list on small screens.
 - **Tells you when it's stale** — a self-hosted app can't update itself, but Patzer checks GitHub every six hours and shows a one-line notice when a newer release is out, so you know to pull. Sends nothing about you; switch it off in *Admin → System*.
+
+## Kids mode
+
+Set a profile's level to **Kid** (in *Settings*, or when an admin creates the account) and Patzer changes for that child only:
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img width="100%" src="docs/screenshots/kids-map.webp" alt="Learn for kids: a map of worlds with lessons, stars and stickers"/>
+<br/><sub><b>A map, not a course list</b> — every course is a world with a path of lessons. The coach waits at the next one.</sub>
+</td>
+<td width="50%" valign="top">
+<img width="100%" src="docs/screenshots/kids-lesson.webp" alt="A kids lesson about how the knight moves"/>
+<br/><sub><b>Short and simple</b> — bigger text, simpler words, and every step can be read aloud.</sub>
+</td>
+</tr>
+</table>
+
+- **Stars and stickers** — up to three stars a lesson, and a sticker for finishing a world.
+- **Read to me** — for children who don't read yet, in the device's voice or [one you set up](docs/TTS.md), Bulgarian included.
+- **Help that comes by itself** — after two wrong tries the lesson shows which piece or square to look at.
+- **Kinder games** — a warning before a blunder, and a coach who talks to a child.
+- **Nothing locked** — the same lessons and stars as for everyone else, in any order.
 
 ## Screenshots
 
@@ -387,7 +410,7 @@ Estimated Elo comes from average centipawn loss on a piecewise curve calibrated 
 - **Web:** React 18 · Vite · Tailwind CSS · [chessground](https://github.com/lichess-org/chessground) · framer-motion · react-i18next · TanStack Query
 - **Coach:** [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai) or [vLLM](https://docs.vllm.ai) (default model: `gemma3:1b`; something like `qwen2.5:7b` gives a nicer voice)
 - **Tests:** [vitest](https://vitest.dev) unit suites + an end-to-end PvP run against a real server
-- **TTS:** browser Web Speech API (uses installed OS voices), or a service: Piper, Kokoro and other OpenAI-compatible servers, ElevenLabs, Google Cloud, Azure ([setup](docs/TTS.md))
+- **TTS:** browser Web Speech API (uses installed OS voices), or a service, one for everything or one per language: Piper, Kokoro, Supertonic, Chatterbox and other OpenAI-compatible servers on your own machine, or ElevenLabs, Google Cloud, Azure ([setup](docs/TTS.md))
 - **Persistence:** single SQLite file in `./data/`
 
 ## Troubleshooting

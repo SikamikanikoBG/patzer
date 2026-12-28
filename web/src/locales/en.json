@@ -947,17 +947,34 @@
       "defaultHelp": "For everyone who has not picked their own. If it does not answer or has no voice for the language, the device's own voice reads.",
       "help": {
         "piper": "Free, runs on an ordinary computer, and has a Bulgarian voice among many others. Start Piper's HTTP server with the voices you want and enter its address.",
-        "openai": "For servers with OpenAI's speech API, such as Kokoro-FastAPI or LocalAI. Kokoro sounds very natural in English, but has no voices for Bulgarian, German, Russian, Ukrainian, Arabic or Persian.",
+        "openai": "For any other server with OpenAI's speech API, such as LocalAI.",
         "elevenlabs": "Very natural voices in many languages. Create a key in your ElevenLabs account.",
         "google": "Turn on the Cloud Text-to-Speech API in your Google Cloud project and create an API key for it.",
-        "azure": "Create a Speech resource in the Azure portal and copy its key and region."
+        "azure": "Create a Speech resource in the Azure portal and copy its key and region.",
+        "kokoro": "Free and very natural in English. Runs on an ordinary computer through Kokoro-FastAPI.",
+        "supertonic": "Free, runs on an ordinary computer, and one server reads almost all of Patzer's languages. Works with \"supertonic serve\" and supertonic-server.",
+        "chatterbox": "Free and expressive, but heavy: best on a computer with a graphics card. Run Chatterbox-TTS-Server with its multilingual model."
       },
       "err": {
         "unreachable": "The service does not answer. Check the address; if Patzer runs in Docker, localhost is the container itself, so use the machine's address.",
         "timeout": "The service took too long to answer.",
         "no_voice": "The service has no voices for any of Patzer's languages.",
         "invalid_input": "Something here is not valid. Check the address, the key and the region."
-      }
+      },
+      "find": "Find on my network",
+      "findHost": "Look on a specific machine",
+      "findHelp": "Looks for text-to-speech servers next to Patzer and on the machines it already uses. If yours runs somewhere else, enter that machine's address.",
+      "found": "Found and filled in where the address was empty. Check the default below, then save.",
+      "foundNone": "No server found. If it runs on another machine, enter that machine's address above.",
+      "use": "Use",
+      "canRead": "Can read:",
+      "reads": "Reads now:",
+      "lacks": "No voice for:",
+      "ticked": "Languages this server reads well",
+      "tickedHelp": "Many servers cannot tell which languages they know. Untick the ones that sound wrong, and another voice will read them.",
+      "byLanguage": "Another service for some languages",
+      "byLanguageHelp": "For example Kokoro for English and Piper for Bulgarian. Players who picked their own service keep it.",
+      "sameAsDefault": "Default ({{name}})"
     }
   },
   "palette": {
