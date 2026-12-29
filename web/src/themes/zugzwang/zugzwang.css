@@ -116,12 +116,19 @@
   & .board-theme-green cg-board {
     background-image: conic-gradient(#739552 25%, #ebecd0 0 50%, #739552 0 75%, #ebecd0 0) !important;
   }
+  /* The Wood board as Settings shows it: Classic's stylesheet draws it for Classic only. */
+  & .board-theme-wood cg-board {
+    background-image: url('../classic/wood-board.webp'), conic-gradient(#845c38 25%, #cdae7a 0 50%, #845c38 0 75%, #cdae7a 0) !important;
+    background-size: 100% 100%, 25% 25% !important;
+  }
   & cg-board { border-radius: 4px; }
   & cg-board square:is(.last-move, .last-move.move-dest, .last-move.premove-dest) { background-color: rgb(255 255 51 / 0.5) !important; }
   & cg-board square.selected { background-color: rgb(255 255 51 / 0.55); }
   & cg-board square.move-dest { background: radial-gradient(var(--zz-dot) 19%, transparent 20%); }
   & cg-board square.oc.move-dest { background: radial-gradient(transparent 79%, var(--zz-dot) 80%); }
   & cg-board square.move-dest:hover { background: var(--zz-dot); }
+  /* Lesson badges: black pieces need an edge on a dark panel. */
+  &.dark .learn-piece piece.black { filter: drop-shadow(0 0 0.5px rgb(255 255 255 / 0.9)) drop-shadow(0 0 0.5px rgb(255 255 255 / 0.6)); }
   /* a1 is dark, so odd ranks and files start on dark squares seen from White. */
   & .cg-wrap coords { opacity: 1; font-family: var(--font-sans); text-transform: none; }
   & .cg-wrap coords coord { color: var(--zz-on-light); }

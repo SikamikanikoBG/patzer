@@ -3,7 +3,8 @@ import type { Theme, ThemeColors } from '../types';
 
 // The look of Zugzwang, a self-hosted chess site by the contributor of this
 // theme: warm graphite in the dark, where the board is the brightest thing on
-// the screen, and white panels on paper in the light. The board picker stays.
+// the screen, and white panels on paper in the light. The board and piece
+// pickers stay.
 const shared: Pick<ThemeColors, 'arrows' | 'focus'> = {
   arrows: { green: '#15781B', red: '#882020', blue: '#003088', yellow: '#e68f00' },
   // Zugzwang's gold, for stars and badges. Its focus rings are green: see zugzwang.css.
