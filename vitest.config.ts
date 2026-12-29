@@ -8,5 +8,7 @@ export default defineConfig({
     // Node by default; the few component tests opt into jsdom with a
     // `// @vitest-environment happy-dom` pragma at the top of the file.
     environment: 'node',
+    // Its files import each other without extensions: fine for Vite, not for Node.
+    server: { deps: { inline: ['@scoriiu/fenshot'] } },
   },
 });

@@ -1,4 +1,5 @@
-// Lab — a position sandbox with on-demand Stockfish analysis. Drop a FEN,
+// Lab — a position sandbox with on-demand Stockfish analysis. Drop a FEN or a
+// picture of a board,
 // shuffle pieces, click Analyze, browse top-N candidate lines. Designed for
 // the "what does the engine think about this?" moment after a game.
 
@@ -10,6 +11,7 @@ import { Chess } from 'chess.js';
 import {
   Microscope, RotateCcw, FlipVertical2, Wand2, Loader2, Swords,
 } from 'lucide-react';
+import BoardFromImage from '../components/BoardFromImage';
 import BoardLayout from '../components/BoardLayout';
 import ChessBoard from '../components/ChessBoard';
 import ThreatPanel from '../components/ThreatPanel';
@@ -121,11 +123,9 @@ export default function Lab() {
     setOrientation((o) => (o === 'white' ? 'black' : 'white'));
   }
 
-  function setFromFen() {
-    const trimmed = fenInput.trim();
-    if (!trimmed) return;
+  function loadFen(text: string) {
     try {
-      const test = new Chess(trimmed);
+      const test = new Chess(text);
       chessRef.current = test;
       startFenRef.current = test.fen();
       setHistory([]);
@@ -136,6 +136,21 @@ export default function Lab() {
     } catch (e) {
       setFenError(e instanceof Error ? e.message : t('lab.invalidFen', { defaultValue: 'Invalid FEN' }));
     }
+  }
+
+  function setFromFen() {
+    const trimmed = fenInput.trim();
+    if (trimmed) loadFen(trimmed);
+  }
+
+  // The board turns the way it stands in the picture, so the two are easy to
+  // compare. The FEN goes into its field too: that is where to correct it.
+  function setFromImage(imageFen: string, bottom: 'white' | 'black', possible: boolean) {
+    setFenInput(imageFen);
+    setFenError(null);
+    if (!possible) return;
+    setOrientation(bottom);
+    loadFen(imageFen);
   }
 
   function gotoPly(index: number) {
@@ -187,6 +202,7 @@ export default function Lab() {
             ? t('lab.whiteToMove', { defaultValue: 'White to move' })
             : t('lab.blackToMove', { defaultValue: 'Black to move' })}
         </div>
+        <BoardFromImage onPosition={setFromImage} />
         <div className="card p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">

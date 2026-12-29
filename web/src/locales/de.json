@@ -1561,7 +1561,26 @@
     "moves": "Züge",
     "startPos": "Start",
     "playFromHere": "Ab hier gegen Patzer spielen",
-    "playFromHint": "Ab hier spielen geht, wenn Weiß am Zug ist – oder direkt nach einem Zug, den du hier im Lab gemacht hast."
+    "playFromHint": "Ab hier spielen geht, wenn Weiß am Zug ist – oder direkt nach einem Zug, den du hier im Lab gemacht hast.",
+    "image": {
+      "title": "Stellung aus einem Bild",
+      "hint": "Wähle einen Screenshot oder ein Buchdiagramm, zieh es hierher oder füge es ein (Strg+V). Das Bild wird in deinem Browser gelesen und nie hochgeladen.",
+      "choose": "Bild wählen",
+      "reading": "Wird gelesen…",
+      "close": "Schließen",
+      "alt": "Das in deinem Bild gefundene Brett",
+      "toMove": "Am Zug",
+      "bottom": "Unten",
+      "white": "Weiß",
+      "black": "Schwarz",
+      "check": "Vergleiche das Brett mit deinem Bild und prüfe, wer am Zug ist.",
+      "unsure": "Unsicher bei diesen Feldern:",
+      "unsureAll": "Das könnte falsch sein. Prüfe jede Figur.",
+      "impossible": "Diese Stellung ist nicht möglich und steht deshalb nicht auf dem Brett. Korrigiere die FEN unten und klicke auf Übernehmen.",
+      "notFound": "Kein Schachbrett gefunden. Schneide das Bild enger um das Brett zu und versuche es noch einmal.",
+      "badFile": "Diese Datei lässt sich nicht als Bild öffnen.",
+      "failed": "Die Bretterkennung wurde nicht geladen. Lade die Seite neu und versuche es noch einmal."
+    }
   },
   "crash": {
     "title": "Auf dieser Seite ist etwas schiefgelaufen",
