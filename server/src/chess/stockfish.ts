@@ -487,6 +487,12 @@ export class StockfishEngine {
   isReady(): boolean { return this.ready; }
 }
 
+/** What live play needs from an engine. The class has private fields, so a
+ *  fake can't stand in for it directly; it can for this. */
+export type PlayEngine = Pick<StockfishEngine,
+  'start' | 'setOption' | 'newGame' | 'evaluate' | 'evaluateMulti' | 'bestMove' | 'isReady' | 'quit' | 'killNow'
+>;
+
 function parseInfoLine(line: string): { cp: number | null; mate: number | null; pv: string[]; depth: number; seldepth: number; bound: boolean; multipv: number } | null {
   // `info string` is human-readable chatter — never carries a score we care about.
   if (line.startsWith('info string')) return null;

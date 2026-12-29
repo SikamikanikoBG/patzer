@@ -8,7 +8,7 @@ import { clocksNow, stopClock, timeLeftMs, timeoutOutcome, watchClock } from '..
 import { persistLiveBotGame, clearLiveBotGame, loadLiveBotGame, type LiveHint, type LiveHints } from '../chess/liveBotGames.js';
 import { lookupUser, SESSION_COOKIE_NAME } from '../auth/sessions.js';
 import { wsHandshakeAllowed } from '../auth/hostGuard.js';
-import { StockfishEngine } from '../chess/stockfish.js';
+import { StockfishEngine, type PlayEngine } from '../chess/stockfish.js';
 import { hintBudget, searchHint, startAnalysisEngine, stopHintSearch } from '../chess/hintSearch.js';
 import { db } from '../db.js';
 import { botRates, findBot, type BotPlayer } from '../chess/bots.js';
@@ -62,7 +62,7 @@ function engineLevel(value: unknown): Difficulty {
   return typeof value === 'string' && Object.hasOwn(DIFFICULTY, value) ? (value as Difficulty) : 'medium';
 }
 
-async function applyDifficulty(engine: StockfishEngine, conf: DifficultyConfig): Promise<void> {
+async function applyDifficulty(engine: PlayEngine, conf: DifficultyConfig): Promise<void> {
   if (conf.uciElo !== null) {
     await engine.setOption('UCI_LimitStrength', 'true');
     await engine.setOption('UCI_Elo', conf.uciElo);
@@ -78,6 +78,9 @@ const TIME_CONTROLS: Record<string, { initial: number; increment: number } | nul
   classical: { initial: 30 * 60_000, increment: 0 },
   untimed:   null,
 };
+
+/** Makes an engine that has not been started yet. */
+type EngineFactory = () => PlayEngine;
 
 // ---- BOT SESSION ----
 
@@ -123,10 +126,10 @@ interface BotSession {
   kind: 'bot';
   user: AuthedUser;
   chess: Chess;
-  engine: StockfishEngine;            // plays the bot moves at chosen skill
-  analysisEngine: StockfishEngine | null; // lazy, used for hints + classification + blunder preview at full strength
+  engine: PlayEngine;                 // plays the bot moves at chosen skill
+  analysisEngine: PlayEngine | null;  // lazy, used for hints + classification + blunder preview at full strength
   analysisQueue: Promise<void>;       // serializes evaluations on the analysis engine
-  hintSearch: { requestId: number | undefined; engine: StockfishEngine } | null;
+  hintSearch: { requestId: number | undefined; engine: PlayEngine } | null;
   /** Hints the player saw, by the one-based ply of the move they were for. */
   liveHints: LiveHints;
   /** The latest hint sent, recorded in liveHints once the page confirms it was shown. */
@@ -166,7 +169,7 @@ interface PvpSession {
   /** Ends the game when the side to move runs out of time (chess/clock.ts). */
   flagTimer: NodeJS.Timeout | null;
   saved: boolean;
-  analysisEngine: StockfishEngine | null;
+  analysisEngine: PlayEngine | null;
   analysisQueue: Promise<void>;
   // Pending offers, by the colour that made them. Cleared on any move (a draw
   // offer or takeback request only stands until the position changes).
@@ -230,11 +233,11 @@ function parseCookies(header: string | undefined): Record<string, string> {
   return out;
 }
 
-async function ensureAnalysisEngine(holder: { analysisEngine: StockfishEngine | null }): Promise<StockfishEngine> {
+async function ensureAnalysisEngine(holder: { analysisEngine: PlayEngine | null }, makeEngine: EngineFactory): Promise<PlayEngine> {
   // One that crashed or was written off stays in the holder; asking it again
   // would fail for the rest of the game.
   if (holder.analysisEngine?.isReady()) return holder.analysisEngine;
-  const e = new StockfishEngine();
+  const e = makeEngine();
   await startAnalysisEngine(e);
   holder.analysisEngine = e;
   return e;
@@ -256,7 +259,7 @@ function runOnAnalysisEngine<T>(holder: { analysisQueue: Promise<void> }, fn: ()
 // Quick-classify a played move: eval position before (best move + score),
 // eval position after (next best for opponent), compute cp_loss + classification.
 async function quickClassify(args: {
-  engine: StockfishEngine;
+  engine: PlayEngine;
   fenBefore: string;
   fenAfter: string;
   moveUci: string;
@@ -322,7 +325,8 @@ async function quickClassify(args: {
 
 // ---- ATTACH ----
 
-export function attachPlayWebSocket(server: Server) {
+/** `makeEngine` is there for the tests, which run on a fake. */
+export function attachPlayWebSocket(server: Server, makeEngine: EngineFactory = () => new StockfishEngine()) {
   const wss = new WebSocketServer({ noServer: true });
   startTimeoutSweep();
 
@@ -341,12 +345,12 @@ export function attachPlayWebSocket(server: Server) {
       return;
     }
     wss.handleUpgrade(req, socket, head, (ws) => {
-      routeConnection(ws, user, req);
+      routeConnection(ws, user, req, makeEngine);
     });
   });
 }
 
-function routeConnection(ws: WebSocket, user: AuthedUser, req: IncomingMessage) {
+function routeConnection(ws: WebSocket, user: AuthedUser, req: IncomingMessage, makeEngine: EngineFactory) {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const gameParam = url.searchParams.get('game');
   if (gameParam) {
@@ -356,9 +360,9 @@ function routeConnection(ws: WebSocket, user: AuthedUser, req: IncomingMessage) 
       ws.close();
       return;
     }
-    handlePvpConnection(ws, user, gameId);
+    handlePvpConnection(ws, user, gameId, makeEngine);
   } else {
-    handleBotConnection(ws, user);
+    handleBotConnection(ws, user, makeEngine);
   }
 }
 
@@ -392,7 +396,9 @@ function botMoveTimeLeftMs(session: BotSession): number {
   return timeLeftMs(session);
 }
 
-async function requestBotHint(ws: WebSocket, session: BotSession | null, requestId: number | undefined): Promise<void> {
+async function requestBotHint(
+  ws: WebSocket, session: BotSession | null, requestId: number | undefined, makeEngine: EngineFactory,
+): Promise<void> {
   const respond = (data: Record<string, unknown>) => send(ws, 'hint', { request_id: requestId, ...data });
   if (!session || session.saved || session.chess.isGameOver() || session.chess.turn() !== session.userColor[0]) {
     respond({ best_uci: null });
@@ -409,8 +415,8 @@ async function requestBotHint(ws: WebSocket, session: BotSession | null, request
   if (budget.movetimeMs <= 0) { respond({ best_uci: null, error: 'unavailable' }); return; }
 
   const fen = session.chess.fen();
-  let engine: StockfishEngine;
-  try { engine = new StockfishEngine(); }
+  let engine: PlayEngine;
+  try { engine = makeEngine(); }
   catch { respond({ best_uci: null, error: 'unavailable' }); return; }
   // A separate engine keeps move previews responsive during a timed hint.
   session.hintSearch = { requestId, engine };
@@ -449,7 +455,7 @@ function recordShownHint(session: BotSession, hintId: unknown): void {
   snapshot(session);
 }
 
-async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
+async function handleBotConnection(ws: WebSocket, user: AuthedUser, makeEngine: EngineFactory) {
   let session: BotSession | null = null;
 
   // What is resumable is answered by GET /api/games/live, before a socket is
@@ -488,7 +494,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         const clone = modelId !== null ? loadClone(user.id, modelId, userColor) : namedBot(bot, userColor);
         if (modelId !== null && !clone) { send(ws, 'error', { message: 'opponent_not_found' }); return; }
 
-        const engine = new StockfishEngine();
+        const engine = makeEngine();
         await engine.start();
         await engine.setOption('Threads', '1');
         await engine.setOption('Hash', '32');
@@ -568,7 +574,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         // against the plain bot rather than not at all.
         const clone = row.opponent_model_id ? loadClone(user.id, row.opponent_model_id, row.user_color) : namedBot(bot, row.user_color);
 
-        const engine = new StockfishEngine();
+        const engine = makeEngine();
         await engine.start();
         await engine.setOption('Threads', '1');
         await engine.setOption('Hash', '32');
@@ -652,7 +658,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         const userPly = session.chess.history().length;
         void runOnAnalysisEngine(session, async () => {
           try {
-            const a = await ensureAnalysisEngine(session!);
+            const a = await ensureAnalysisEngine(session!, makeEngine);
             const result = await quickClassify({
               engine: a, fenBefore, fenAfter: fenAfterUserMove,
               moveUci: uci, depth: 10,
@@ -711,7 +717,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         const fenAfter = probe.fen();
         await runOnAnalysisEngine(session, async () => {
           try {
-            const a = await ensureAnalysisEngine(session!);
+            const a = await ensureAnalysisEngine(session!, makeEngine);
             const result = await quickClassify({
               engine: a, fenBefore, fenAfter,
               moveUci: uci, depth: 10,
@@ -724,7 +730,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
       } else if (type === 'resign' && session) {
         await endBotGame(ws, session, session.userColor === 'white' ? '0-1' : '1-0', 'resignation');
       } else if (type === 'request_hint') {
-        await requestBotHint(ws, session, typeof msg.request_id === 'number' ? msg.request_id : undefined);
+        await requestBotHint(ws, session, typeof msg.request_id === 'number' ? msg.request_id : undefined, makeEngine);
       } else if (type === 'cancel_hint' && session?.hintSearch && session.hintSearch.requestId === msg.request_id) {
         cancelBotHint(session);
       } else if (type === 'hint_shown' && session) {
@@ -1009,7 +1015,7 @@ function restorePvpSession(row: GameDbRow): PvpSession | null {
   };
 }
 
-async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: number) {
+async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: number, makeEngine: EngineFactory) {
   // Resolve game (this user's perspective row)
   const row = db.prepare(`SELECT * FROM games WHERE id = ? AND user_id = ?`).get(gameId, user.id) as GameDbRow | undefined;
   if (!row) {
@@ -1116,7 +1122,7 @@ async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: numb
         const fenAfter = probe.fen();
         await runOnAnalysisEngine(session, async () => {
           try {
-            const a = await ensureAnalysisEngine(session!);
+            const a = await ensureAnalysisEngine(session!, makeEngine);
             const result = await quickClassify({
               engine: a, fenBefore, fenAfter,
               moveUci: uci, depth: 10,
@@ -1218,7 +1224,7 @@ async function handlePvpConnection(ws: WebSocket, user: AuthedUser, gameId: numb
         const fen = session.chess.fen();
         await runOnAnalysisEngine(session, async () => {
           try {
-            const a = await ensureAnalysisEngine(session!);
+            const a = await ensureAnalysisEngine(session!, makeEngine);
             const ev = await a.evaluate(fen, 12);
             send(ws, 'hint', { best_uci: ev.bestMoveUci, eval_cp: ev.cp });
           } catch (err) {
