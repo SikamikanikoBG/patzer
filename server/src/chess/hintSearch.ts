@@ -1,18 +1,18 @@
 import { HINT_LIMITS, type HintLimit } from '../types.js';
-import { StockfishEngine } from './stockfish.js';
+import type { PlayEngine } from './stockfish.js';
 
 const STARTUP_MS = 1_000;
 const DELIVERY_MS = 100;
 const QUICK_SEARCH_MS = 100;
 
-export async function startAnalysisEngine(engine: StockfishEngine): Promise<void> {
+export async function startAnalysisEngine(engine: PlayEngine): Promise<void> {
   await engine.start();
   await engine.setOption('Skill Level', 20);
   await engine.setOption('Threads', '1');
   await engine.setOption('Hash', '32');
 }
 
-export function stopHintSearch(engine: StockfishEngine): void {
+export function stopHintSearch(engine: PlayEngine): void {
   const quitting = engine.quit();
   engine.killNow();
   void quitting.catch(() => { /* ignore */ });
@@ -28,7 +28,7 @@ export function hintBudget(limit: HintLimit, clockMs = Infinity) {
   return { depth, movetimeMs, deadlineMs: movetimeMs + startupMs };
 }
 
-export async function searchHint(engine: StockfishEngine, fen: string, budget: ReturnType<typeof hintBudget>) {
+export async function searchHint(engine: PlayEngine, fen: string, budget: ReturnType<typeof hintBudget>) {
   const deadline = setTimeout(() => stopHintSearch(engine), budget.deadlineMs);
   try {
     await startAnalysisEngine(engine);
