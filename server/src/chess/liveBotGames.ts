@@ -56,6 +56,9 @@ export interface Resumable {
   user_color: 'white' | 'black';
   time_control: string;
   ply: number;
+  /** The position now, and whether it is the player's move. */
+  fen: string;
+  your_turn: boolean;
   updated_at: string;
   /** The scouted player whose clone this game is against, if any. */
   opponent?: { id: number; username: string } | null;
@@ -109,12 +112,10 @@ export function loadLiveBotGame(userId: number): LiveBotRow | null {
  */
 export function resumableSummary(row: LiveBotRow | null): Resumable | null {
   if (!row) return null;
-  let ply = 0;
+  const probe = new Chess();
   try {
-    const probe = new Chess();
     if (row.pgn.trim()) probe.loadPgn(row.pgn, { strict: false });
     if (probe.isGameOver()) return null;
-    ply = probe.history().length;
   } catch {
     return null;
   }
@@ -122,7 +123,9 @@ export function resumableSummary(row: LiveBotRow | null): Resumable | null {
     difficulty: row.difficulty,
     user_color: row.user_color,
     time_control: row.time_control,
-    ply,
+    ply: probe.history().length,
+    fen: probe.fen(),
+    your_turn: probe.turn() === row.user_color[0],
     updated_at: row.updated_at,
   };
 }

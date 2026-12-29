@@ -15,13 +15,14 @@ import PieceEmotionsOverlay from '../components/PieceEmotionsOverlay';
 import Spinner from '../components/Spinner';
 import CoachCharacter from '../components/CoachCharacter';
 import { useAuth } from '../state/auth';
-import { useLobby, useLobbyRefresh } from '../state/lobby';
+import { otherColor, useLobby, useLobbyRefresh } from '../state/lobby';
 import { fmtClock } from '../lib/utils';
 import { PHONE_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { api } from '../api';
 import { ReconnectingSocket, type SocketLike } from '../lib/reconnectingSocket';
 import { soundForMove, inferMoveFlagsFromSan, playSound } from '../lib/sounds';
-import type { Difficulty, Classification } from '../types';
+import type { Difficulty, Classification, LiveGames, ResumableBot } from '../types';
+import { applyPremoves, tryMove, type Premove } from '../lib/premoves';
 import { parseFromPosition } from '../lib/fromPosition';
 import BotPicker, { BotFace } from '../components/BotPicker';
 import { findBot, lastOpponent, rememberOpponent } from '../lib/bots';
@@ -35,62 +36,12 @@ interface Position { fen: string; lastFrom?: string; lastTo?: string }
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-/** A move the player has queued up while the opponent is still thinking. */
-interface Premove { uci: string; from: string; to: string; san: string }
-
 // Generous, but not unbounded: past this the queue is fantasy rather than a
 // plan, and every queued move multiplies the chance the whole thing is
 // discarded when the opponent does something unexpected.
 const MAX_PREMOVES = 6;
 // Resign takes two taps: the first arms the button for this long, the second resigns.
 const RESIGN_CONFIRM_MS = 3000;
-
-/** Hand the turn back to us without a move, so the next premove can be picked
- *  from the same side. En passant can't survive a pass, so it's cleared. */
-function passTurn(fen: string): string {
-  const parts = fen.split(' ');
-  if (parts.length < 4) return fen;
-  parts[1] = parts[1] === 'w' ? 'b' : 'w';
-  parts[3] = '-';
-  return parts.join(' ');
-}
-
-/** The position as it would be with every queued move played, always with
- *  `me` to move so the board offers our own pieces. Premoving means acting on
- *  the opponent's clock, so the first thing it does is pass their turn: we are
- *  deliberately planning as if they had done nothing. Stops early if a queued
- *  move stopped being playable — the caller then simply can't queue more. */
-function applyPremoves(baseFen: string, list: Premove[], me: 'white' | 'black'): string {
-  let fen = baseFen;
-  if ((fen.split(' ')[1] === 'w' ? 'white' : 'black') !== me) {
-    const passed = passTurn(fen);
-    try { new Chess(passed); fen = passed; } catch { return fen; }
-  }
-  for (const p of list) {
-    try {
-      const c = new Chess(fen);
-      const m = c.move({ from: p.from, to: p.to, promotion: p.uci.slice(4) || undefined });
-      if (!m) return fen;
-      fen = passTurn(c.fen());
-      // A premove that gives check leaves an illegal "and now it's my turn
-      // again" position; chess.js rejects it, which ends the queue here.
-      new Chess(fen);
-    } catch {
-      return fen;
-    }
-  }
-  return fen;
-}
-
-/** Is this queued move still playable in the position that actually arrived? */
-function isLegalIn(fen: string, p: Premove): boolean {
-  try {
-    const c = new Chess(fen);
-    return !!c.move({ from: p.from, to: p.to, promotion: p.uci.slice(4) || undefined });
-  } catch {
-    return false;
-  }
-}
 
 interface ServerMsg {
   type: string;
@@ -138,35 +89,27 @@ interface ServerMsg {
 
 interface CloneInfo { id: number; username: string; rating: number | null }
 
-interface ResumableBot {
-  opponent?: { id: number; username: string } | null;
-  /** An engine level or the id of a bot (lib/bots.ts). */
-  difficulty: string;
-  user_color: 'white' | 'black';
-  time_control: string;
-  ply: number;
-  updated_at: string;
-}
-interface ResumablePvp {
-  game_id: number;
-  opponent: string;
-  user_color: 'white' | 'black';
-  time_control: string;
-  ply: number;
-  updated_at: string;
-}
-interface LiveGames { bot: ResumableBot | null; pvp: ResumablePvp[] }
-
 interface GameResult { result: string; reason: string; gameId?: number }
 
 interface BlunderPreview { uci: string; classification: Classification; cp_loss: number; best_uci: string | null; best_san: string | null; eval_after_cp: number }
 
-export default function Play() {
+/** How long a move waits for the blunder warning before it is played anyway. */
+const CHECK_WAIT_MS = 1500;
+
+/** Every friend game gets a page of its own. Accepting an invitation while an
+ *  earlier game was still on screen changed the address, but the old board
+ *  stayed and the new game never opened. */
+export default function PlayPage() {
+  const [params] = useSearchParams();
+  return <Play key={params.get('game') ?? ''} />;
+}
+
+function Play() {
   const { t } = useTranslation();
   const isDesktop = !useMediaQuery(PHONE_QUERY);
   const { user } = useAuth();
   const nav = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const pvpGameId = Number(params.get('game') ?? 0) || null;
   // /play?clone=ID — set up a game against a scouted player's clone.
   const cloneParam = Number(params.get('clone') ?? 0) || null;
@@ -237,6 +180,21 @@ export default function Play() {
   const [opponent, setOpponent] = useState<{ display_name: string; online: boolean } | null>(null);
   const [blunder, setBlunder] = useState<BlunderPreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
+  // The move the blunder warning is looking at, and the position it is from.
+  // The game never waits on it: see attemptMove.
+  const checkingRef = useRef<{ uci: string; fen: string; timer: number } | null>(null);
+  function stopChecking() {
+    if (checkingRef.current) window.clearTimeout(checkingRef.current.timer);
+    checkingRef.current = null;
+    setPreviewing(false);
+  }
+  /** Play the move without waiting for the warning any longer. */
+  function playUnchecked() {
+    const move = checkingRef.current;
+    // Offline: it stays here and is played on reconnect (pvp_hello).
+    if (move && commitMove(move.uci)) stopChecking();
+  }
+  useEffect(() => () => { if (checkingRef.current) window.clearTimeout(checkingRef.current.timer); }, []);
   const [gameOverDismissed, setGameOverDismissed] = useState(false);
   const [lastClassifiedMove, setLastClassifiedMove] = useState<{ ply: number; san: string; uci: string; classification: Classification; cp_loss: number; best_san: string | null; fen_before: string } | null>(null);
   const [boardArrows, setBoardArrows] = useState<{ orig: string; dest: string; brush: string }[]>([]);
@@ -325,6 +283,15 @@ export default function Play() {
       .catch(() => { if (alive) setLive(null); });
     return () => { alive = false; };
   }, [phase, pvpGameId]);
+
+  // /play?resume=bot — "Continue" on Home: straight into the game against the bot.
+  const resumeAsked = params.get('resume') === 'bot';
+  useEffect(() => {
+    if (!resumeAsked || !live) return;
+    setParams((p) => { p.delete('resume'); return p; }, { replace: true });
+    if (phase === 'setup' && live.bot) resumeBot(live.bot);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeAsked, live]);
 
   // A phone doesn't tell the page it went to sleep — it just stops running it,
   // and the socket is dead by the time you look again. These three events are
@@ -524,6 +491,15 @@ export default function Play() {
         setDrawOffer(mine(msg.draw_offer ?? undefined));
         setTakeback(mine(msg.takeback_request ?? undefined));
         if (!alreadyOver) playSound('game_start');
+        // The connection dropped while a move was being checked. The answer is
+        // lost with it, so play the move if the game is still where it was.
+        const waiting = checkingRef.current;
+        stopChecking();
+        setBlunder(null);
+        if (waiting && !alreadyOver && msg.fen === waiting.fen) {
+          playLocally(waiting.fen, waiting.uci, true);
+          commitMove(waiting.uci);
+        }
         break;
       }
       // ---- PvP negotiation ----
@@ -547,7 +523,7 @@ export default function Play() {
         loadHistory(msg.history, msg.fen ?? START_FEN);
         if (msg.whiteTimeMs !== undefined) setWhiteMs(msg.whiteTimeMs);
         if (msg.blackTimeMs !== undefined) setBlackMs(msg.blackTimeMs);
-        clearHint(); setLastClassifiedMove(null); setBlunder(null); setPreviewing(false);
+        clearHint(); setLastClassifiedMove(null); setBlunder(null); stopChecking();
         forceBoardSync();
         break;
       }
@@ -600,7 +576,7 @@ export default function Play() {
           const nowTurn = msg.fen.split(' ')[1] === 'w' ? 'white' : 'black';
           if (nowTurn === userColorRef.current) {
             const [next, ...rest] = premovesRef.current;
-            if (next && isLegalIn(msg.fen, next)) {
+            if (next && tryMove(msg.fen, next.uci)) {
               premovesRef.current = rest;
               setPremoves(rest);
               playLocally(msg.fen, next.uci, true);
@@ -638,8 +614,10 @@ export default function Play() {
         break;
       }
       case 'preview_result': {
-        setPreviewing(false);
-        if (!msg.ok) { setBlunder(null); setPending(null); forceBoardSync(); break; }
+        const checked = checkingRef.current;
+        if (!checked || (msg.ok && msg.uci !== checked.uci)) break; // too late: already played
+        if (!msg.ok) { playUnchecked(); break; } // no engine, no warning — not no move
+        stopChecking();
         const cls = msg.classification!;
         // If kid mode AND it's a mistake/blunder/miss, prompt
         if ((cls === 'mistake' || cls === 'blunder' || cls === 'miss') && user?.profile.blunder_warning) {
@@ -659,6 +637,7 @@ export default function Play() {
       }
       case 'game_over':
         clearHint();
+        stopChecking(); setBlunder(null);
         setBotReady(false);
         clearPremoves();
         setPending(null);
@@ -696,7 +675,7 @@ export default function Play() {
         clearPremoves();
         setPending(null); soundedRef.current = null;
         forceBoardSync();
-        setPreviewing(false);
+        stopChecking();
         break;
     }
   }
@@ -717,15 +696,9 @@ export default function Play() {
     }
     if (!gameplay.premoves || phase !== 'playing' || isBrowsing || blunder || previewing) return;
     const from = uci.slice(0, 2), to = uci.slice(2, 4);
-    const promotion = uci.slice(4) || undefined;
-    let san = '';
-    try {
-      const c = new Chess(shadowFen);
-      const m = c.move({ from, to, promotion });
-      if (!m) return;
-      san = m.san;
-    } catch { return; }
-    const next = [...premoves, { uci, from, to, san }];
+    const played = tryMove(shadowFen, uci);
+    if (!played) { forceBoardSync(); return; }
+    const next = [...premoves, { uci, from, to, san: played.san }];
     premovesRef.current = next;
     setPremoves(next);
   }
@@ -736,7 +709,9 @@ export default function Play() {
     if (enableWarning) {
       // Shown, but not sounded: the warning may still take it back.
       playLocally(fen, uci, false);
+      stopChecking();
       setPreviewing(true);
+      checkingRef.current = { uci, fen, timer: window.setTimeout(playUnchecked, CHECK_WAIT_MS) };
       socket().send({ type: 'preview_move', uci });
     } else {
       playLocally(fen, uci, true);
@@ -757,9 +732,9 @@ export default function Play() {
     } catch { /* illegal here — the server will say so and the board re-syncs */ }
   }
 
-  function commitMove(uci: string) {
+  function commitMove(uci: string): boolean {
     setBlunder(null);
-    socket().send({ type: 'move', uci });
+    return socket().send({ type: 'move', uci });
   }
 
   function confirmMove() {
@@ -1720,8 +1695,7 @@ function FriendTab({ onChallengeAccepted }: { onChallengeAccepted: (gameId: numb
     if (!target) return;
     setBusy(true);
     try {
-      await api.post('/api/challenges', { to_user_id: target, color, time_control: tc });
-      await lobby.refreshChallenges();
+      await lobby.sendChallenge(target, color, tc);
     } finally { setBusy(false); }
   }
   async function cancel(id: number) {
@@ -1774,7 +1748,7 @@ function FriendTab({ onChallengeAccepted }: { onChallengeAccepted: (gameId: numb
                 <span className="text-2xl">{c.to.avatar_emoji}</span>
                 <div className="flex-1 min-w-0">
                   <div className="truncate font-medium">{c.to.display_name}</div>
-                  <div className="text-xs text-ink-500">{t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}</div>
+                  <div className="text-xs text-ink-500">{t(`play.${otherColor(c.color)}`)} · {t(`play.tc.${c.time_control}`)}</div>
                 </div>
                 <button onClick={() => cancel(c.id)} className="btn-secondary text-xs">{t('common.cancel')}</button>
               </div>
@@ -1794,7 +1768,7 @@ function FriendTab({ onChallengeAccepted }: { onChallengeAccepted: (gameId: numb
         <div className="space-y-3 p-5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <div className="label mb-1">{t('challenge.opponentColor')}</div>
+              <div className="label mb-1">{t('play.color')}</div>
               <div className="grid grid-cols-3 gap-1">
                 {(['white','random','black'] as const).map((c) => (
                   <button key={c} onClick={() => setColor(c)} className={`btn text-xs ${color === c ? 'btn-primary' : 'btn-secondary'}`}>{t(`play.${c}`)}</button>

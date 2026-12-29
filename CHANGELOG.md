@@ -8,7 +8,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Delete a game you imported.** A game you added as a PGN now has a **Delete game** button on its page in Game Review. It asks first: the analysis, your notes and the puzzles from that game go with it. Synced Chess.com and Lichess games don't have the button, because the next sync would bring them back.
+- **Delete a game you imported.** A game you added as a PGN now has a **Delete game** button on its page in Game Review. It asks first: the analysis, your notes and the puzzles from that game go with it. Synced Chess.com and Lichess games don't have the button, because the next sync would bring them back. (#204, @VSK-18)
+
+## [7.46.0] — 2026-12-28
+
+### Changed
+
+- **When you invite someone to a game, you choose your own color.** The choice used to set the other player's pieces, and on a player's profile it even said "Your color" while doing so.
+
+### Fixed
+
+- **Accepting an invitation always opens the game, for both players.** If the previous game was still on screen, the old board stayed there and you had to find the new game from the home page.
+- **The game no longer stops at "Checking…".** That is the *warning before a mistake* (Settings), which looks at your move before it is played. If the answer got lost, because the phone dropped the connection for a moment or the engine had crashed, the board stayed locked. Now a move waits for the check at most a second and a half and is then played anyway.
+
+## [7.45.1] — 2026-12-28
+
+### Fixed
+
+- **A game ends when the time runs out.** The clock was only checked when the player made a move, so whoever ran out could simply not move and the other player never got the win. The server now ends the game at zero, against a friend or a bot, and also when both players have closed the page or the server was restarted. If the other side has too few pieces left to mate, it is a draw.
+- **Opening a finished game from an old link shows how it ended** instead of a board that looks like it is still being played.
+
+## [7.45.0] — 2026-12-28
+
+### Added
+
+- **Your current games are on the home page.** Every game in progress, against a friend or a bot, is now at the top of Home with its position, whose turn it is and a button that takes you straight back in. The ones waiting for your move come first.
+- **Games without a clock stay listed for 90 days** after the last move, so a game played over many days doesn't drop out of sight. Games with a clock still go after 14.
+
+### Fixed
+
+- **The screen no longer goes black in the middle of a game.** If you gave check, or lined one up as a premove, and then clicked the enemy king while the other player was thinking, the board "took" the king and the whole page disappeared. Your opponent only saw that you had disconnected. The king can no longer be taken.
+- **An error on a page no longer leaves an empty window.** You now get a short message and a button to reload; your games are saved on the server.
 
 ## [7.44.1] — 2026-12-28
 

@@ -482,8 +482,7 @@
     "incomingList": "Retos recibidos",
     "waiting": "Esperando respuesta",
     "players": "Jugadores",
-    "playersDesc": "Elige a alguien, selecciona el color del rival y el tiempo, y envíale un reto.",
-    "opponentColor": "Color del rival",
+    "playersDesc": "Elige a alguien, selecciona tu color y el tiempo, y envíale un reto.",
     "noPlayers": "Aún no hay otros jugadores. Pide a un administrador que cree más cuentas.",
     "send": "Enviar reto",
     "accept": "Aceptar",
@@ -1127,7 +1126,14 @@
     "playFromHere": "Jugar desde aquí contra Patzer",
     "playFromHint": "Jugar desde aquí funciona con las blancas al turno, o justo después de una jugada que hiciste aquí en el Laboratorio."
   },
+  "crash": {
+    "title": "Algo ha fallado en esta página",
+    "body": "No se ha perdido nada: tus partidas están guardadas en el servidor.",
+    "reload": "Recargar la página",
+    "home": "Inicio"
+  },
   "home": {
+    "theirTurn": "Esperando su jugada",
     "greeting": "¡Hola, {{name}}!",
     "playTitle": "Jugar",
     "playDesc": "Juega contra un bot o reta a un amigo",

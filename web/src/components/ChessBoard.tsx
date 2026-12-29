@@ -5,6 +5,7 @@ import type { Config } from 'chessground/config';
 import type { Key, Color } from 'chessground/types';
 import { Chess } from 'chess.js';
 import { bendKnightArrows } from '../lib/knightArrows';
+import { boardMoves } from '../lib/premoves';
 import { useGameplay } from '../lib/gameplay';
 import { ARROW_BRUSHES } from '../themes/arrows';
 
@@ -254,9 +255,8 @@ export function PromotionPicker({ color, square, orientation, onPick, onCancel }
 }
 
 function legalDests(fen: string): Map<Key, Key[]> {
-  const chess = new Chess(fen);
   const map = new Map<Key, Key[]>();
-  for (const m of chess.moves({ verbose: true })) {
+  for (const m of boardMoves(fen)) {
     const arr = map.get(m.from as Key) ?? [];
     arr.push(m.to as Key);
     map.set(m.from as Key, arr);

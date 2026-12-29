@@ -115,3 +115,25 @@ export interface RatingRow {
   last_played_at: string | null;
   provisional: boolean;
 }
+
+/** What `/api/games/live` lists: games you can walk back into. */
+interface CurrentGame {
+  user_color: 'white' | 'black';
+  time_control: string;
+  ply: number;
+  /** The position on the board now, and whether it is your move. */
+  fen: string;
+  your_turn: boolean;
+  updated_at: string;
+}
+export interface ResumableBot extends CurrentGame {
+  /** Set for a game against a scouted player's clone. */
+  opponent?: { id: number; username: string } | null;
+  /** An engine level or the id of a bot (lib/bots.ts). */
+  difficulty: string;
+}
+export interface ResumablePvp extends CurrentGame {
+  game_id: number;
+  opponent: string;
+}
+export interface LiveGames { bot: ResumableBot | null; pvp: ResumablePvp[] }

@@ -253,8 +253,8 @@
     "notesPrivate": "Visible uniquement par vous.",
     "notesUnsaved": "Cliquez à l'extérieur pour enregistrer",
     "deleteGame": "Supprimer la partie",
-    "deleteGameConfirm": "Supprimer cette partie ? Son analyse, tes notes et les problèmes tirés de cette partie seront aussi supprimés. Cette action est irréversible.",
-    "deleteGameFailed": "La partie n'a pas pu être supprimée. Réessaie.",
+    "deleteGameConfirm": "Supprimer cette partie ? Son analyse, vos notes et les problèmes tirés de cette partie seront aussi supprimés. Cette action est irréversible.",
+    "deleteGameFailed": "La partie n'a pas pu être supprimée. Réessayez.",
     "setUsername": "Définir le nom d'utilisateur Chess.com ou Lichess",
     "lines": "Lignes du moteur",
     "linesShow": "Afficher les meilleures lignes du moteur",
@@ -532,8 +532,7 @@
     "incomingList": "Défis entrants",
     "waiting": "En attente d'acceptation",
     "players": "Joueurs",
-    "playersDesc": "Choisissez un joueur, la couleur de l'adversaire et la cadence, puis envoyez un défi.",
-    "opponentColor": "Couleur de l'adversaire",
+    "playersDesc": "Choisissez un joueur, votre couleur et la cadence, puis envoyez un défi.",
     "noPlayers": "Aucun autre joueur n'existe encore. Demandez à un administrateur de créer un autre compte.",
     "send": "Envoyer le défi",
     "accept": "Accepter",
@@ -1564,7 +1563,14 @@
     "playFromHere": "Jouer à partir d'ici contre Patzer",
     "playFromHint": "Pour jouer à partir d'ici, le trait doit être aux Blancs — ou vous devez venir de jouer un coup ici, dans le Labo."
   },
+  "crash": {
+    "title": "Un problème est survenu sur cette page",
+    "body": "Rien n’est perdu : vos parties sont enregistrées sur le serveur.",
+    "reload": "Recharger la page",
+    "home": "Accueil"
+  },
   "home": {
+    "theirTurn": "En attente de son coup",
     "greeting": "Bonjour, {{name}} !",
     "playTitle": "Jouer",
     "playDesc": "Jouez contre un bot ou défiez un ami",
