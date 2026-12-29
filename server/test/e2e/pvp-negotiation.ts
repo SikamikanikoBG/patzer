@@ -92,7 +92,9 @@ async function main() {
   const helloB = await B.wait('pvp_hello');
   await A.wait('opponent_status').catch(() => null);
   check(helloA.your_color === 'white' && helloB.your_color === 'black', 'colours as expected');
-  check(helloA.whiteTimeMs === 600_000 && helloB.blackTimeMs === 600_000, `clocks resolved from "600+0" (got ${helloA.whiteTimeMs})`);
+  // White's clock runs from the start, so a slow run reads a moment less than ten minutes.
+  const fullClock = (ms: number) => ms <= 600_000 && ms > 595_000;
+  check(fullClock(helloA.whiteTimeMs) && fullClock(helloB.blackTimeMs), `clocks resolved from "600+0" (got ${helloA.whiteTimeMs})`);
 
   console.log('draw: offer → decline → offer → accept');
   A.send('offer_draw');
@@ -147,7 +149,7 @@ async function main() {
   const h2A = await A2.wait('pvp_hello');
   const h2B = await B2.wait('pvp_hello');
   check(h2A.your_color === 'black' && h2B.your_color === 'white', 'colours swapped for the rematch');
-  check(h2A.whiteTimeMs === 600_000 && h2A.time_control === '600+0', `rematch keeps the time control (${h2A.time_control})`);
+  check(fullClock(h2A.whiteTimeMs) && h2A.time_control === '600+0', `rematch keeps the time control (${h2A.time_control})`);
   check(h2A.history.length === 0, 'fresh board');
   A2.close(); B2.close();
 
