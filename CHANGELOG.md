@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The coach knows when a move ends the game in a draw.** After a stalemate it could go on telling moves that were never possible. It now says that the game is over and why: stalemate, too few pieces for checkmate, or the fifty-move rule. Thanks to @AquaBoy0 for the report. (#215)
+- **Scout keeps the games it has already read when Chess.com is slow.** In rare cases, running out of time gave an error instead.
+
 ## [7.47.0] — 2026-12-29
 
 *Merged contributions in this release — thank you, @VSK-18.*

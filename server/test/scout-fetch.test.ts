@@ -47,7 +47,7 @@ function fakeChessCom(delays: Record<string, number>) {
   return { requested, impl };
 }
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('fetchScoutGames on Chess.com', () => {
   it('reads months newest first until it has enough games', async () => {
@@ -74,6 +74,12 @@ describe('fetchScoutGames on Chess.com', () => {
   it('is an error when even the archive list does not arrive in time', async () => {
     const fake = fakeChessCom({ archives: 5_000 });
     vi.stubGlobal('fetch', fake.impl);
+    await expect(fetchScoutGames('chesscom', 'SlowOne', 50, { budgetMs: 300 })).rejects.toThrow('import_deadline_exceeded');
+  });
+
+  it('still counts as out of time when the timer fires a moment before the clock says so', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    vi.stubGlobal('fetch', async () => { throw new DOMException('The operation was aborted due to timeout', 'TimeoutError'); });
     await expect(fetchScoutGames('chesscom', 'SlowOne', 50, { budgetMs: 300 })).rejects.toThrow('import_deadline_exceeded');
   });
 });

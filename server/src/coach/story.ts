@@ -43,11 +43,23 @@ export interface Story {
 /** "me" is the coach, when it plays the other side (see tryMove.ts). */
 type Side = "you" | "opponent" | "me" | "white" | "black";
 
+type DrawnBy = "stalemate" | "insufficient" | "fifty";
+
+/** Why the game is drawn in this position, or null when it goes on. A
+ *  repetition can't be seen from one position, so it isn't covered. */
+export function drawnBy(board: Chess): DrawnBy | null {
+  if (board.isStalemate()) return "stalemate";
+  if (board.isInsufficientMaterial()) return "insufficient";
+  return board.isDrawByFiftyMoves() && !board.isCheckmate() ? "fifty" : null;
+}
+
 interface StoryText {
   side: Record<Side, string>;
   /** "you take a knight" */
   takes: Record<Side, (pieces: string) => string>;
   mates: Record<Side, string>;
+  /** The game is over without a winner. */
+  draws: Record<DrawnBy, string>;
   but: string;
   and: string;
   even: string;
@@ -70,6 +82,11 @@ const TEXT: Record<Language, StoryText> = {
       white: (p) => `White wins ${p}`, black: (p) => `Black wins ${p}`,
     },
     mates: { you: "you give checkmate", me: "I give checkmate", opponent: "the opponent gives checkmate", white: "White gives checkmate", black: "Black gives checkmate" },
+    draws: {
+      stalemate: "the game ends in a draw by stalemate, because there is no legal move left and the king is not in check",
+      insufficient: "the game ends in a draw, because nobody has enough pieces left for checkmate",
+      fifty: "the game ends in a draw, because fifty moves went by without a capture or a pawn move",
+    },
     but: ", and in return ", and: " and ",
     even: "the pieces are traded evenly", nothing: "nobody loses a piece right away",
     state: (s) => `your position is then: ${s}`,
@@ -84,6 +101,11 @@ const TEXT: Record<Language, StoryText> = {
       white: (p) => `белите печелят ${p}`, black: (p) => `черните печелят ${p}`,
     },
     mates: { you: "ти даваш мат", me: "аз давам мат", opponent: "противникът дава мат", white: "белите дават мат", black: "черните дават мат" },
+    draws: {
+      stalemate: "играта свършва наравно с пат, защото няма нито един възможен ход, а царят не е в шах",
+      insufficient: "играта свършва наравно, защото на никого не са останали достатъчно фигури за мат",
+      fifty: "играта свършва наравно, защото петдесет хода никой не е взел фигура и не е местил пешка",
+    },
     but: ", а в замяна ", and: " и ",
     even: "фигурите се разменят поравно", nothing: "никой не губи фигура веднага",
     state: (s) => `положението за теб е ${s}`,
@@ -98,6 +120,11 @@ const TEXT: Record<Language, StoryText> = {
       white: (p) => `las blancas ganan ${p}`, black: (p) => `las negras ganan ${p}`,
     },
     mates: { you: "das jaque mate", me: "yo doy jaque mate", opponent: "el rival da jaque mate", white: "las blancas dan jaque mate", black: "las negras dan jaque mate" },
+    draws: {
+      stalemate: "la partida acaba en tablas por ahogado, porque no queda ninguna jugada legal y el rey no está en jaque",
+      insufficient: "la partida acaba en tablas, porque a nadie le quedan piezas suficientes para dar mate",
+      fifty: "la partida acaba en tablas, porque han pasado cincuenta jugadas sin capturas ni movimientos de peón",
+    },
     but: ", y a cambio ", and: " y ",
     even: "las piezas se cambian por igual", nothing: "nadie pierde una pieza enseguida",
     state: (s) => `tu posición queda: ${s}`,
@@ -112,6 +139,11 @@ const TEXT: Record<Language, StoryText> = {
       white: (p) => `Weiß gewinnt ${p}`, black: (p) => `Schwarz gewinnt ${p}`,
     },
     mates: { you: "du setzt matt", me: "ich setze matt", opponent: "der Gegner setzt matt", white: "Weiß setzt matt", black: "Schwarz setzt matt" },
+    draws: {
+      stalemate: "die Partie endet remis durch Patt, denn es gibt keinen erlaubten Zug mehr und der König steht nicht im Schach",
+      insufficient: "die Partie endet remis, denn niemand hat mehr genug Figuren für ein Matt",
+      fifty: "die Partie endet remis, denn fünfzig Züge lang wurde nichts geschlagen und kein Bauer gezogen",
+    },
     but: ", und im Gegenzug: ", and: " und ",
     even: "die Figuren werden gleichwertig getauscht", nothing: "niemand verliert sofort eine Figur",
     state: (s) => `deine Stellung ist dann ${s}`,
@@ -126,6 +158,11 @@ const TEXT: Record<Language, StoryText> = {
       white: (p) => `белые выигрывают ${p}`, black: (p) => `чёрные выигрывают ${p}`,
     },
     mates: { you: "ты ставишь мат", me: "я ставлю мат", opponent: "соперник ставит мат", white: "белые ставят мат", black: "чёрные ставят мат" },
+    draws: {
+      stalemate: "партия заканчивается вничью из-за пата, потому что допустимых ходов не осталось, а король не под шахом",
+      insufficient: "партия заканчивается вничью, потому что ни у кого не осталось достаточно фигур для мата",
+      fifty: "партия заканчивается вничью, потому что пятьдесят ходов никто ничего не брал и не ходил пешкой",
+    },
     but: ", а взамен ", and: " и ",
     even: "фигуры размениваются поровну", nothing: "никто сразу не теряет фигуру",
     state: (s) => `итог для тебя: ${s}`,
@@ -140,6 +177,11 @@ const TEXT: Record<Language, StoryText> = {
       white: (p) => `les Blancs gagnent ${p}`, black: (p) => `les Noirs gagnent ${p}`,
     },
     mates: { you: "vous faites échec et mat", me: "je fais échec et mat", opponent: "l'adversaire fait échec et mat", white: "les Blancs font échec et mat", black: "les Noirs font échec et mat" },
+    draws: {
+      stalemate: "la partie est nulle par pat, car il ne reste aucun coup légal et le roi n'est pas en échec",
+      insufficient: "la partie est nulle, car personne n'a plus assez de pièces pour mater",
+      fifty: "la partie est nulle, car cinquante coups ont passé sans prise ni coup de pion",
+    },
     but: ", et en échange ", and: " et ",
     even: "les pièces s'échangent à égalité", nothing: "personne ne perd de pièce tout de suite",
     state: (s) => `bilan pour vous : ${s}`,
@@ -154,6 +196,11 @@ const TEXT: Record<Language, StoryText> = {
       white: (p) => `білі виграють ${p}`, black: (p) => `чорні виграють ${p}`,
     },
     mates: { you: "ти ставиш мат", me: "я ставлю мат", opponent: "суперник ставить мат", white: "білі ставлять мат", black: "чорні ставлять мат" },
+    draws: {
+      stalemate: "партія закінчується внічию через пат, бо дозволених ходів не лишилося, а король не під шахом",
+      insufficient: "партія закінчується внічию, бо ні в кого не лишилося достатньо фігур для мату",
+      fifty: "партія закінчується внічию, бо п’ятдесят ходів ніхто нічого не брав і не ходив пішаком",
+    },
     but: ", а натомість ", and: " і ",
     even: "фігури розмінюються порівну", nothing: "ніхто одразу не втрачає фігуру",
     state: (s) => `підсумок для тебе: ${s}`,
@@ -168,6 +215,11 @@ const TEXT: Record<Language, StoryText> = {
       white: (p) => `يكسب الأبيض ${p}`, black: (p) => `يكسب الأسود ${p}`,
     },
     mates: { you: "تنفذ أنت كش مات", me: "أنفذ أنا كش مات", opponent: "ينفذ الخصم كش مات", white: "ينفذ الأبيض كش مات", black: "ينفذ الأسود كش مات" },
+    draws: {
+      stalemate: "تنتهي المباراة بالتعادل بالردب، لأنه لم تبق أي نقلة قانونية والملك ليس في كش",
+      insufficient: "تنتهي المباراة بالتعادل، لأنه لم يبق لدى أحد ما يكفي من القطع لكش مات",
+      fifty: "تنتهي المباراة بالتعادل، لأن خمسين نقلة مرت دون أخذ قطعة أو تحريك بيدق",
+    },
     but: "، وفي المقابل ", and: " و",
     even: "يتم تبادل القطع بالتساوي", nothing: "لا يخسر أحد قطعة فورًا",
     state: (s) => `وضعك بعدها: ${s}`,
@@ -182,6 +234,11 @@ const TEXT: Record<Language, StoryText> = {
       white: (p) => `سفید ${p} می‌برد`, black: (p) => `سیاه ${p} می‌برد`,
     },
     mates: { you: "تو مات می‌کنی", me: "من مات می‌کنم", opponent: "حریف مات می‌کند", white: "سفید مات می‌کند", black: "سیاه مات می‌کند" },
+    draws: {
+      stalemate: "بازی با پات مساوی می‌شود، چون هیچ حرکت مجازی نمانده و شاه هم کیش نیست",
+      insufficient: "بازی مساوی می‌شود، چون برای هیچ‌کس مهرهٔ کافی برای مات نمانده",
+      fifty: "بازی مساوی می‌شود، چون پنجاه حرکت بدون گرفتن مهره و بدون حرکت سرباز گذشته",
+    },
     but: "، و در عوض ", and: " و ",
     even: "مهره‌ها برابر تعویض می‌شوند", nothing: "هیچ‌کس فوراً مهره‌ای از دست نمی‌دهد",
     state: (s) => `وضعیت تو بعد از آن: ${s}`,
@@ -268,11 +325,12 @@ export function tellStory(input: StoryInput, lang: Language, aud: Audience): Sto
         color: m.color, ...(m.captured ? { captured: m.captured } : {}),
         // Counting right after a capture that can be taken back would call the
         // first half of a trade a win. A check has to be answered first, too.
-        settled: board.isCheckmate() || (!board.inCheck() && !(m.captured && board.attackers(m.to, board.turn()).length > 0)),
+        settled: board.isCheckmate() || drawnBy(board) !== null || (!board.inCheck() && !(m.captured && board.attackers(m.to, board.turn()).length > 0)),
       });
     } catch {
       break;
     }
+    if (drawnBy(board)) break;
   }
   // Stop at the last settled position. A line with none ends in the middle of
   // something, and then nothing certain can be said about it.
@@ -294,11 +352,16 @@ export function tellStory(input: StoryInput, lang: Language, aud: Audience): Sto
   const sum = (types: PieceSymbol[]) => types.reduce((n, t) => n + VALUE[t], 0);
   const lead = sum(taken.w) - sum(taken.b);
   const gain: Record<Color, number> = { w: lead, b: lead === 0 ? 0 : -lead };
+  const draw = drawnBy(new Chess(last.fen));
   let result: string;
   if (last.san.endsWith("#")) {
     result = T.mates[sideOf(last.color)];
     gain[last.color] = VALUE.k;
     gain[last.color === "w" ? "b" : "w"] = -VALUE.k;
+  } else if (draw) {
+    // Whatever was won on the way no longer counts.
+    result = T.draws[draw];
+    gain.w = gain.b = 0;
   } else {
     const [a, b] = netCaptures(taken[first], taken[second]);
     const clause = (c: Color, types: PieceSymbol[]) => (types.length ? T.takes[sideOf(c)](pieceList(types, lang, aud)) : null);
