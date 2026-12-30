@@ -1,7 +1,7 @@
 // The teacher on Game Review: an avatar with a speech bubble at the top of the
 // right rail. Away from a key moment it sums the game up in one sentence; on a
-// key moment it explains what happened there. Its buttons step from one key
-// moment to the next, and the board fast-forwards (or rewinds) the moves in
+// key moment it explains what happened there. The buttons under the rail step from
+// one key moment to the next, and the board fast-forwards (or rewinds) the moves in
 // between so you see how the game got there.
 
 import { useTranslation } from 'react-i18next';
@@ -54,9 +54,12 @@ interface Props {
   coachRequest: (() => { url: string; body: Record<string, unknown> }) | null;
   /** How the coach looks while it sums the game up (won: happy …). */
   summaryMood?: CoachMood;
-  /** 'card' on a desktop; 'strip' on a phone: no header or footer (the page's
-   *  bottom bar has the buttons), and long text scrolls inside the bubble. */
+  /** 'card' on a desktop; 'strip' on a phone: no header, and long text scrolls
+   *  inside the bubble. The buttons between key moments are the page's: see
+   *  `MomentNav` for the desktop, the bottom bar for a phone. */
   variant?: 'card' | 'strip';
+  /** The "Game Review" bar on top; left out where the height is needed. */
+  heading?: boolean;
 }
 
 /** The move the coach is talking about: its mark, the move and its class. */
@@ -152,7 +155,7 @@ export default function ReviewTeacher(p: Props) {
 
   return (
     <div className={strip ? 'flex min-h-0 flex-col' : 'card overflow-hidden p-0'} data-testid="review-teacher">
-      {!strip && (
+      {!strip && p.heading !== false && (
         <div className="flex items-center justify-center gap-2 bg-chesscom-100 py-2.5 text-base font-extrabold text-chesscom-900 dark:bg-chesscom-900 dark:text-white">
           <Star className="h-5 w-5 fill-green-400 text-green-400" />
           {t('home.reviewTitle')}
@@ -199,26 +202,32 @@ export default function ReviewTeacher(p: Props) {
       </CoachBubble>
       {/* On a phone the coach's own answer lives in the details sheet. */}
       {!strip && !p.travelling && !tryout && extra && <div className="px-3 pb-2">{extra}</div>}
+    </div>
+  );
+}
 
-      {!strip && p.momentCount > 0 && (
-        <div className="flex items-center gap-2 border-t border-chesscom-200 p-3 dark:border-chesscom-900">
-          <button onClick={p.onPrev} disabled={!p.hasPrev || !!p.travelling} className="btn-secondary h-12 w-12 shrink-0 p-0" title={t('review.teacher.prevMoment')} aria-label={t('review.teacher.prevMoment')}>
-            <ChevronLeft className="h-6 w-6" />
-          </button>
-          {p.atStart ? (
-            <button onClick={p.onNext} disabled={!!p.travelling} className="btn-primary h-12 flex-1 text-lg">
-              <Play className="h-5 w-5 fill-white" /> {t('review.teacher.start')}
-            </button>
-          ) : (
-            <button onClick={p.onNext} disabled={!p.hasNext || !!p.travelling} className="btn-primary h-12 flex-1 text-lg" title={t('review.teacher.nextMoment')}>
-              {t('review.teacher.nextMoment')} <ChevronRight className="h-5 w-5" />
-            </button>
-          )}
-          <span className="w-12 shrink-0 text-center font-mono text-xs font-bold tabular-nums text-chesscom-500 dark:text-white/60" title={t('review.keyMoments')}>
-            {p.moment ? p.momentIndex + 1 : '–'}/{p.momentCount}
-          </span>
-        </div>
+/** From one key moment to the next. The page keeps it in view in one place, so
+ *  you can go through the whole game without scrolling or moving the mouse. */
+export function MomentNav(p: Pick<Props, 'moment' | 'momentIndex' | 'momentCount' | 'travelling' | 'hasPrev' | 'hasNext' | 'atStart' | 'onPrev' | 'onNext'>) {
+  const { t } = useTranslation();
+  if (p.momentCount === 0) return null;
+  return (
+    <div className="flex items-center gap-2" data-testid="moment-nav">
+      <button onClick={p.onPrev} disabled={!p.hasPrev || !!p.travelling} className="btn-secondary h-12 w-12 shrink-0 p-0" title={t('review.teacher.prevMoment')} aria-label={t('review.teacher.prevMoment')}>
+        <ChevronLeft className="h-6 w-6" />
+      </button>
+      {p.atStart ? (
+        <button onClick={p.onNext} disabled={!!p.travelling} className="btn-primary h-12 min-w-0 flex-1 px-3 text-base leading-tight">
+          <Play className="h-5 w-5 shrink-0 fill-white" /> {t('review.teacher.start')}
+        </button>
+      ) : (
+        <button onClick={p.onNext} disabled={!p.hasNext || !!p.travelling} className="btn-primary h-12 min-w-0 flex-1 px-3 text-base leading-tight" title={t('review.teacher.nextMoment')}>
+          {t('review.teacher.nextMoment')} <ChevronRight className="h-5 w-5 shrink-0" />
+        </button>
       )}
+      <span className="w-10 shrink-0 text-center font-mono text-xs font-bold tabular-nums text-chesscom-500 dark:text-white/60" title={t('review.keyMoments')}>
+        {p.moment ? p.momentIndex + 1 : '–'}/{p.momentCount}
+      </span>
     </div>
   );
 }
