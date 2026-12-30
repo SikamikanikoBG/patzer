@@ -37,3 +37,7 @@ docs/launch/
 
 # Test coverage
 coverage/
+
+# Accuracy benchmark: other people's games stay out of the repository
+server/scripts/benchmark-games.json
+server/scripts/benchmark-report.local.md
