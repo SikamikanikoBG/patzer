@@ -6,9 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.49.0] — 2026-12-30
+
+*Merged contributions in this release — thank you, @aminghuf.*
+
 ### Added
 
 - **Set up the Lab from a picture.** Choose, drop or paste a screenshot (Chess.com, Lichess, a book diagram) and the position is on the board, ready to analyze. You can correct whose move it is and which side is at the bottom, and squares it isn't sure about are named. The picture is read in the browser and never leaves it; the reader (about 14 MB) is downloaded from your own server with the first picture. Flat boards only, not photos of a real set. The security policy now allows WebAssembly from the server itself for this. (#214, @aminghuf)
+
+### Under the hood
+
+- The ten chess.com games used to check our accuracy score are no longer in the repository, because we don't have chess.com's permission to publish them. (#208, #220)
 
 ## [7.48.0] — 2026-12-30
 
