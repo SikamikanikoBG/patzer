@@ -204,6 +204,8 @@
     "confirmMove": "Confirm move",
     "bots": {
       "count": "{{n}} bots",
+      "crowns": "{{n}} crowns",
+      "record": "{{wins}}W · {{draws}}D · {{losses}}L",
       "says": {
         "steady": "Let's have a nice, calm game.",
         "attacker": "I always go for the king. Keep yours safe!",

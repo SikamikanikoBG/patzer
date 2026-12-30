@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bot, ChevronDown } from 'lucide-react';
-import { BOT_GROUPS, BOTS, ENGINE_LEVELS, findBot, type BotPlayer } from '../lib/bots';
+import { Bot, ChevronDown, Crown } from 'lucide-react';
+import { api } from '../api';
+import { BOT_GROUPS, BOTS, ENGINE_LEVELS, findBot, type BotPlayer, type BotRecord } from '../lib/bots';
 
 /** A bot's face on its coloured tile; the plain engine gets a robot. */
 export function BotFace({ bot, className = '' }: { bot: BotPlayer | null; className?: string }) {
@@ -10,12 +11,42 @@ export function BotFace({ bot, className = '' }: { bot: BotPlayer | null; classN
     : <span aria-hidden className={`flex items-center justify-center rounded bg-black/10 text-[#5b9ec7] dark:bg-black/30 dark:text-[#8fc7f0] ${className}`}><Bot className="h-[62%] w-[62%]" /></span>;
 }
 
+/** The crowns of your best win against a bot (3 clean, 2 with hints, 1 from a position). */
+function Crowns({ crowns }: { crowns: number }) {
+  if (crowns <= 0) return null;
+  return (
+    <span aria-hidden className="inline-flex items-center gap-0.5 align-middle">
+      {Array.from({ length: crowns }, (_, i) => (
+        <Crown key={i} className="h-3 w-3 text-amber-400" fill="currentColor" />
+      ))}
+    </span>
+  );
+}
+
 /** Who you play: the chosen bot with a line of their own, and everyone else in
- *  groups that open. The last group is the plain engine at seven strengths. */
+ *  groups that open. The last group is the plain engine at seven strengths.
+ *  Each bot carries the crowns of your best win against it (chess/botRecords.ts). */
 export default function BotPicker({ value, onPick }: { value: string; onPick: (id: string) => void }) {
   const { t } = useTranslation();
   const bot = findBot(value);
   const [open, setOpen] = useState<string | null>(bot ? bot.group : 'engine');
+  const [records, setRecords] = useState<Record<string, BotRecord>>({});
+  useEffect(() => {
+    let alive = true;
+    api.get<{ records: Record<string, BotRecord> }>('/api/bots/records')
+      .then((r) => { if (alive) setRecords(r.records ?? {}); })
+      .catch(() => { /* not signed in yet: nothing to show */ });
+    return () => { alive = false; };
+  }, []);
+  const record = bot ? records[bot.id] : undefined;
+  const recordText = (rec: BotRecord) => t('play.bots.record', { wins: rec.wins, draws: rec.draws, losses: rec.losses });
+  /** The tooltip for a bot tile: name, crowns and record once it has one. */
+  const titleFor = (b: BotPlayer): string => {
+    const rec = records[b.id];
+    if (!rec) return b.name;
+    const crowns = rec.crowns > 0 ? ` · ${t('play.bots.crowns', { n: rec.crowns })}` : '';
+    return `${b.name}${crowns} · ${recordText(rec)}`;
+  };
   const groups = [
     ...BOT_GROUPS.map((id) => ({ id: id as string, name: t(`play.diff.${id}`), count: BOTS.filter((b) => b.group === id).length, face: BOTS.find((b) => b.group === id)! as BotPlayer | null })),
     { id: 'engine', name: 'Stockfish', count: ENGINE_LEVELS.length, face: null },
@@ -32,6 +63,12 @@ export default function BotPicker({ value, onPick }: { value: string; onPick: (i
       <div className="mt-2 flex items-baseline gap-2">
         <span className="font-display text-lg font-extrabold">{bot ? bot.name : `Stockfish · ${t(`play.diff.${value}`)}`}</span>
         {bot && <span className="text-chesscom-500">{bot.rating}</span>}
+        {record && (
+          <span className="ms-auto flex items-center gap-1.5 text-xs text-chesscom-500">
+            <Crowns crowns={record.crowns} />
+            <span>{recordText(record)}</span>
+          </span>
+        )}
       </div>
 
       <div className="mt-3 space-y-2">
@@ -53,7 +90,7 @@ export default function BotPicker({ value, onPick }: { value: string; onPick: (i
                     </PickTile>
                   ))
                   : BOTS.filter((b) => b.group === g.id).map((b) => (
-                    <PickTile key={b.id} selected={value === b.id} onPick={() => onPick(b.id)} label={b.name} sub={b.rating}>
+                    <PickTile key={b.id} selected={value === b.id} onPick={() => onPick(b.id)} label={b.name} titleText={titleFor(b)} sub={b.rating} crowns={records[b.id]?.crowns ?? 0}>
                       <BotFace bot={b} className="h-14 w-full text-4xl" />
                     </PickTile>
                   ))}
@@ -66,11 +103,12 @@ export default function BotPicker({ value, onPick }: { value: string; onPick: (i
   );
 }
 
-function PickTile({ selected, onPick, label, sub, children }: { selected: boolean; onPick: () => void; label: string; sub?: number; children: React.ReactNode }) {
+function PickTile({ selected, onPick, label, titleText, sub, crowns = 0, children }: { selected: boolean; onPick: () => void; label: string; titleText?: string; sub?: number; crowns?: number; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onPick} aria-pressed={selected} aria-label={label} title={label}
+    <button type="button" onClick={onPick} aria-pressed={selected} aria-label={label} title={titleText ?? label}
       className={`min-w-0 rounded-md border-2 p-0.5 text-center transition-colors ${selected ? 'border-green-400' : 'border-transparent hover:border-chesscom-300 dark:hover:border-white/30'}`}>
       {children}
+      {crowns > 0 && <span className="mt-0.5 block"><Crowns crowns={crowns} /></span>}
       <span className="mt-1 block truncate text-xs font-semibold">{label}</span>
       {sub !== undefined && <span className="block text-[11px] leading-tight text-chesscom-500">{sub}</span>}
     </button>

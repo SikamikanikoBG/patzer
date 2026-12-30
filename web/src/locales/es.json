@@ -197,6 +197,8 @@
     "confirmMove": "Confirmar jugada",
     "bots": {
       "count": "{{n}} bots",
+      "crowns": "{{n}} coronas",
+      "record": "{{wins}}V · {{draws}}E · {{losses}}D",
       "says": {
         "steady": "Juguemos una partida tranquila.",
         "attacker": "Siempre voy a por el rey. ¡Cuida el tuyo!",

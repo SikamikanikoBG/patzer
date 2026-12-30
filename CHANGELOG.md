@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Crowns on the bots you beat.** Play → Bots now marks every named bot with the crowns of your best win against it, the way Chess.com does: three for a win from the opening with no hint used, two if you needed a hint, one for a win that started from a position. The selected bot shows its win / draw / loss record too. A finished bot game now saves which bot it was against (`games.bot_id`; games already in the library are stamped on startup from the name in their PGN) and `GET /api/bots/records` folds them into one record per bot.
+
 ## [7.50.0] — 2026-12-30
 
 ### Changed

@@ -204,6 +204,8 @@
     "confirmMove": "Zug bestätigen",
     "bots": {
       "count": "{{n}} Bots",
+      "crowns": "{{n}} Kronen",
+      "record": "{{wins}}S · {{draws}}U · {{losses}}N",
       "says": {
         "steady": "Spielen wir eine schöne, ruhige Partie.",
         "attacker": "Ich ziele immer auf den König. Pass auf deinen auf!",
