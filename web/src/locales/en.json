@@ -1561,7 +1561,26 @@
     "moves": "Moves",
     "startPos": "Start",
     "playFromHere": "Play from here against Patzer",
-    "playFromHint": "Playing from here needs White to move — or a move you made here in the Lab just before."
+    "playFromHint": "Playing from here needs White to move — or a move you made here in the Lab just before.",
+    "image": {
+      "title": "Board from a picture",
+      "hint": "Choose, drop or paste (Ctrl+V) a screenshot or a book diagram. It is read in your browser and never uploaded.",
+      "choose": "Choose a picture",
+      "reading": "Reading…",
+      "close": "Close",
+      "alt": "The board found in your picture",
+      "toMove": "To move",
+      "bottom": "At the bottom",
+      "white": "White",
+      "black": "Black",
+      "check": "Compare the board with your picture, and check whose move it is.",
+      "unsure": "Not sure about these squares:",
+      "unsureAll": "This may be wrong. Check every piece.",
+      "impossible": "This position isn't possible, so it isn't on the board. Correct the FEN below and press Set.",
+      "notFound": "No chessboard found. Crop the picture closer to the board and try again.",
+      "badFile": "This file can't be opened as a picture.",
+      "failed": "The board reader didn't load. Reload the page and try again."
+    }
   },
   "crash": {
     "title": "Something went wrong on this page",

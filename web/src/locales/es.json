@@ -1124,7 +1124,26 @@
     "moves": "Jugadas",
     "startPos": "Posición inicial",
     "playFromHere": "Jugar desde aquí contra Patzer",
-    "playFromHint": "Jugar desde aquí funciona con las blancas al turno, o justo después de una jugada que hiciste aquí en el Laboratorio."
+    "playFromHint": "Jugar desde aquí funciona con las blancas al turno, o justo después de una jugada que hiciste aquí en el Laboratorio.",
+    "image": {
+      "title": "Tablero desde una imagen",
+      "hint": "Elige, arrastra o pega (Ctrl+V) una captura o un diagrama de un libro. Se lee en tu navegador y nunca se sube.",
+      "choose": "Elegir imagen",
+      "reading": "Leyendo…",
+      "close": "Cerrar",
+      "alt": "El tablero encontrado en tu imagen",
+      "toMove": "Turno",
+      "bottom": "Abajo",
+      "white": "Blancas",
+      "black": "Negras",
+      "check": "Compara el tablero con tu imagen y comprueba de quién es el turno.",
+      "unsure": "Dudas en estas casillas:",
+      "unsureAll": "Puede estar mal. Revisa cada pieza.",
+      "impossible": "Esta posición no es posible, así que no está en el tablero. Corrige el FEN de abajo y pulsa Aplicar.",
+      "notFound": "No se encontró ningún tablero. Recorta la imagen más cerca del tablero e inténtalo de nuevo.",
+      "badFile": "Este archivo no se puede abrir como imagen.",
+      "failed": "El lector de tableros no se cargó. Recarga la página e inténtalo de nuevo."
+    }
   },
   "crash": {
     "title": "Algo ha fallado en esta página",

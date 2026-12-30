@@ -1561,7 +1561,26 @@
     "moves": "Coups",
     "startPos": "Départ",
     "playFromHere": "Jouer à partir d'ici contre Patzer",
-    "playFromHint": "Pour jouer à partir d'ici, le trait doit être aux Blancs — ou vous devez venir de jouer un coup ici, dans le Labo."
+    "playFromHint": "Pour jouer à partir d'ici, le trait doit être aux Blancs — ou vous devez venir de jouer un coup ici, dans le Labo.",
+    "image": {
+      "title": "Échiquier depuis une image",
+      "hint": "Choisis, dépose ou colle (Ctrl+V) une capture d'écran ou un diagramme de livre. L'image est lue dans ton navigateur et n'est jamais envoyée.",
+      "choose": "Choisir une image",
+      "reading": "Lecture…",
+      "close": "Fermer",
+      "alt": "L'échiquier trouvé dans ton image",
+      "toMove": "Au trait",
+      "bottom": "En bas",
+      "white": "Blancs",
+      "black": "Noirs",
+      "check": "Compare l'échiquier avec ton image et vérifie à qui est le trait.",
+      "unsure": "Doute sur ces cases :",
+      "unsureAll": "Il peut y avoir des erreurs. Vérifie chaque pièce.",
+      "impossible": "Cette position n'est pas possible, elle n'est donc pas sur l'échiquier. Corrige la FEN ci-dessous et clique sur Définir.",
+      "notFound": "Aucun échiquier trouvé. Recadre l'image plus près de l'échiquier et réessaie.",
+      "badFile": "Ce fichier ne s'ouvre pas comme une image.",
+      "failed": "Le lecteur d'échiquier ne s'est pas chargé. Recharge la page et réessaie."
+    }
   },
   "crash": {
     "title": "Un problème est survenu sur cette page",

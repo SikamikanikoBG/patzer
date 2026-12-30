@@ -45,6 +45,8 @@ The pieces (`web/src/themes/heroes/assets/pieces.png`) are not under the MIT lic
 | --- | --- |
 | `react`, `react-dom` | MIT |
 | `chess.js` | BSD-2-Clause |
+| `@scoriiu/fenshot` (code and `chess-tiles-v2` model) | MIT |
+| `onnxruntime-web` | MIT |
 | `hono` | MIT |
 | `better-sqlite3` | MIT |
 | `framer-motion` | MIT |
