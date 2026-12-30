@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A new theme: Zugzwang.** Warm graphite in the dark, white panels on paper and a light sidebar in the light, flat buttons, labels in normal case and the Geist typeface. The board and pieces you picked stay; the Green board gets the theme's own two tones, and every board gets neutral move dots and coordinates that stand out from their square. Pick it in Settings → Interface. Classic stays the default.
+
 ## [7.47.0] — 2026-12-29
 
 *Merged contributions in this release — thank you, @VSK-18.*

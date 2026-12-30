@@ -1,6 +1,6 @@
 # Themes
 
-A theme changes how the whole app looks. It sits beside the other two appearance settings: light, dark or auto still picks the colour scheme, and each theme defines both. The board picker still applies, unless the theme has its own board.
+A theme changes how the whole app looks. It sits beside the other two appearance settings: light, dark or auto still picks the colour scheme, and each theme defines both. The board and piece pickers still apply, unless the theme has its own board or pieces.
 
 ## Adding a theme
 
@@ -9,7 +9,7 @@ A theme changes how the whole app looks. It sits beside the other two appearance
 
    ```ts
    import ocean from './ocean';
-   export const THEMES: readonly Theme[] = [classic, ...PIXEL_THEMES, heroes, ocean];
+   export const THEMES: readonly Theme[] = [classic, zugzwang, ...PIXEL_THEMES, heroes, ocean];
    ```
 
 3. Run `npm test`. `themes.test.ts` checks every theme in the list, including that its text can be read.

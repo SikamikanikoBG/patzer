@@ -1,6 +1,5 @@
-// The piece sets Settings offers for the Classic theme (the other themes draw
-// their own pieces). To add one: a folder in ./pieces with wK, wQ … bP, a line
-// here and its licence in THIRD_PARTY_NOTICES.md.
+// The piece sets Settings offers in every theme that has no pieces of its own.
+// To add one: a folder in ./pieces with wK, wQ … bP, a line here and its licence in THIRD_PARTY_NOTICES.md.
 
 const FILES = import.meta.glob<string>('./pieces/*/*.{svg,webp}', { eager: true, query: '?url', import: 'default' });
 
@@ -10,7 +9,7 @@ export interface PieceSet {
   name: string;
 }
 
-/** `cburnett` is what every profile starts with: chessground's own pieces, and wooden ones on the Wood board. */
+/** `cburnett` is what every profile starts with: chessground's own pieces, and wooden ones on Classic's Wood board. */
 export const DEFAULT_PIECES = 'cburnett';
 
 export const PIECE_SETS: readonly PieceSet[] = [
@@ -46,11 +45,15 @@ export function pieceUrl(set: string, color: 'white' | 'black', piece: PieceKey)
 /** The 3D sets, drawn at an angle. */
 const isTall = (set: string) => set.startsWith('staunton');
 
+/** `applyTheme` puts this on <html> for a theme that draws its own pieces: no picked set shows then. */
+export const OWN_PIECES_ATTR = 'data-own-pieces';
+
 export function piecesCss(set: string): string {
+  const root = `:root:not([${OWN_PIECES_ATTR}])[data-pieces='${set}']`;
   const pieces = (['white', 'black'] as const).flatMap((color) => (Object.keys(PIECE_NAMES) as PieceKey[]).map((p) => {
     const url = pieceUrl(set, color, p);
     if (!url) return null;
-    const wrap = `:root[data-theme='classic'][data-pieces='${set}'] .cg-wrap:not(.default-pieces .cg-wrap)`;
+    const wrap = `${root} .cg-wrap:not(.default-pieces .cg-wrap)`;
     const piece = `piece.${PIECE_NAMES[p]}.${color}`;
     const flat = `${wrap} ${piece} { background-image: url("${url}"); background-size: contain; background-position: center; background-repeat: no-repeat; }`;
     if (!isTall(set)) return flat;
@@ -60,7 +63,7 @@ export function piecesCss(set: string): string {
     return `${flat}\n${wrap} cg-container ${piece} { background-image: none; }\n${wrap} cg-container ${piece}::before { content: ''; position: absolute; left: -1%; bottom: -13%; width: 110%; height: 140.6%; background: url("${url}") center / contain no-repeat; pointer-events: none; }`;
   })).filter(Boolean);
   // The heads of the back rank stand out over the edge of the board.
-  if (isTall(set)) pieces.push(`:root[data-theme='classic'][data-pieces='${set}'] .cg-wrap:not(.mini-board, .default-pieces .cg-wrap) cg-board { overflow: visible; }`);
+  if (isTall(set)) pieces.push(`${root} .cg-wrap:not(.mini-board, .default-pieces .cg-wrap) cg-board { overflow: visible; }`);
   return pieces.join('\n');
 }
 
