@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Bot, ChevronDown, Crown } from 'lucide-react';
 import { api } from '../api';
 import { BOT_GROUPS, BOTS, ENGINE_LEVELS, findBot, type BotPlayer, type BotRecord } from '../lib/bots';
@@ -39,7 +39,8 @@ export default function BotPicker({ value, onPick }: { value: string; onPick: (i
     return () => { alive = false; };
   }, []);
   const record = bot ? records[bot.id] : undefined;
-  const recordText = (rec: BotRecord) => t('play.bots.record', { wins: rec.wins, draws: rec.draws, losses: rec.losses });
+  /** The record as plain text for tooltips; the <w>/<l> tags are only for the coloured line. */
+  const recordText = (rec: BotRecord) => t('play.bots.record', { wins: rec.wins, draws: rec.draws, losses: rec.losses }).replace(/<\/?[wl]>/g, '');
   /** The tooltip for a bot tile: name, crowns and record once it has one. */
   const titleFor = (b: BotPlayer): string => {
     const rec = records[b.id];
@@ -66,7 +67,10 @@ export default function BotPicker({ value, onPick }: { value: string; onPick: (i
         {record && (
           <span className="ms-auto flex items-center gap-1.5 text-xs text-chesscom-500">
             <Crowns crowns={record.crowns} />
-            <span>{recordText(record)}</span>
+            <span>
+              <Trans i18nKey="play.bots.record" values={{ wins: record.wins, draws: record.draws, losses: record.losses }}
+                components={{ w: <span className="text-green-600 dark:text-green-400" />, l: <span className="text-red-600 dark:text-red-400" /> }} />
+            </span>
           </span>
         )}
       </div>

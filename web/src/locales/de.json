@@ -205,7 +205,7 @@
     "bots": {
       "count": "{{n}} Bots",
       "crowns": "{{n}} Kronen",
-      "record": "{{wins}}S · {{draws}}U · {{losses}}N",
+      "record": "<w>{{wins}}S</w> · {{draws}}U · <l>{{losses}}N</l>",
       "says": {
         "steady": "Spielen wir eine schöne, ruhige Partie.",
         "attacker": "Ich ziele immer auf den König. Pass auf deinen auf!",

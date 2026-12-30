@@ -205,7 +205,7 @@
     "bots": {
       "count": "{{n}} bots",
       "crowns": "{{n}} couronnes",
-      "record": "{{wins}}V · {{draws}}N · {{losses}}D",
+      "record": "<w>{{wins}}V</w> · {{draws}}N · <l>{{losses}}D</l>",
       "says": {
         "steady": "Jouons une belle partie tranquille.",
         "attacker": "Je vise toujours le roi. Protégez le vôtre !",

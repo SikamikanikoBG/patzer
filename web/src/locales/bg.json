@@ -205,7 +205,7 @@
     "bots": {
       "count": "{{n}} бота",
       "crowns": "{{n}} корони",
-      "record": "{{wins}}П · {{draws}}Р · {{losses}}З",
+      "record": "<w>{{wins}}П</w> · {{draws}}Р · <l>{{losses}}З</l>",
       "says": {
         "steady": "Да изиграем една хубава, спокойна партия.",
         "attacker": "Аз винаги гоня царя. Пази твоя!",

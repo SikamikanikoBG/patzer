@@ -205,7 +205,7 @@
     "bots": {
       "count": "{{n}} روبوتات",
       "crowns": "{{n}} تيجان",
-      "record": "{{wins}}ف · {{draws}}ت · {{losses}}خ",
+      "record": "<w>{{wins}}ف</w> · {{draws}}ت · <l>{{losses}}خ</l>",
       "says": {
         "steady": "لنلعب مباراة هادئة وجميلة.",
         "attacker": "أهاجم الملك دائمًا. احمِ ملكك!",
