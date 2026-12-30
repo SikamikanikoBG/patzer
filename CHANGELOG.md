@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Captured pieces keep the colour of the side they came from.** They are drawn with the active piece set's images instead of unicode chess glyphs, which take the page's text colour: on a dark page Black's captured pieces looked white.
+
 ## [7.50.0] — 2026-12-30
 
 ### Changed
