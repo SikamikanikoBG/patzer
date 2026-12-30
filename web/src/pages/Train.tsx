@@ -322,6 +322,32 @@ function OwnPuzzle({ puzzle, stats, onNext }: { puzzle: Puzzle; stats: ReactNode
 
   return (
     <BoardLayout
+      footer={(
+        <>
+          {!finished && status !== 'shown' && status !== 'checking' && (
+            <div className="flex gap-2">
+              <button onClick={showHint} disabled={hint === 'move'} className="btn-secondary h-12 flex-1 text-sm">
+                <Lightbulb className="h-4 w-4" /> {hint === 'none' ? t('train.puzzles.hint') : t('train.puzzles.hintMove')}
+              </button>
+              <button onClick={showSolution} className="btn-secondary h-12 flex-1 text-sm">
+                <Eye className="h-4 w-4" /> {t('train.puzzles.solution')}
+              </button>
+            </div>
+          )}
+          {(finished || status === 'shown') && (
+            <div className="flex gap-2">
+              {status === 'shown' && done && (
+                <button onClick={() => { teacher.clear(); setN(0); setStatus('play'); setBoardKey((k) => k + 1); }} className="btn-secondary h-12 flex-1 text-sm">
+                  <RotateCcw className="h-4 w-4" /> {t('train.puzzles.tryIt')}
+                </button>
+              )}
+              <button onClick={onNext} disabled={!done && !alt} className="btn-primary h-12 flex-1 text-sm">
+                {t('train.nextPuzzle', { defaultValue: 'Next puzzle' })} <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </>
+      )}
       board={(
         <ChessBoard
           fen={boardFen}
@@ -359,29 +385,6 @@ function OwnPuzzle({ puzzle, stats, onNext }: { puzzle: Puzzle; stats: ReactNode
         {finished && (
           <div className="mt-2 text-xs text-chesscom-500">
             {t('train.mine.solution')} <span className="font-mono">{puzzle.line_san.join(' ')}</span>
-          </div>
-        )}
-
-        {!finished && status !== 'shown' && status !== 'checking' && (
-          <div className="mt-3 flex gap-2">
-            <button onClick={showHint} disabled={hint === 'move'} className="btn-secondary flex-1 text-sm">
-              <Lightbulb className="h-4 w-4" /> {hint === 'none' ? t('train.puzzles.hint') : t('train.puzzles.hintMove')}
-            </button>
-            <button onClick={showSolution} className="btn-secondary flex-1 text-sm">
-              <Eye className="h-4 w-4" /> {t('train.puzzles.solution')}
-            </button>
-          </div>
-        )}
-        {(finished || status === 'shown') && (
-          <div className="mt-3 flex gap-2">
-            {status === 'shown' && done && (
-              <button onClick={() => { teacher.clear(); setN(0); setStatus('play'); setBoardKey((k) => k + 1); }} className="btn-secondary flex-1 text-sm">
-                <RotateCcw className="h-4 w-4" /> {t('train.puzzles.tryIt')}
-              </button>
-            )}
-            <button onClick={onNext} disabled={!done && !alt} className="btn-primary flex-1 text-sm">
-              {t('train.nextPuzzle', { defaultValue: 'Next puzzle' })} <ArrowRight className="h-4 w-4" />
-            </button>
           </div>
         )}
       </div>

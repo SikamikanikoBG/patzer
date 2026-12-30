@@ -325,6 +325,23 @@ describe('GameAnalyzer → the teacher', () => {
     expect(plyCounter()).toBe('8 / 10');
   });
 
+  it('keeps the key-moment and step buttons out of the part that scrolls', async () => {
+    mockGame();
+    renderAnalyzer();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    const rail = screen.getByTestId('review-rail');
+    const actions = screen.getByTestId('review-actions');
+    expect(rail.contains(actions)).toBe(false);
+    expect(within(actions).getByTitle('Next')).toBeTruthy();
+
+    // Scrolled down to the moves: the next key moment brings the coach back.
+    rail.scrollTop = 300;
+    fireEvent.click(within(actions).getByRole('button', { name: /start review/i }));
+    expect(rail.scrollTop).toBe(0);
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    expect(within(actions).getByRole('button', { name: /next key moment/i })).toBeTruthy();
+  });
+
   it('explains a key moment in plain words from the coach\'s facts', async () => {
     mockGame();
     post.mockImplementation(async (path: string, body: { played_san: string; own_move: boolean }) => (

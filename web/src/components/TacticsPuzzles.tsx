@@ -252,6 +252,32 @@ function Puzzle({ puzzle, stats, daily, onNext }: { puzzle: TacticsPuzzle; stats
 
   return (
     <BoardLayout
+      footer={(
+        <>
+          {!finished && status !== 'shown' && n > 0 && (
+            <div className="flex gap-2">
+              <button onClick={showHint} disabled={hint === 'move'} className="btn-secondary h-12 flex-1 text-sm">
+                <Lightbulb className="h-4 w-4" /> {hint === 'none' ? t('train.puzzles.hint') : t('train.puzzles.hintMove')}
+              </button>
+              <button onClick={showSolution} className="btn-secondary h-12 flex-1 text-sm">
+                <Eye className="h-4 w-4" /> {t('train.puzzles.solution')}
+              </button>
+            </div>
+          )}
+          {(finished || status === 'shown') && (
+            <div className="flex gap-2">
+              {status === 'shown' && done && (
+                <button onClick={() => { coach.clear(); setN(1); setStatus('play'); setBoardKey((k) => k + 1); }} className="btn-secondary h-12 flex-1 text-sm">
+                  <RotateCcw className="h-4 w-4" /> {t('train.puzzles.tryIt')}
+                </button>
+              )}
+              <button onClick={onNext} disabled={!done} className="btn-primary h-12 flex-1 text-sm">
+                {daily ? t('train.puzzles.daily.more') : t('train.puzzles.next')} <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </>
+      )}
       board={(
         <ChessBoard
           fen={coach.board?.fen ?? pos.fen}
@@ -283,29 +309,6 @@ function Puzzle({ puzzle, stats, daily, onNext }: { puzzle: TacticsPuzzle; stats
         {daily && finished && result?.streak !== undefined && result.streak > 0 && (
           <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-gold-700 dark:text-gold-400">
             <Flame className="h-3.5 w-3.5" /> {t('home.dailyStreak', { count: result.streak })}
-          </div>
-        )}
-
-        {!finished && status !== 'shown' && n > 0 && (
-          <div className="mt-3 flex gap-2">
-            <button onClick={showHint} disabled={hint === 'move'} className="btn-secondary flex-1 text-sm">
-              <Lightbulb className="h-4 w-4" /> {hint === 'none' ? t('train.puzzles.hint') : t('train.puzzles.hintMove')}
-            </button>
-            <button onClick={showSolution} className="btn-secondary flex-1 text-sm">
-              <Eye className="h-4 w-4" /> {t('train.puzzles.solution')}
-            </button>
-          </div>
-        )}
-        {(finished || status === 'shown') && (
-          <div className="mt-3 flex gap-2">
-            {status === 'shown' && done && (
-              <button onClick={() => { coach.clear(); setN(1); setStatus('play'); setBoardKey((k) => k + 1); }} className="btn-secondary flex-1 text-sm">
-                <RotateCcw className="h-4 w-4" /> {t('train.puzzles.tryIt')}
-              </button>
-            )}
-            <button onClick={onNext} disabled={!done} className="btn-primary flex-1 text-sm">
-              {daily ? t('train.puzzles.daily.more') : t('train.puzzles.next')} <ArrowRight className="h-4 w-4" />
-            </button>
           </div>
         )}
       </div>

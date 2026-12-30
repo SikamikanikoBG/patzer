@@ -738,6 +738,16 @@ function Review({ learnedAfter, onExit }: { learnedAfter: number; onExit: () => 
 
   return (
     <BoardLayout
+      footer={!answer ? (
+        <button onClick={() => void submit({ reveal: true })} disabled={busy} className="btn-secondary h-12 w-full text-sm">
+          <Lightbulb className="h-4 w-4" /> {t('openings.trainer.showMove')}
+        </button>
+      ) : (
+        // Green once the move is right; before that you are asked to play it first.
+        <button onClick={next} className={`${answer.correct || replayed ? 'btn-primary' : 'btn-secondary'} h-12 w-full text-sm`}>
+          {t('openings.trainer.next')} <ArrowRight className="h-4 w-4" />
+        </button>
+      )}
       board={(
         <ChessBoard
           fen={shown.fen}
@@ -769,9 +779,6 @@ function Review({ learnedAfter, onExit }: { learnedAfter: number; onExit: () => 
               <div className="mt-1 text-xs text-chesscom-500">{t('openings.trainer.reviewTaskHint')}</div>
             </>
           )}
-          <button onClick={() => void submit({ reveal: true })} disabled={busy} className="btn-secondary mt-3 w-full text-sm">
-            <Lightbulb className="h-4 w-4" /> {t('openings.trainer.showMove')}
-          </button>
         </div>
       ) : answer.correct ? (
         <div className="card border-board-dark bg-board-dark/5 p-4">
@@ -783,9 +790,6 @@ function Review({ learnedAfter, onExit }: { learnedAfter: number; onExit: () => 
               ? t('openings.trainer.learned')
               : t('openings.trainer.backTomorrow', { streak: answer.streak, n: learnedAfter })}
           </div>
-          <button onClick={next} className="btn-primary mt-3 w-full text-sm">
-            {t('openings.trainer.next')} <ArrowRight className="h-4 w-4" />
-          </button>
         </div>
       ) : replayed ? (
         <div className="card border-board-dark bg-board-dark/5 p-4">
@@ -793,9 +797,6 @@ function Review({ learnedAfter, onExit }: { learnedAfter: number; onExit: () => 
             <Check className="mt-0.5 h-4 w-4 shrink-0 text-board-dark" /> {t('openings.trainer.reviewReplayed', { san: answer.expected_san })}
           </div>
           <div className="mt-1 text-xs text-chesscom-500">{t('openings.trainer.startsOver')}</div>
-          <button onClick={next} className="btn-primary mt-3 w-full text-sm">
-            {t('openings.trainer.next')} <ArrowRight className="h-4 w-4" />
-          </button>
         </div>
       ) : (
         <div className={`card p-4 ${revealed ? 'border-gold-500/60 bg-gold-500/5' : 'border-move-mistake bg-move-mistake/5'}`}>
@@ -805,9 +806,6 @@ function Review({ learnedAfter, onExit }: { learnedAfter: number; onExit: () => 
               : <><X className="mt-0.5 h-4 w-4 shrink-0 text-move-mistake" /> {t('openings.trainer.reviewWrong', { san: answer.expected_san })}</>}
           </div>
           <div className="mt-1 text-sm text-chesscom-700 dark:text-chesscom-200">{t('openings.trainer.reviewPlayIt')}</div>
-          <button onClick={next} className="btn-secondary mt-3 w-full text-sm">
-            {t('openings.trainer.next')} <ArrowRight className="h-4 w-4" />
-          </button>
         </div>
       )}
 

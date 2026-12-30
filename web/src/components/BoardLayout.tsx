@@ -7,10 +7,14 @@ import { cn } from '../lib/utils';
 import { useBoardFit } from '../lib/useBoardFit';
 import { useAuth } from '../state/auth';
 
-export default function BoardLayout({ board, children, railClass = 'lg:w-[380px]' }: {
+export default function BoardLayout({ board, children, footer, railClass = 'lg:w-[380px]' }: {
   board: ReactNode;
   /** The column beside the board. */
   children: ReactNode;
+  /** The buttons you press again and again (hint, next puzzle). They stay in
+   *  view in one place while the column scrolls: on a computer at its bottom
+   *  edge, on a phone above the tab bar. */
+  footer?: ReactNode;
   railClass?: string;
 }) {
   const { user } = useAuth();
@@ -20,7 +24,14 @@ export default function BoardLayout({ board, children, railClass = 'lg:w-[380px]
       <div className="min-w-0 lg:flex-1">
         <div className={`mx-auto w-full max-w-[var(--board-max)] board-theme-${user?.profile.board_theme ?? 'green'}`}>{board}</div>
       </div>
-      <aside className={cn('space-y-3 lg:max-h-[var(--board-max)] lg:shrink-0 lg:overflow-y-auto lg:pr-1', railClass)}>{children}</aside>
+      {footer ? (
+        <aside className={cn('flex flex-col lg:h-[var(--board-max)] lg:shrink-0', railClass)}>
+          <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">{children}</div>
+          <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 mt-3 shrink-0 rounded-xl bg-panel p-1.5 shadow-soft empty:hidden dark:bg-chesscom-900 lg:static lg:block lg:min-h-12 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none dark:lg:bg-transparent" data-testid="board-actions">{footer}</div>
+        </aside>
+      ) : (
+        <aside className={cn('space-y-3 lg:max-h-[var(--board-max)] lg:shrink-0 lg:overflow-y-auto lg:pr-1', railClass)}>{children}</aside>
+      )}
     </div>
   );
 }

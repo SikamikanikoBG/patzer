@@ -17,7 +17,7 @@ import GameReportCard, { type MovePick } from '../components/GameReportCard';
 import MoveExplanation from '../components/MoveExplanation';
 import GameReportPanel, { type GameReviewProse } from '../components/GameReportPanel';
 import KeyMomentsList from '../components/KeyMomentsList';
-import ReviewTeacher from '../components/ReviewTeacher';
+import ReviewTeacher, { MomentNav } from '../components/ReviewTeacher';
 import { useDemo } from '../lib/useDemo';
 import { tryStart, useTryMoves } from '../lib/useTryMoves';
 import type { CoachMood } from '../components/CoachCharacter';
@@ -113,6 +113,7 @@ export default function GameAnalyzer() {
   // moves stand out in the move list and the arrows below step through them.
   const [pick, setPick] = useState<MovePick | null>(null);
   const tabsRef = useRef<HTMLDivElement | null>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   // Local UI state for new features.
   const [flipped, setFlipped] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -544,6 +545,8 @@ export default function GameAnalyzer() {
     />
   );
 
+  // The coach leads the rail: back to it, if you had scrolled down to the moves.
+  const showCoach = () => { if (railRef.current) railRef.current.scrollTop = 0; };
   const teacherProps = analysis ? {
     headline: headline,
     moment: keyMoment && move ? {
@@ -564,8 +567,8 @@ export default function GameAnalyzer() {
     hasPrev: prevMoment != null,
     hasNext: nextMoment != null,
     atStart: momentPlies.length > 0 && ply < momentPlies[0]!,
-    onPrev: () => { if (prevMoment != null) travelTo(prevMoment); },
-    onNext: () => { if (nextMoment != null) travelTo(nextMoment); },
+    onPrev: () => { if (prevMoment != null) { showCoach(); travelTo(prevMoment); } },
+    onNext: () => { if (nextMoment != null) { showCoach(); travelTo(nextMoment); } },
     coachConfigured: coachConfigured,
     coachRequest: coachReq,
   } : null;
@@ -893,7 +896,8 @@ export default function GameAnalyzer() {
   // Desktop: everything but the board leaves the board column, so the board
   // can use the full height of the workspace. On wide screens
   // (REVIEW_THREE_COLUMN_QUERY) the players, moves and step controls get a
-  // column of their own on the left; on laptops they lead the right rail.
+  // column of their own on the left; on laptops the players follow the coach in
+  // the right rail and the step controls join the bar under it.
   // Phones have their own layout above.
   const backRow = (
     <div className="mb-3 flex items-center justify-between gap-3">
@@ -950,7 +954,7 @@ export default function GameAnalyzer() {
     </div>
   );
   const stepControls = (
-    <div className="mt-3 flex items-center justify-center gap-1.5 sm:gap-2" dir="ltr">
+    <div className="flex items-center justify-center gap-1.5 sm:gap-2" dir="ltr">
       <button onClick={() => nav(0)} className="btn-secondary h-12 flex-1 p-0" title={t('review.first')}><ChevronsLeft className="h-5 w-5" /></button>
       <button onClick={() => nav((p) => Math.max(0, p - 1))} className="btn-secondary h-12 flex-1 p-0" title={t('review.prev')}><ChevronLeft className="h-5 w-5" /></button>
       <div className="flex h-12 min-w-[5rem] items-center justify-center rounded-xl bg-chesscom-100 px-3 text-sm font-mono tabular-nums dark:bg-chesscom-800">
@@ -960,34 +964,18 @@ export default function GameAnalyzer() {
       <button onClick={() => nav(positions.length - 1)} className="btn-secondary h-12 flex-1 p-0" title={t('review.last')}><ChevronsRight className="h-5 w-5" /></button>
     </div>
   );
-  // In its own column the move list fills the height between the players.
-  // At the top of the rail (laptops) the players and step controls come
-  // first so they stay in view, and the move list follows the coach.
-  const gameColumn = (fill: boolean) => fill ? (
-    <>
-      {backRow}
-      {topPlayer}
-      {movesCard(true) || <div className="flex-1" />}
-      {moveBar}
-      {stepControls}
-      <div className="mt-3">{bottomPlayer}</div>
-    </>
-  ) : (
-    <>
-      {backRow}
-      {topPlayer}
-      {moveBar}
-      {stepControls}
-      <div className="mt-3">{bottomPlayer}</div>
-    </>
-  );
 
   return (
     <div className="flex h-[calc(100vh-2.75rem)] min-h-[26rem] gap-4">
       {/* LEFT COLUMN (REVIEW_THREE_COLUMN_QUERY and up): players, moves and step controls. */}
       {isWide && (
         <div className="flex min-h-0 w-[300px] shrink-0 flex-col 2xl:w-[340px]">
-          {gameColumn(true)}
+          {backRow}
+          {topPlayer}
+          {movesCard(true) || <div className="flex-1" />}
+          {moveBar}
+          <div className="mt-3">{stepControls}</div>
+          <div className="mt-3">{bottomPlayer}</div>
         </div>
       )}
 
@@ -1008,30 +996,41 @@ export default function GameAnalyzer() {
       </div>
 
       {/* RIGHT RAIL: coach, opening, eval graph, report, engine and tools.
-          Scrolls inside itself so the page stays put. */}
-      <div className={cn('min-h-0 min-w-0 shrink-0 space-y-3 overflow-y-auto pr-1', isWide ? 'w-[340px] 2xl:w-[400px]' : 'w-[380px]')}>
-        {!isWide && <div>{gameColumn(false)}</div>}
-        {!analysis && (
-          <div className="space-y-2">
-            <button onClick={() => analyze(requestedDepth, false)} disabled={busy} className="btn-primary w-full">
-              <Sparkles className="h-4 w-4" />
-              {busy
-                ? analyzingLabel
-                : t('review.runEngine', { defaultValue: 'Run engine analysis' })}
-            </button>
-            {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} move={analyzingMove} />}
-            {toolbar}
+          Scrolls inside itself so the page stays put; the buttons below it
+          don't scroll, so they are always in the same place. */}
+      <div className={cn('flex min-h-0 min-w-0 shrink-0 flex-col', isWide ? 'w-[340px] 2xl:w-[400px]'
+        // Laptops: also the width a square board can't use at this window height.
+        : 'w-[clamp(380px,calc(100vw-100vh-14rem),480px)]')}>
+        <div ref={railRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1" data-testid="review-rail">
+          {!isWide && backRow}
+          {analysis && teacherProps && <ReviewTeacher {...teacherProps} summaryMood={summaryMood} heading={isWide} />}
+          {!isWide && <div>{topPlayer}{moveBar}<div className="mt-2">{bottomPlayer}</div></div>}
+          {!analysis && (
+            <div className="space-y-2">
+              <button onClick={() => analyze(requestedDepth, false)} disabled={busy} className="btn-primary w-full">
+                <Sparkles className="h-4 w-4" />
+                {busy
+                  ? analyzingLabel
+                  : t('review.runEngine', { defaultValue: 'Run engine analysis' })}
+              </button>
+              {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} move={analyzingMove} />}
+              {toolbar}
+            </div>
+          )}
+
+          {analysis && (
+            <>
+              {!isWide && movesCard(false)}
+
+              {details}
+            </>
+          )}
+        </div>
+        {(!isWide || (teacherProps && teacherProps.momentCount > 0)) && (
+          <div className="shrink-0 space-y-2 pt-3" data-testid="review-actions">
+            {!isWide && stepControls}
+            {teacherProps && <MomentNav {...teacherProps} />}
           </div>
-        )}
-
-        {analysis && teacherProps && (
-          <>
-            <ReviewTeacher {...teacherProps} summaryMood={summaryMood} />
-
-            {!isWide && movesCard(false)}
-
-            {details}
-          </>
         )}
       </div>
     </div>

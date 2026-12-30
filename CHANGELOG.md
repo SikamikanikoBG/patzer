@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.50.0] — 2026-12-30
+
+### Changed
+
+- **Go through a game review without scrolling.** On a computer, **Next key moment** and the step buttons now stay in one place under the column next to the board, however long the coach's explanation is, so you can click through the whole game without moving the mouse. The coach comes first in the column, and on laptops the column is wider where the board leaves room, so explanations fit on the screen more often.
+- **The same for puzzles and the opening review.** Hint, solution and next stay in one place: under the column on a computer, above the tab bar on a phone.
+
 ## [7.49.0] — 2026-12-30
 
 *Merged contributions in this release — thank you, @aminghuf.*
