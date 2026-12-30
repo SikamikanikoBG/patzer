@@ -1,6 +1,6 @@
 // Run inside the patzer container against the compiled dist (no TS).
 // Usage:  node /tmp/bench/benchmark-chesscom.mjs [depth=16]
-// Reads:  /tmp/bench/benchmark-games.json   (10 chess.com games with reference accuracies)
+// Reads:  /tmp/bench/benchmark-games.json   (your own chess.com games with reference accuracies)
 // Writes: /tmp/bench/benchmark-report.md    (markdown comparison) and prints progress.
 //
 // Imports analyzePgnFull from the container's compiled JS so we exercise the
@@ -90,7 +90,7 @@ const within5 = deltas.filter((d) => Math.abs(d) <= 5).length / deltas.length;
 
 let md = '';
 md += `# chess.com accuracy benchmark\n\n`;
-md += `- Source: Hikaru April 2026 archive (10 games, all blitz, 37–59 plies)\n`;
+md += `- Source: ${games.length} chess.com games\n`;
 md += `- Our depth: ${depth}, Stockfish, MultiPV=3 (container default threads/hash)\n`;
 md += `- Run completed in ${((Date.now() - t0) / 60_000).toFixed(1)} min\n\n`;
 md += `## Summary\n\n`;

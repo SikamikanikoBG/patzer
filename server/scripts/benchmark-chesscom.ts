@@ -1,8 +1,8 @@
 // Compare our analyzer against chess.com's reported accuracy on real games.
 //
 // Run with:  npx tsx server/scripts/benchmark-chesscom.ts [depth]
-// Reads:     server/scripts/benchmark-games.json
-// Writes:    server/scripts/benchmark-report.md (and prints progress)
+// Reads:     server/scripts/benchmark-games.json (your own file, not in the repository: see #208)
+// Writes:    server/scripts/benchmark-report.local.md (and prints progress)
 //
 // Each PGN is fed to analyzePgnFull (the same code that powers /api/analyze).
 // We compare per-side accuracy and report MAE / sign of bias. Classification
@@ -66,7 +66,7 @@ function scoreFor(side: 'white' | 'black', whiteResult: string): 0 | 0.5 | 1 | n
 async function main() {
   const depth = Number(process.argv[2] ?? 16);
   const inputName = process.argv[3] ?? 'benchmark-games.json';
-  const outputName = process.argv[4] ?? 'benchmark-report.md';
+  const outputName = process.argv[4] ?? 'benchmark-report.local.md';
   const inputPath = resolve(import.meta.dirname, inputName);
   const outputPath = resolve(import.meta.dirname, outputName);
 
@@ -137,7 +137,7 @@ async function main() {
 
   let md = '';
   md += `# chess.com accuracy benchmark\n\n`;
-  md += `- Source: Hikaru April 2026 archive (10 games, all blitz, 37–59 plies)\n`;
+  md += `- Source: ${games.length} chess.com games\n`;
   md += `- Our depth: ${depth}, Stockfish 17, MultiPV=3\n`;
   md += `- Run completed in ${((Date.now() - t0) / 60_000).toFixed(1)} min\n`;
   md += `- Scoring version: see SCORING_VERSION in classifier.ts\n\n`;
