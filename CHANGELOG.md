@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.48.0] — 2026-12-30
+
+*Merged contributions in this release — thank you, @eric-gpu and @Harsh-741-hash.*
+
 ### Added
 
 - **A new theme: Zugzwang.** Warm graphite in the dark, white panels on paper and a light sidebar in the light, flat buttons, labels in normal case and the Geist typeface. The board and pieces you picked stay; the Green board gets the theme's own two tones, and every board gets neutral move dots and coordinates that stand out from their square. Pick it in Settings → Interface. Classic stays the default. (#213, @eric-gpu)
@@ -14,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The coach knows when a move ends the game in a draw.** After a stalemate it could go on telling moves that were never possible. It now says that the game is over and why: stalemate, too few pieces for checkmate, or the fifty-move rule. Thanks to @AquaBoy0 for the report. (#215)
 - **Scout keeps the games it has already read when Chess.com is slow.** In rare cases, running out of time gave an error instead.
+
+### Under the hood
+
+- The engine behind a game can be swapped in tests, so the moves of a Scout clone are now tested over a real game connection. (#211, @Harsh-741-hash)
 
 ## [7.47.0] — 2026-12-29
 
