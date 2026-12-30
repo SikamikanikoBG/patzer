@@ -9,7 +9,7 @@ import { evaluationStateNatural } from "./facts-utils.js";
 import { mistakeKind, missedInTrainer, playerMemory, weakestPhase, type MistakeKind, type PlayerMemory } from "./memory.js";
 import { moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
 import { startCoachSpan } from "./traces.js";
-import { pieceInList, storyFacts, storyText, tellStory, type Story } from "./story.js";
+import { drawnBy, pieceInList, storyFacts, storyText, tellStory, type Story } from "./story.js";
 
 // What turns the coach from a narrator into a coach. For the move being
 // explained it works out, before the LLM sees anything:
@@ -779,11 +779,13 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   const mover = (input.fen.split(" ")[1] ?? "w") as "w" | "b";
   const player = input.ownMove ? mover : input.playerColor ? (input.playerColor === "white" ? "w" as const : "b" as const) : null;
   const forPlayer = (cpMover: number | null) => (cpMover === null || player === null ? null : player === mover ? cpMover : -cpMover);
-  const replyLine = input.reply_pv?.length ? input.reply_pv : fenAfter && after?.[0] ? uciLineToSan(fenAfter, after[0].pv) : null;
+  // Mate, stalemate or another draw: nothing follows, so there is no reply to
+  // tell, and the coach has to hear that the game ended here.
+  const over = !!fenAfter && (new Chess(fenAfter).isCheckmate() || drawnBy(new Chess(fenAfter)) !== null);
+  const replyLine = over ? null : input.reply_pv?.length ? input.reply_pv : fenAfter && after?.[0] ? uciLineToSan(fenAfter, after[0].pv) : null;
   const betterLine = input.best_pv?.length && input.best_pv[0] === bestSan ? input.best_pv : bestLine ? uciLineToSan(input.fen, bestLine.pv) : null;
-  const mates = !!fenAfter && new Chess(fenAfter).isCheckmate();
   const story = {
-    played: replyLine || mates ? tellStory({
+    played: replyLine || over ? tellStory({
       fen: input.fen, line: [input.played_san, ...(replyLine ?? [])], previous: input.previous, player, coachPlays: input.coachPlays,
       playerCp: forPlayer(after?.[0] ? -cpForMover(after[0]) : null),
     }, lang, aud) : null,

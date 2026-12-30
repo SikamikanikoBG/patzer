@@ -2,14 +2,15 @@ import { useSyncExternalStore } from 'react';
 import classic from './classic';
 import heroes from './heroes';
 import { PIXEL_THEMES } from './pixel';
+import zugzwang from './zugzwang';
 import { themeCss } from './css';
 import { boardsCss } from './boards';
-import { installStyle } from './pieceSets';
+import { installStyle, OWN_PIECES_ATTR } from './pieceSets';
 import type { Theme } from './types';
 
 // Every theme the app knows, in the order Settings shows them. To add one, see
 // README.md in this folder: a new folder, and one line here.
-export const THEMES: readonly Theme[] = [classic, ...PIXEL_THEMES, heroes];
+export const THEMES: readonly Theme[] = [classic, zugzwang, ...PIXEL_THEMES, heroes];
 
 export const DEFAULT_THEME = classic;
 
@@ -46,6 +47,7 @@ export function applyTheme(id: string | null | undefined): void {
     style.dataset.theme = theme.id;
   }
   document.documentElement.dataset.theme = theme.id;
+  document.documentElement.toggleAttribute(OWN_PIECES_ATTR, !!theme.pieces);
   if (!document.getElementById('patzer-boards')) installStyle('patzer-boards', boardsCss());
   try {
     localStorage.setItem(STORAGE_KEY, theme.id);

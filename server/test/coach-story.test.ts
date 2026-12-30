@@ -70,3 +70,32 @@ describe('an exchange that is still going on', () => {
     expect(s.result).toMatch(/^I win/);
   });
 });
+
+describe('a line that ends the game in a draw', () => {
+  it('says it is stalemate, and that nothing was won', () => {
+    const fen = '7k/8/8/6Q1/8/8/8/K7 w - - 0 1';
+    const s = tellStory({ fen, line: ['Qg6', 'Kg8'], player: 'w', playerCp: 0 }, 'en', 'beginner')!;
+    expect(s.moves.map((m) => m.san)).toEqual(['Qg6']);
+    expect(s.result).toMatch(/^the game ends in a draw by stalemate/);
+  });
+
+  it('stops there after a capture that cannot be taken back', () => {
+    // The queen on b6 is protected: the king attacks it but may not take it.
+    const fen = 'k7/8/1r6/2K5/8/8/8/1Q6 w - - 0 1';
+    const s = tellStory({ fen, line: ['Qxb6'], player: 'w' }, 'en', 'beginner')!;
+    expect(s.result).toMatch(/stalemate/);
+    expect(s.gain).toEqual({ w: 0, b: 0 });
+  });
+
+  it('knows too few pieces and the fifty-move rule', () => {
+    expect(tellStory({ fen: '8/8/8/8/8/2k5/3p4/3K4 w - - 0 1', line: ['Ke2', 'Kc2'], player: 'w' }, 'en', 'beginner')!.result).not.toMatch(/draw/);
+    expect(tellStory({ fen: '8/8/8/4k3/8/8/3p4/3K4 w - - 0 1', line: ['Kxd2'], player: 'w' }, 'en', 'beginner')!.result).toMatch(/enough pieces/);
+    expect(tellStory({ fen: '8/8/8/3KP3/8/7Q/8/6k1 w - - 99 90', line: ['Qg4+', 'Kf1'], player: 'w' }, 'en', 'beginner')!.result).toMatch(/fifty moves/);
+  });
+
+  it('has its own words in every language', () => {
+    const fen = '7k/8/8/6Q1/8/8/8/K7 w - - 0 1';
+    const said = (['en', 'bg', 'es', 'de', 'ru', 'fr', 'uk', 'ar', 'fa'] as Language[]).map((lang) => tellStory({ fen, line: ['Qg6'], player: 'w' }, lang, 'beginner')!.result);
+    expect(new Set(said).size).toBe(9);
+  });
+});

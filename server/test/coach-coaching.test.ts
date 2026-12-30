@@ -552,6 +552,32 @@ describe('explainCoaching — the facts behind a blunder', () => {
 const FRENCH = 'r1b1kbnr/1p3ppp/pqn1p3/1BppP3/P2P4/5N2/1PP2PPP/RNBQK2R w KQkq - 0 7';
 const AFTER_BE2 = 'r1b1kbnr/1p3ppp/pqn1p3/2ppP3/P2P4/5N2/1PP1BPPP/RNBQK2R b KQkq - 1 7';
 
+describe('explainCoaching — a move that ends the game in a draw (#215)', () => {
+  const BEFORE_STALEMATE = 'R7/8/8/3KP3/8/7Q/8/6k1 w - - 0 1';
+
+  it('says it is stalemate instead of leaving the model to invent a continuation', async () => {
+    const c = await coaching.explainCoaching({
+      fen: BEFORE_STALEMATE, played_san: 'Ra2', best_san: 'Ra1+', best_pv: ['Ra1+', 'Kf2', 'Ra2+', 'Kg1', 'Qg2#'],
+      classification: 'miss', userId: 2, ownMove: true,
+    }, 'en', 'beginner');
+    const played = c.facts.if_played as { moves: string[]; result: string };
+    expect(played.moves).toHaveLength(1);
+    expect(played.result).toMatch(/draw by stalemate/);
+    expect((c.facts.why as string[]).join(' ')).toMatch(/draw by stalemate/);
+    expect(c.facts.opponent_reply).toBeNull();
+    expect((c.facts.if_better as { result: string }).result).toBe('you give checkmate');
+    expect(coaching.fallbackText(c.facts, 'en').match(/stalemate/g)).toHaveLength(1);
+  });
+
+  it('ignores a continuation the caller sends for a finished game', async () => {
+    const c = await coaching.explainCoaching({
+      fen: BEFORE_STALEMATE, played_san: 'Ra2', best_san: 'Ra1+', reply_pv: ['Kf2'],
+      classification: 'miss', userId: 2, ownMove: true,
+    }, 'en', 'beginner');
+    expect((c.facts.if_played as { result: string }).result).toMatch(/stalemate/);
+  });
+});
+
 describe('explainCoaching — a quiet inaccuracy with nothing hanging', () => {
   // Stockfish 17 at depth 16 on these two positions.
   const scripted = async (fen: string) => (fen === FRENCH

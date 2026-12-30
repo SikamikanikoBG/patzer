@@ -42,7 +42,8 @@ interface MonthlyArchive { games: ChessComGame[] }
 
 async function get(url: string, deadline?: number): Promise<unknown> {
   // Keep each request short, and give an "All" import one shared time budget.
-  const timeout = deadline === undefined ? 15_000 : Math.min(15_000, deadline - Date.now());
+  const left = deadline === undefined ? Infinity : deadline - Date.now();
+  const timeout = Math.min(15_000, left);
   if (timeout <= 0) throw new Error('import_deadline_exceeded');
   let res: Response;
   try {
@@ -51,7 +52,8 @@ async function get(url: string, deadline?: number): Promise<unknown> {
       signal: AbortSignal.timeout(timeout),
     });
   } catch (error) {
-    if (deadline !== undefined && Date.now() >= deadline) throw new Error('import_deadline_exceeded');
+    // The timer can fire a millisecond before the clock reaches the deadline.
+    if (Date.now() >= (deadline ?? Infinity) || (left <= 15_000 && (error as Error).name === 'TimeoutError')) throw new Error('import_deadline_exceeded');
     throw error;
   }
   if (res.status === 404) throw new Error('not_found');

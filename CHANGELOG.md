@@ -8,7 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Set up the Lab from a picture.** Choose, drop or paste a screenshot (Chess.com, Lichess, a book diagram) and the position is on the board, ready to analyze. You can correct whose move it is and which side is at the bottom, and squares it isn't sure about are named. The picture is read in the browser and never leaves it; the reader (about 14 MB) is downloaded from your own server with the first picture. Flat boards only, not photos of a real set. The security policy now allows WebAssembly from the server itself for this.
+- **Set up the Lab from a picture.** Choose, drop or paste a screenshot (Chess.com, Lichess, a book diagram) and the position is on the board, ready to analyze. You can correct whose move it is and which side is at the bottom, and squares it isn't sure about are named. The picture is read in the browser and never leaves it; the reader (about 14 MB) is downloaded from your own server with the first picture. Flat boards only, not photos of a real set. The security policy now allows WebAssembly from the server itself for this. (#214, @aminghuf)
+
+## [7.48.0] — 2026-12-30
+
+*Merged contributions in this release — thank you, @eric-gpu and @Harsh-741-hash.*
+
+### Added
+
+- **A new theme: Zugzwang.** Warm graphite in the dark, white panels on paper and a light sidebar in the light, flat buttons, labels in normal case and the Geist typeface. The board and pieces you picked stay; the Green board gets the theme's own two tones, and every board gets neutral move dots and coordinates that stand out from their square. Pick it in Settings → Interface. Classic stays the default. (#213, @eric-gpu)
+
+### Fixed
+
+- **The coach knows when a move ends the game in a draw.** After a stalemate it could go on telling moves that were never possible. It now says that the game is over and why: stalemate, too few pieces for checkmate, or the fifty-move rule. Thanks to @AquaBoy0 for the report. (#215)
+- **Scout keeps the games it has already read when Chess.com is slow.** In rare cases, running out of time gave an error instead.
+
+### Under the hood
+
+- The engine behind a game can be swapped in tests, so the moves of a Scout clone are now tested over a real game connection. (#211, @Harsh-741-hash)
 
 ## [7.47.0] — 2026-12-29
 

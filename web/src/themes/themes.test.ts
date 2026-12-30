@@ -97,6 +97,36 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (id, theme) => 
   });
 });
 
+describe('Zugzwang', () => {
+  const theme = findTheme('zugzwang');
+
+  it('is offered, but is not the default', () => {
+    expect(theme.id).toBe('zugzwang');
+    expect(DEFAULT_THEME.id).toBe('classic');
+  });
+
+  it('keeps the board and pieces the player picked', () => {
+    expect(theme.ownsBoard).toBeFalsy();
+    expect(theme.pieces).toBeUndefined();
+  });
+
+  it.each(['light', 'dark'] as const)('has readable buttons and sidebar in %s', (scheme) => {
+    const vars = theme.vars![scheme];
+    const { nav, neutral, pageBg } = theme.colors[scheme];
+    expect(contrast('#ffffff', vars['--zz-button']!), 'button').toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', vars['--zz-button-hover']!), 'hovered button').toBeGreaterThanOrEqual(4.5);
+    // The sidebar is light in the light scheme, so its text can't be the usual white.
+    expect(contrast(vars['--zz-nav-ink']!, nav), 'sidebar').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(vars['--zz-nav-muted']!, nav), 'muted sidebar').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(neutral[scheme === 'light' ? '500' : '400'], pageBg), 'muted text').toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('gives shadows Tailwind can combine with focus rings', () => {
+    const { shadowSoft, shadowLift, shadowBoard, shadowGlow } = theme.shape;
+    for (const shadow of [shadowSoft, shadowLift, shadowBoard, shadowGlow]) expect(shadow).not.toBe('none');
+  });
+});
+
 describe('Pixel move marks', () => {
   it.each(Object.entries(GLYPH_BITMAPS))('%s is a 12×12 bitmap', (_kind, rows) => {
     expect(rows).toHaveLength(12);
