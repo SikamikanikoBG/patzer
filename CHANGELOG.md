@@ -6,9 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+*Merged contributions in this release — thank you, @66Ton99 and @EnriqueRS.*
+
 ### Added
 
-- **The Woodpecker Method, in Train.** Pick a set of puzzles, from a ready-made list, a theme or the mistakes in your own games, and solve the same set several times, each round faster than the last, with a rest day in between so it sinks in. Patzer keeps the time, shows how much faster and more accurate you got, and for a puzzle you keep missing the coach explains the move you actually played. Three new achievements come with it.
+- **The Woodpecker Method, in Train.** Pick a set of puzzles, from a ready-made list, a theme or the mistakes in your own games, and solve the same set several times, each round faster than the last, with a rest day in between so it sinks in. Patzer keeps the time, shows how much faster and more accurate you got, and for a puzzle you keep missing the coach explains the move you actually played. Three new achievements come with it. (#212, @66Ton99)
+
+### Fixed
+
+- **Captured pieces keep the colour of the side they came from.** On a dark page, Black's captured pieces looked white. They are now drawn with the piece set you picked, like the ones on the board. (#225, #226, @EnriqueRS)
 
 ## [7.50.0] — 2026-12-30
 
