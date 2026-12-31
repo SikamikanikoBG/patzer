@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import { config } from './config.js';
 import { widenGamesSourceCheck } from './dbMigrations.js';
+import { backfillBotIds } from './chess/botRecords.js';
 import { HINT_LIMITS } from './types.js';
 
 export const db = new Database(config.dbPath);
@@ -135,6 +136,11 @@ ensureColumn('profiles', 'hint_duration_ms',
 // Insights — they never had an opening.
 ensureColumn('games', 'start_fen', 'TEXT');
 ensureColumn('games', 'live_hints_json', `TEXT NOT NULL DEFAULT '{}'`);
+// Which named bot (chess/bots.ts) the game was against; NULL for the plain
+// engine, a scouted clone and everything that is not a bot game. The crowns in
+// Play → Bots are read from it (chess/botRecords.ts).
+ensureColumn('games', 'bot_id', 'TEXT');
+backfillBotIds(db);
 ensureColumn('profiles', 'sound_enabled', `INTEGER NOT NULL DEFAULT 1`);
 // v7.5.0 — "Living pieces" for kid profiles. When on, the board shows mood
 // bubbles over the viewer's pieces (hero / stressed / guarding / sleeping)

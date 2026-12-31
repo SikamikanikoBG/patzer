@@ -36,6 +36,15 @@ export const BOTS: readonly BotPlayer[] = [
   { id: 'bot-athena', name: 'Athena', rating: 2350, style: 'solid', group: 'master', face: '🦁', color: '#e8c15a' },
 ];
 
+/** What `/api/bots/records` answers for one bot (server chess/botRecords.ts). */
+export interface BotRecord {
+  wins: number;
+  draws: number;
+  losses: number;
+  /** Best win: 3 = clean, 2 = with hints, 1 = from a position, 0 = unbeaten. */
+  crowns: number;
+}
+
 export const BOT_GROUPS: readonly BotGroup[] = ['beginner', 'easy', 'medium', 'hard', 'master'];
 export const ENGINE_LEVELS: readonly Difficulty[] = ['kid', 'beginner', 'easy', 'medium', 'hard', 'master', 'stockfish'];
 

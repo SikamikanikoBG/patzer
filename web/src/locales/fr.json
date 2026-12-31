@@ -204,6 +204,8 @@
     "confirmMove": "Confirmer le coup",
     "bots": {
       "count": "{{n}} bots",
+      "crowns": "Couronnes : {{n}}",
+      "record": "<w>{{wins}}V</w> · {{draws}}N · <l>{{losses}}D</l>",
       "says": {
         "steady": "Jouons une belle partie tranquille.",
         "attacker": "Je vise toujours le roi. Protégez le vôtre !",

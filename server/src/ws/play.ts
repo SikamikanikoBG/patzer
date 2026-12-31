@@ -868,6 +868,9 @@ async function endBotGame(ws: WebSocket, session: BotSession, result: '1-0' | '0
 
   const userId = session.user.id;
   const botName = session.clone ? (session.clone.model ? `${session.clone.username} (clone)` : `${session.clone.username} (bot)`) : `Stockfish (${session.difficulty})`;
+  // The named bot this game is against (Play → Bots crowns); a clone or the
+  // plain engine is not one of them.
+  const botId = session.clone?.model ? null : findBot(session.difficulty)?.id ?? null;
   const white = session.userColor === 'white' ? session.user.profile.display_name : botName;
   const black = session.userColor === 'black' ? session.user.profile.display_name : botName;
   const event = session.clone?.model ? 'Local game vs clone' : 'Local game vs bot';
@@ -887,8 +890,8 @@ async function endBotGame(ws: WebSocket, session: BotSession, result: '1-0' | '0
   // A hint for the unplayed turn before a resignation or timeout has no move card.
   const { [session.chess.history().length + 1]: _unplayed, ...playedHints } = session.liveHints;
   const r = db.prepare(`
-    INSERT INTO games (user_id, source, external_id, pgn, white, black, result, time_control, end_time, user_color, rated, time_class, start_fen, live_hints_json)
-    VALUES (?, 'played', ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+    INSERT INTO games (user_id, source, external_id, pgn, white, black, result, time_control, end_time, user_color, rated, time_class, start_fen, live_hints_json, bot_id)
+    VALUES (?, 'played', ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
   `).run(
     userId,
     `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -901,6 +904,7 @@ async function endBotGame(ws: WebSocket, session: BotSession, result: '1-0' | '0
     tcClass,
     session.startFen,
     JSON.stringify(playedHints),
+    botId,
   );
   const gameId = Number(r.lastInsertRowid);
   // Saved first, announced second, with the id on the announcement: the page
