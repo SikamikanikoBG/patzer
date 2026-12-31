@@ -9,7 +9,7 @@
  - [aminghuf](https://github.com/aminghuf) — DeepSeek coach provider, opt-in hosted chess-api.com engine, automatic Chess.com sync and review, Persian language pack with right-to-left layout, coordinate and notation trainers, round eval-graph markers, full-height Game Review board, Scout opponent preparation, setting up the Lab from a picture (#44, #146, #153, #155, #156, #163, #214)
  - [Fristail27](https://github.com/Fristail27) — Russian localisation, Russian Learn and training texts (#52, #73)
  - [Suven-p](https://github.com/Suven-p) — Elo rating layout in Game Review (#81)
- - [66Ton99](https://github.com/66Ton99) — honest coach facts (whose move, trades vs wins, a real "why"), LM Studio coach provider, Nix support, Stockfish process cleanup and search watchdog, Google AI Studio (Gemini) coach provider, background analysis progress, Stockfish running lean for the Chess.com sync, bishop-and-knight mate and queen-vs-rook lessons (#90, #91, #92, #96, #107, #127, #152, #160)
+ - [66Ton99](https://github.com/66Ton99) — honest coach facts (whose move, trades vs wins, a real "why"), LM Studio coach provider, Nix support, Stockfish process cleanup and search watchdog, Google AI Studio (Gemini) coach provider, background analysis progress, Stockfish running lean for the Chess.com sync, bishop-and-knight mate and queen-vs-rook lessons, the Woodpecker Method (#90, #91, #92, #96, #107, #127, #152, #160, #212)
  - [OnyxOracle](https://github.com/OnyxOracle) — Ukrainian localisation (#97)
  - [SaberGuirat](https://github.com/SaberGuirat) — French localisation, navigation that scrolls instead of hiding titles (#99)
  - [einkaktus64](https://github.com/einkaktus64) — pushed for Raspberry Pi / arm64 images, which led to documenting them (#101)
@@ -31,3 +31,4 @@
  - [VSK-18](https://github.com/VSK-18) — deleting games imported as PGN (#204)
  - [Harsh-741-hash](https://github.com/Harsh-741-hash) — a swappable play engine, so the Scout clone's moves can be tested (#211)
  - [AquaBoy0](https://github.com/AquaBoy0) — found and diagnosed the coach inventing moves after a stalemate (#215)
+ - [EnriqueRS](https://github.com/EnriqueRS) — crowns for the bots you beat, captured pieces in the right colour (#224, #226)

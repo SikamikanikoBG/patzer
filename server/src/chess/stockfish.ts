@@ -150,6 +150,10 @@ export class StockfishEngine {
     proc.stdout.setEncoding('utf8');
     proc.stdout.on('data', (chunk: string) => this.onData(chunk));
     proc.on('error', (err) => console.error('[stockfish]', err));
+    // A write to an engine that has just died fails with EPIPE. send() rejects,
+    // but the stream also emits `error`, and without a listener that is an
+    // uncaught exception: it would take the whole server down.
+    proc.stdin.on('error', (err) => console.warn('[stockfish] write failed:', err.message));
     await this.send('uci');
     await this.waitFor((l) => l === 'uciok');
     this.ready = true;
@@ -443,8 +447,6 @@ export class StockfishEngine {
     this.waiters = [];
     for (const h of handlers) h(new Error('engine_terminated'));
 
-    // The child can close its pipe while a hint is being canceled.
-    proc.stdin.on('error', () => { /* process-exit handling below still runs */ });
     try {
       proc.stdin.end('stop\nquit\n');
     } catch { /* ignore */ }

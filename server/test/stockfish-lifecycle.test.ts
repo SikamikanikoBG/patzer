@@ -100,6 +100,32 @@ withEngine('StockfishEngine process lifecycle', () => {
   }, 10_000);
 });
 
+// The bug this guards: writing to an engine that has just died makes its stdin
+// emit `error`. Nobody listened before quit(), so it surfaced as an uncaught
+// exception and stopped the server. Uses the stand-in engine, so it also runs
+// without the bundled binary.
+describe('writing to a dead engine', () => {
+  it('rejects the call and nothing else', async () => {
+    const e = new Sf.StockfishEngine(resolve(import.meta.dirname, 'fixtures/fake-engine.mjs'));
+    await e.start();
+    const { pid, stdin } = (e as unknown as { child: { pid: number; stdin: NodeJS.WritableStream } }).child;
+    const errors: Error[] = [];
+    // Look at who else is listening before adding a listener of our own.
+    const handled = stdin.listenerCount('error') > 0;
+    stdin.on('error', (err: Error) => errors.push(err));
+
+    // Block this thread until the process is gone: Node can't see the `exit`
+    // yet, so the write goes out to a closed pipe, as in a real crash.
+    process.kill(pid, 'SIGKILL');
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+    await expect(e.newGame()).rejects.toThrow('EPIPE');
+
+    expect(errors).toHaveLength(1); // the stream did emit it …
+    expect(handled).toBe(true);     // … and the engine was listening
+    await e.quit();
+  }, 10_000);
+});
+
 // The bug this guards: `proc.killed` goes true the moment a signal is *sent*,
 // so gating the SIGKILL step on `!proc.killed` made it unreachable — SIGTERM
 // had already set it. An engine that ignores SIGTERM then outlived a quit()

@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.51.0] — 2026-12-31
+
 *Merged contributions in this release — thank you, @66Ton99 and @EnriqueRS.*
 
 ### Added
@@ -16,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Captured pieces keep the colour of the side they came from.** On a dark page, Black's captured pieces looked white. They are now drawn with the piece set you picked, like the ones on the board. (#225, #226, @EnriqueRS)
+- **A chess engine that crashes no longer takes Patzer down with it.** If Stockfish died at the wrong moment, for example because memory ran out, the whole server could stop. Now only that analysis or move fails. (#227)
 
 ## [7.50.0] — 2026-12-30
 
