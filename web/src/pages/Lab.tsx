@@ -95,12 +95,17 @@ export default function Lab() {
     const to = uci.slice(2, 4);
     const promotion = uci.length === 5 ? uci[4] : undefined;
     try {
-      const move = chessRef.current.move({ from, to, promotion } as never);
+      // On a copy: on a made-up position (a pawn on the last rank) chess.js
+      // can throw halfway through a move and leave the board it ran on
+      // broken. The board only takes the move once it has been made.
+      const next = new Chess(chessRef.current.fen(), { skipValidation: true });
+      const move = next.move({ from, to, promotion } as never);
       if (!move) return;
+      chessRef.current = next;
       // If we're not at the tip, truncate forward history first.
       setHistory((prev) => {
         const trimmed = prev.slice(0, historyIndex);
-        return [...trimmed, { fen: chessRef.current.fen(), san: move.san, uci: move.from + move.to + (move.promotion ?? '') }];
+        return [...trimmed, { fen: next.fen(), san: move.san, uci: move.from + move.to + (move.promotion ?? '') }];
       });
       setHistoryIndex((i) => i + 1);
       bump();
