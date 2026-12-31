@@ -204,7 +204,7 @@
     "confirmMove": "تأیید حرکت",
     "bots": {
       "count": "{{n}} ربات",
-      "crowns": "{{n}} تاج",
+      "crowns": "تاج‌ها: {{n}}",
       "record": "<w>{{wins}} برد</w> · {{draws}} مساوی · <l>{{losses}} باخت</l>",
       "says": {
         "steady": "بیا یک بازی آرام و خوب داشته باشیم.",

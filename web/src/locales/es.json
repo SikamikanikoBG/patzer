@@ -197,7 +197,7 @@
     "confirmMove": "Confirmar jugada",
     "bots": {
       "count": "{{n}} bots",
-      "crowns": "{{n}} coronas",
+      "crowns": "Coronas: {{n}}",
       "record": "<w>{{wins}}V</w> · {{draws}}E · <l>{{losses}}D</l>",
       "says": {
         "steady": "Juguemos una partida tranquila.",

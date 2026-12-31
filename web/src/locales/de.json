@@ -204,7 +204,7 @@
     "confirmMove": "Zug bestätigen",
     "bots": {
       "count": "{{n}} Bots",
-      "crowns": "{{n}} Kronen",
+      "crowns": "Kronen: {{n}}",
       "record": "<w>{{wins}}S</w> · {{draws}}U · <l>{{losses}}N</l>",
       "says": {
         "steady": "Spielen wir eine schöne, ruhige Partie.",

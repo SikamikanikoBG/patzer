@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The Woodpecker Method, in Train.** Pick a set of puzzles, from a ready-made list, a theme or the mistakes in your own games, and solve the same set several times, each round faster than the last, with a rest day in between so it sinks in. Patzer keeps the time, shows how much faster and more accurate you got, and for a puzzle you keep missing the coach explains the move you actually played. Three new achievements come with it. (#212, @66Ton99)
+- **Crowns on the bots you beat.** Play → Bots marks every named bot with the crowns of your best win against it: three for a win without a hint, two if you used one, one for a win from a position you set up. The selected bot also shows your wins, draws and losses. Games you have already played count too. (#224, @EnriqueRS)
 
 ### Fixed
 

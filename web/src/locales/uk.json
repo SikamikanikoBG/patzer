@@ -204,7 +204,7 @@
     "confirmMove": "Підтвердити хід",
     "bots": {
       "count": "Ботів: {{n}}",
-      "crowns": "{{n}} корон",
+      "crowns": "Корони: {{n}}",
       "record": "<w>{{wins}}В</w> · {{draws}}Н · <l>{{losses}}П</l>",
       "says": {
         "steady": "Зіграймо гарну спокійну партію.",
