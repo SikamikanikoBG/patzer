@@ -110,7 +110,7 @@ export default function BotPicker({ value, onPick }: { value: string; onPick: (i
 function PickTile({ selected, onPick, label, titleText, sub, crowns = 0, children }: { selected: boolean; onPick: () => void; label: string; titleText?: string; sub?: number; crowns?: number; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onPick} aria-pressed={selected} aria-label={label} title={titleText ?? label}
-      className={`min-w-0 rounded-md border-2 p-0.5 text-center transition-colors ${selected ? 'border-green-400' : 'border-transparent hover:border-chesscom-300 dark:hover:border-white/30'}`}>
+      className={`min-w-0 self-start rounded-md border-2 p-0.5 text-center transition-colors ${selected ? 'border-green-400' : 'border-transparent hover:border-chesscom-300 dark:hover:border-white/30'}`}>
       {children}
       {crowns > 0 && <span className="mt-0.5 block"><Crowns crowns={crowns} /></span>}
       <span className="mt-1 block truncate text-xs font-semibold">{label}</span>
