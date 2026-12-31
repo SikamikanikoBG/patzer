@@ -1876,6 +1876,18 @@
     "star_collector": {
       "title": "Collectionneur d'étoiles",
       "description": "Récolter 100 étoiles dans Apprendre."
+    },
+    "woodpecker_finisher": {
+      "title": "Diplômé Woodpecker",
+      "description": "Terminer tous les cycles prévus d'un programme d'entraînement tactique Woodpecker."
+    },
+    "pattern_machine": {
+      "title": "Machine à motifs",
+      "description": "Atteindre au moins 95% de précision dans le dernier cycle d'un programme Woodpecker."
+    },
+    "subconscious_instinct": {
+      "title": "Instinct subconscient",
+      "description": "Terminer le dernier cycle Woodpecker au moins 3 fois plus vite que le cycle 1, avec au moins 95% de précision."
     }
   },
   "scout": {
@@ -2002,5 +2014,92 @@
       "strategy": "Votre précision en milieu de partie",
       "endgames": "Votre précision en finale"
     }
+  },
+  "woodpecker": {
+    "title": "Méthode Woodpecker",
+    "tagline": "Les mêmes puzzles encore et encore, plus vite à chaque fois",
+    "newProgram": "Nouveau programme",
+    "emptyTitle": "Aucun programme Woodpecker actif",
+    "emptyDesc": "Choisissez une série de puzzles et résolvez la même série plusieurs fois, chaque tour plus vite que le précédent, avec un jour de repos entre les deux pour que ça rentre.",
+    "cycleProgress": "Cycle {{current}} sur {{total}}",
+    "puzzleProgress": "Puzzle {{current}} sur {{total}}",
+    "puzzlesCount_one": "{{count}} puzzle",
+    "puzzlesCount_other": "{{count}} puzzles",
+    "mistakesCount_one": "{{count}} erreur",
+    "mistakesCount_other": "{{count}} erreurs",
+    "stubbornBlunders_one": "{{count}} motif tenace",
+    "stubbornBlunders_other": "{{count}} motifs tenaces",
+    "restTimer": "Repos, pour que ça rentre : encore {{hours}} h {{mins}} min",
+    "skipRest": "Passer le repos",
+    "skipRestConfirm": "Voulez-vous vraiment sauter le reste de la période de repos et commencer le cycle suivant tout de suite ?",
+    "strictMode": "Mode strict (un seul essai)",
+    "practiceMode": "Mode entraînement (trouver la solution)",
+    "speedup": "Accélération : {{factor}}x plus rapide",
+    "accuracyGain": "Évolution de la précision : {{delta}}%",
+    "coachExplain": "Expliquer le motif avec le coach",
+    "coachUnavailable": "Le coach ne peut pas analyser ce coup pour le moment. Réessayez plus tard.",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "continueCycle": "Continuer le cycle",
+    "analytics": "Statistiques",
+    "archive": "Archiver le programme",
+    "lastCycleTime": "Durée du dernier cycle",
+    "puzzleClock": "Chrono du puzzle",
+    "cycleClock": "Chrono du cycle",
+    "unratedBlunder": "Gaffe personnelle",
+    "pauseOverlayTitle": "Séance d'entraînement en pause",
+    "pauseOverlayDesc": "L'échiquier est masqué pendant la pause pour que le chrono reste exact.",
+    "wrongMove": "Pas ce coup-là.",
+    "keepTrying": "Réessayez pour trouver le coup gagnant.",
+    "strictFailed": "Coup incorrect — puzzle échoué pour ce cycle.",
+    "programTitleLabel": "Titre du programme",
+    "programTitlePlaceholder": "ex. Sprint tactique d'été",
+    "sourceLabel": "Source des puzzles",
+    "sourcePreset": "Série prête à l'emploi",
+    "sourceTheme": "Par thème",
+    "sourceBlunders": "Mes gaffes",
+    "puzzleCountLabel": "Nombre de puzzles",
+    "targetCyclesLabel": "Nombre de cycles",
+    "modeLabel": "Mode d'entraînement",
+    "blundersHint": "Crée une série personnelle à partir des erreurs de vos parties analysées (au moins 20 gaffes nécessaires).",
+    "startProgram": "Lancer le programme",
+    "cycleHistory": "Historique des cycles",
+    "cycleCol": "Cycle",
+    "durationCol": "Durée",
+    "targetCol": "Objectif",
+    "missedInCycles": "Manqué aux cycles : {{cycles}}",
+    "status": {
+      "active": "Actif",
+      "paused": "En pause",
+      "resting": "Au repos",
+      "completed": "Terminé",
+      "archived": "Archivé"
+    },
+    "presets": {
+      "starter-100": {
+        "title": "Bases Woodpecker",
+        "description": "100 puzzles simples avec mats, fourchettes, clouages et pièces en prise, pour commencer."
+      },
+      "easy-222": {
+        "title": "Agilité tactique 222",
+        "description": "222 puzzles faciles pour voir vite et prendre confiance."
+      },
+      "club-300": {
+        "title": "Compétiteur de club 300",
+        "description": "300 combinaisons et sacrifices en plusieurs coups, pour les joueurs de club."
+      },
+      "master-500": {
+        "title": "Défi maître 500",
+        "description": "500 puzzles difficiles qui demandent un calcul profond."
+      }
+    },
+    "errors": {
+      "insufficient_blunders": "Il faut au moins 20 gaffes enregistrées pour créer une série Woodpecker. Jouez et analysez d'abord plus de parties.",
+      "program_limit_reached": "Vous pouvez avoir au plus 3 programmes Woodpecker actifs à la fois. Archivez-en ou supprimez-en un d'abord.",
+      "insufficient_puzzles": "Moins de 20 puzzles correspondent au thème et à la fourchette de classement choisis.",
+      "invalid_preset": "Série prête à l'emploi invalide.",
+      "invalid_theme": "Thème tactique invalide."
+    },
+    "solutionWas": "Solution : {{line}}"
   }
 }

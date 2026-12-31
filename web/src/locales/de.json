@@ -1876,6 +1876,18 @@
     "star_collector": {
       "title": "Sternensammler",
       "description": "100 Sterne im Lernbereich gesammelt."
+    },
+    "woodpecker_finisher": {
+      "title": "Woodpecker-Absolvent",
+      "description": "Schließe alle Zielzyklen eines Woodpecker-Trainingsprogramms ab."
+    },
+    "pattern_machine": {
+      "title": "Mustermaschine",
+      "description": "Erreiche mindestens 95 % Genauigkeit im letzten Zyklus eines Woodpecker-Programms."
+    },
+    "subconscious_instinct": {
+      "title": "Unterbewusster Instinkt",
+      "description": "Schließe den letzten Woodpecker-Zyklus mindestens 3x schneller ab als Zyklus 1, mit mindestens 95 % Genauigkeit."
     }
   },
   "scout": {
@@ -2002,5 +2014,92 @@
       "strategy": "Deine Genauigkeit im Mittelspiel",
       "endgames": "Deine Genauigkeit im Endspiel"
     }
+  },
+  "woodpecker": {
+    "title": "Woodpecker-Methode",
+    "tagline": "Dieselben Aufgaben immer wieder, jedes Mal schneller",
+    "newProgram": "Neues Programm",
+    "emptyTitle": "Keine aktiven Woodpecker-Programme",
+    "emptyDesc": "Wähle ein Set aus Aufgaben und löse dasselbe Set mehrmals, jede Runde schneller als die letzte, mit einem Ruhetag dazwischen, damit es sich festsetzt.",
+    "cycleProgress": "Zyklus {{current}} von {{total}}",
+    "puzzleProgress": "Aufgabe {{current}} von {{total}}",
+    "puzzlesCount_one": "{{count}} Aufgabe",
+    "puzzlesCount_other": "{{count}} Aufgaben",
+    "mistakesCount_one": "{{count}} Fehler",
+    "mistakesCount_other": "{{count}} Fehler",
+    "stubbornBlunders_one": "{{count}} hartnäckiges Muster",
+    "stubbornBlunders_other": "{{count}} hartnäckige Muster",
+    "restTimer": "Pause, damit es sich festsetzt: noch {{hours}} Std. {{mins}} Min.",
+    "skipRest": "Pause überspringen",
+    "skipRestConfirm": "Möchtest du die verbleibende Ruhephase wirklich überspringen und sofort den nächsten Zyklus starten?",
+    "strictMode": "Strikter Modus (Ein Versuch)",
+    "practiceMode": "Übungsmodus (Lösung finden)",
+    "speedup": "Beschleunigung: {{factor}}x schneller",
+    "accuracyGain": "Genauigkeitsänderung: {{delta}}%",
+    "coachExplain": "Muster vom Coach erklären lassen",
+    "coachUnavailable": "Der Coach kann sich diesen Zug gerade nicht ansehen. Versuche es später noch einmal.",
+    "pause": "Pause",
+    "resume": "Fortsetzen",
+    "continueCycle": "Zyklus fortsetzen",
+    "analytics": "Statistik",
+    "archive": "Programm archivieren",
+    "lastCycleTime": "Zeit letzter Zyklus",
+    "puzzleClock": "Aufgabenuhr",
+    "cycleClock": "Zyklusuhr",
+    "unratedBlunder": "Eigener Patzer",
+    "pauseOverlayTitle": "Trainingssitzung pausiert",
+    "pauseOverlayDesc": "Das Brett ist während der Pause verdeckt, damit die Zeitmessung exakt bleibt.",
+    "wrongMove": "Nicht dieser Zug.",
+    "keepTrying": "Versuche es noch einmal und finde den Gewinnzug.",
+    "strictFailed": "Falscher Zug — Aufgabe für diesen Zyklus nicht gelöst.",
+    "programTitleLabel": "Programmtitel",
+    "programTitlePlaceholder": "z. B. Sommer-Taktiksprint",
+    "sourceLabel": "Aufgabenquelle",
+    "sourcePreset": "Vorlage",
+    "sourceTheme": "Nach Motiv",
+    "sourceBlunders": "Meine Patzer",
+    "puzzleCountLabel": "Anzahl Aufgaben",
+    "targetCyclesLabel": "Zielzyklen",
+    "modeLabel": "Trainingsmodus",
+    "blundersHint": "Erstellt ein persönliches Set aus Fehlern deiner analysierten Partien (mindestens 20 Patzer erforderlich).",
+    "startProgram": "Programm starten",
+    "cycleHistory": "Zyklusverlauf",
+    "cycleCol": "Zyklus",
+    "durationCol": "Dauer",
+    "targetCol": "Ziel",
+    "missedInCycles": "Verfehlt in Zyklen: {{cycles}}",
+    "status": {
+      "active": "Aktiv",
+      "paused": "Pausiert",
+      "resting": "Ruhephase",
+      "completed": "Abgeschlossen",
+      "archived": "Archiviert"
+    },
+    "presets": {
+      "starter-100": {
+        "title": "Woodpecker-Grundlagen",
+        "description": "100 einfache Aufgaben mit Matt, Gabel, Fesselung und ungedeckten Figuren, für den Anfang."
+      },
+      "easy-222": {
+        "title": "Taktische Wendigkeit 222",
+        "description": "222 leichte Aufgaben, um schnell zu sehen und Sicherheit zu gewinnen."
+      },
+      "club-300": {
+        "title": "Turnierspieler 300",
+        "description": "300 mehrzügige Kombinationen und Opfer für Vereinsspieler."
+      },
+      "master-500": {
+        "title": "Meister-Herausforderung 500",
+        "description": "500 schwere Aufgaben, die tiefes Rechnen verlangen."
+      }
+    },
+    "errors": {
+      "insufficient_blunders": "Mindestens 20 aufgezeichnete Patzer sind erforderlich, um ein Woodpecker-Set zu erstellen. Spiele und analysiere zuerst weitere Partien.",
+      "program_limit_reached": "Du kannst maximal 3 aktive Woodpecker-Programme gleichzeitig haben. Archiviere oder lösche zuerst eines.",
+      "insufficient_puzzles": "Weniger als 20 Aufgaben entsprechen dem gewählten Motiv und Wertungsbereich.",
+      "invalid_preset": "Ungültiges Preset ausgewählt.",
+      "invalid_theme": "Ungültiges taktisches Motiv ausgewählt."
+    },
+    "solutionWas": "Lösung: {{line}}"
   }
 }

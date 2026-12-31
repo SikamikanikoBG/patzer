@@ -63,6 +63,7 @@ describe('POST /api/coach/try', () => {
   it('mates you for a blunder, as "I", and keeps the better move ready', async () => {
     const r = await tryIt(SCHOLAR, 'g8f6');
     expect(r.classification).toBe('blunder');
+    expect(r.cp_loss).toBeGreaterThan(300);
     expect(r.text).toBe("Ouch, that's a big mistake! I play: the queen takes the pawn on f7 (checkmate).");
     expect(r.reply).toMatchObject({ san: 'Qxf7#', from: 'h5', to: 'f7' });
     expect(r.best_san).toBe('g6');
@@ -87,6 +88,7 @@ describe('POST /api/coach/try', () => {
   it('praises the best move and offers no better one', async () => {
     const r = await tryIt(SCHOLAR, 'g7g6');
     expect(['best', 'great']).toContain(r.classification);
+    expect(r.cp_loss).toBe(0);
     expect(r.text).toMatch(/^(Exactly|Great find)/);
     expect(r.text).toContain('I play: the queen from h5 to f3.');
     expect(r.best_san).toBeNull();

@@ -1876,6 +1876,18 @@
     "star_collector": {
       "title": "ستاره‌جمع‌کن",
       "description": "در بخش آموزش ۱۰۰ ستاره جمع کردی."
+    },
+    "woodpecker_finisher": {
+      "title": "فارغ‌التحصیل دارکوب",
+      "description": "همهٔ دوره‌های هدفِ یک برنامهٔ تمرین تاکتیکی دارکوب را کامل کن."
+    },
+    "pattern_machine": {
+      "title": "ماشین الگو",
+      "description": "در دورهٔ آخر یک برنامهٔ دارکوب به دقت ۹۵٪ یا بیشتر برس."
+    },
+    "subconscious_instinct": {
+      "title": "غریزهٔ ناخودآگاه",
+      "description": "دورهٔ آخر دارکوب را دست‌کم ۳ برابر سریع‌تر از دورهٔ ۱ و با دقت ۹۵٪ یا بیشتر تمام کن."
     }
   },
   "scout": {
@@ -2002,5 +2014,92 @@
       "strategy": "دقت شما در میانهٔ بازی",
       "endgames": "دقت شما در پایان بازی"
     }
+  },
+  "woodpecker": {
+    "title": "روش دارکوب",
+    "tagline": "همان معماها بارها و بارها، هر بار سریع‌تر",
+    "newProgram": "برنامهٔ جدید",
+    "emptyTitle": "هیچ برنامهٔ دارکوب فعالی نداری",
+    "emptyDesc": "یک مجموعه معما انتخاب کن و همان مجموعه را چند بار حل کن، هر دور سریع‌تر از قبلی، با یک روز استراحت در میان تا در ذهنت بنشیند.",
+    "cycleProgress": "دورهٔ {{current}} از {{total}}",
+    "puzzleProgress": "معمای {{current}} از {{total}}",
+    "puzzlesCount_one": "{{count}} معما",
+    "puzzlesCount_other": "{{count}} معما",
+    "mistakesCount_one": "{{count}} اشتباه",
+    "mistakesCount_other": "{{count}} اشتباه",
+    "stubbornBlunders_one": "{{count}} الگوی سرسخت",
+    "stubbornBlunders_other": "{{count}} الگوی سرسخت",
+    "restTimer": "استراحت تا در ذهنت بنشیند: {{hours}} ساعت و {{mins}} دقیقه مانده",
+    "skipRest": "رد کردن استراحت",
+    "skipRestConfirm": "مطمئنی می‌خواهی بقیهٔ زمان استراحت را رد کنی و دورهٔ بعد را همین حالا شروع کنی؟",
+    "strictMode": "حالت سخت‌گیر (یک تلاش)",
+    "practiceMode": "حالت تمرین (راه‌حل را پیدا کن)",
+    "speedup": "شتاب: {{factor}} برابر سریع‌تر",
+    "accuracyGain": "تغییر دقت: {{delta}}٪",
+    "coachExplain": "توضیح الگو با مربی",
+    "coachUnavailable": "مربی الان نمی‌تواند این حرکت را بررسی کند. بعداً دوباره امتحان کن.",
+    "pause": "توقف",
+    "resume": "ادامه",
+    "continueCycle": "ادامهٔ دوره",
+    "analytics": "آمار",
+    "archive": "بایگانی برنامه",
+    "lastCycleTime": "زمان آخرین دوره",
+    "puzzleClock": "ساعت معما",
+    "cycleClock": "ساعت دوره",
+    "unratedBlunder": "اشتباه فاحش شخصی",
+    "pauseOverlayTitle": "جلسهٔ تمرین متوقف شده",
+    "pauseOverlayDesc": "در زمان توقف صفحه پنهان می‌شود تا زمان‌سنجی دقیق بماند.",
+    "wrongMove": "این حرکت نیست.",
+    "keepTrying": "دوباره تلاش کن تا حرکت برنده را پیدا کنی.",
+    "strictFailed": "حرکت نادرست — این معما در این دوره ناموفق شد.",
+    "programTitleLabel": "عنوان برنامه",
+    "programTitlePlaceholder": "مثلاً دوی سرعت تاکتیکی تابستان",
+    "sourceLabel": "منبع معماها",
+    "sourcePreset": "مجموعهٔ آماده",
+    "sourceTheme": "بر اساس موضوع",
+    "sourceBlunders": "اشتباه‌های فاحش من",
+    "puzzleCountLabel": "تعداد معماها",
+    "targetCyclesLabel": "تعداد دوره‌ها",
+    "modeLabel": "حالت تمرین",
+    "blundersHint": "از اشتباه‌های بازی‌های تحلیل‌شده‌ات یک مجموعهٔ شخصی می‌سازد (دست‌کم ۲۰ اشتباه فاحش لازم است).",
+    "startProgram": "شروع برنامه",
+    "cycleHistory": "تاریخچهٔ دوره‌ها",
+    "cycleCol": "دوره",
+    "durationCol": "مدت",
+    "targetCol": "هدف",
+    "missedInCycles": "اشتباه در دوره‌های: {{cycles}}",
+    "status": {
+      "active": "فعال",
+      "paused": "متوقف",
+      "resting": "در استراحت",
+      "completed": "تمام‌شده",
+      "archived": "بایگانی‌شده"
+    },
+    "presets": {
+      "starter-100": {
+        "title": "پایه‌های دارکوب",
+        "description": "۱۰۰ معمای ساده با مات، چنگال، آچمز و مهره‌های بی‌دفاع، برای شروع."
+      },
+      "easy-222": {
+        "title": "چابکی تاکتیکی ۲۲۲",
+        "description": "۲۲۲ معمای آسان برای دیدن سریع و اعتمادبه‌نفس."
+      },
+      "club-300": {
+        "title": "رقیب باشگاهی ۳۰۰",
+        "description": "۳۰۰ ترکیب و قربانی چندحرکتی برای بازیکنان باشگاهی."
+      },
+      "master-500": {
+        "title": "چالش استادی ۵۰۰",
+        "description": "۵۰۰ معمای سخت که محاسبهٔ عمیق می‌خواهد."
+      }
+    },
+    "errors": {
+      "insufficient_blunders": "برای ساختن مجموعهٔ دارکوب دست‌کم ۲۰ اشتباه فاحش ثبت‌شده لازم است. اول بازی‌های بیشتری انجام بده و تحلیل کن.",
+      "program_limit_reached": "هم‌زمان حداکثر ۳ برنامهٔ دارکوب فعال می‌توانی داشته باشی. اول یکی را بایگانی یا حذف کن.",
+      "insufficient_puzzles": "کمتر از ۲۰ معما با موضوع و بازهٔ ریتینگ انتخاب‌شده جور است.",
+      "invalid_preset": "مجموعهٔ آمادهٔ انتخاب‌شده نامعتبر است.",
+      "invalid_theme": "موضوع تاکتیکی انتخاب‌شده نامعتبر است."
+    },
+    "solutionWas": "راه‌حل: {{line}}"
   }
 }

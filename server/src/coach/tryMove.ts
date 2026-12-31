@@ -25,6 +25,8 @@ export interface TryResult {
   /** The move you tried. */
   move: PlayedMove;
   classification: Classification;
+  /** What the move cost, in centipawns for the side that played it (0 for the best move). */
+  cp_loss: number;
   /** What the coach says about it. */
   text: string;
   /** The coach's answer, to be played on the board. Null when the game is over. */
@@ -189,7 +191,7 @@ export async function tryMove(input: TryInput, lang: Language, aud: Audience): P
   const none = { reply: null, best_san: null, story: { played: null, better: null }, mate: null };
 
   if (tried.board.isCheckmate()) {
-    return { ...none, move: bare(tried), classification: "best", text: T.mate, over: "checkmate", eval_cp: mover === "w" ? 10000 : -10000 };
+    return { ...none, move: bare(tried), classification: "best", cp_loss: 0, text: T.mate, over: "checkmate", eval_cp: mover === "w" ? 10000 : -10000 };
   }
 
   const over = tried.board.isGameOver();
@@ -215,7 +217,7 @@ export async function tryMove(input: TryInput, lang: Language, aud: Audience): P
   const verdict = T.verdict[classification as Verdict];
 
   if (over) {
-    return { ...none, move: bare(tried), classification, text: `${verdict} ${T.draw}`, over: "draw", eval_cp: 0, best_san: isBest ? null : bestSan };
+    return { ...none, move: bare(tried), classification, cp_loss: cpLoss, text: `${verdict} ${T.draw}`, over: "draw", eval_cp: 0, best_san: isBest ? null : bestSan };
   }
 
   const { facts, story } = await explainCoaching({
@@ -251,6 +253,7 @@ export async function tryMove(input: TryInput, lang: Language, aud: Audience): P
   return {
     move: bare(tried),
     classification,
+    cp_loss: cpLoss,
     text: parts.join(" "),
     reply: reply && bare(reply),
     over: null,
