@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The Lab analyses whole games.** "Analyze" in Game Review opens the game in the Lab at the move you are looking at, with its review. "Analyze whole game" has Stockfish look at every position of the game — one from Game Review or a pasted PGN — with all the lines you asked for, in the background, with how far it has got, a stop button and a word when it is done.
+- **Let the engine play on.** "Analyze to the end" plays Stockfish's best moves on from the position on the board — a FEN, a picture of a board, your own moves — with each position on the board, its lines and an arrow for the move about to be played. Step back while it plays on; go to the last move and the board follows it again. The lines already on show stay while the engine looks again.
+- **Side lines.** The game's moves stay the main line. A move of your own in the middle of the game, or the engine playing something else at another depth, starts a side line, listed under the game with where it leaves it ("after 1… e5 · instead of 2. Nf3"). A move a line already has goes along that line, so the same side line never appears twice; a side line you no longer want goes with its ×.
+- **The Lab forgets nothing while the tab is open.** Every position the engine has looked at stays analysed — also an answer that comes in after you have moved on or left the Lab. Each Lab page keeps its own board: go back and forward between pages, or reload, and the game, every line, the move you were at and the review are all there. The Lab opened on its own — from the menu, or `/lab` typed in — starts on an empty board.
+- **The Lab is laid out like Game Review.** On a wide screen the moves have a column of their own on the left, on a laptop they lead the column on the right, with the evaluation bar beside the board (unless it is switched off in *Settings → Gameplay*). Game Review's verdicts stay on the game's moves, and the engine's Depth and Lines are remembered between visits.
+
+### Fixed
+
+- **Made-up positions in the Lab stay as you set them.** A move on a position chess can't have, such as a pawn on the last rank, could make that pawn disappear from the board. Now the position stays as it was.
+
 ## [7.51.0] — 2026-12-31
 
 *Merged contributions in this release — thank you, @66Ton99 and @EnriqueRS.*

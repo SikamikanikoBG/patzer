@@ -78,7 +78,13 @@ export function threatFromLine(nullFen: string, line: EngineLine, currentCpStm: 
 
 const PIECE_KEY: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
-export default function ThreatPanel({ fen, currentCpWhite }: { fen: string; currentCpWhite: number }) {
+export default function ThreatPanel({ fen, currentCpWhite, paused = false }: {
+  fen: string;
+  currentCpWhite: number;
+  /** The engine is taken (the Lab's runs ask it all the time): ask nothing
+   *  until it is free, then ask about the position on the board. */
+  paused?: boolean;
+}) {
   const { t } = useTranslation();
   const [enabled, setEnabled] = useState(false);
   const [threat, setThreat] = useState<Threat | null>(null);
@@ -91,8 +97,9 @@ export default function ThreatPanel({ fen, currentCpWhite }: { fen: string; curr
   useEffect(() => {
     if (!enabled || !fen) return;
     if (!nullFen) { setThreat(null); setState('check'); return; }
-    let cancelled = false;
     setState('loading');
+    if (paused) return;
+    let cancelled = false;
     // The endpoint is single-flight per user: if the engine-lines panel is
     // mid-search we get a 429, so back off and retry a few times.
     const attempt = () => {
@@ -112,7 +119,7 @@ export default function ThreatPanel({ fen, currentCpWhite }: { fen: string; curr
     };
     const handle = window.setTimeout(attempt, 400);
     return () => { cancelled = true; window.clearTimeout(handle); };
-  }, [enabled, fen, nullFen, currentCpStm]);
+  }, [enabled, fen, nullFen, currentCpStm, paused]);
 
   function describe(th: Threat): string {
     const piece = th.captured ? t(`threat.pieces.${PIECE_KEY[th.captured] ?? 'pawn'}`, { defaultValue: PIECE_KEY[th.captured] ?? 'piece' }) : null;

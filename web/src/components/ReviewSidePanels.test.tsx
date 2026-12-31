@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
@@ -25,6 +25,10 @@ const CHECK_FEN = 'rnbqkbnr/ppppp1pp/8/4pP1Q/4P3/8/PPPP2PP/RNB1KBNR b KQkq - 1 2
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+// A test that fails halfway must not leave the next ones on fake timers.
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('ThreatPanel', () => {
@@ -63,6 +67,25 @@ describe('ThreatPanel', () => {
     });
     vi.useRealTimers();
     expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits while the engine is taken, then asks about the position on the board', async () => {
+    vi.useFakeTimers();
+    post.mockResolvedValue({
+      lines: [{ uci: 'g5f7', san: 'Nxf7', pv_san: ['Nxf7'], cp: 300, mate: null, multipv: 1 }],
+    });
+    const { container, rerender } = render(<ThreatPanel fen={THREAT_FEN} currentCpWhite={0} paused />);
+    const panel = within(container);
+    fireEvent.click(panel.getByRole('button', { name: 'Show threat' }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(post).not.toHaveBeenCalled();
+    expect(panel.getByText('fetching…')).toBeTruthy();
+
+    rerender(<ThreatPanel fen={THREAT_FEN} currentCpWhite={0} paused={false} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+    vi.useRealTimers();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(await panel.findByText('Nxf7')).toBeTruthy();
   });
 });
 

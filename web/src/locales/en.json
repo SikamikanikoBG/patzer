@@ -363,7 +363,8 @@
       "mistake": "A mistake: this gives away a good part of the advantage. Look at what the other side can do now.",
       "blunder": "A blunder: a move like this usually loses a piece or lets the other side attack the king.",
       "miss": "A missed chance: there was a much stronger move here that would have won material or the game.",
-      "playFromHere": "Play from here against Patzer"
+      "playFromHere": "Play from here against Patzer",
+      "analyze": "Analyze"
     },
     "regenerateReport": "Write it again",
     "fromPosition": "from a position",
@@ -1546,7 +1547,7 @@
     "subtitle": "A sandbox board with Stockfish on tap.",
     "whiteToMove": "White to move",
     "blackToMove": "Black to move",
-    "fenPlaceholder": "Paste a FEN…",
+    "fenPlaceholder": "Paste a FEN or PGN…",
     "setFen": "Set",
     "invalidFen": "Invalid FEN",
     "reset": "Reset",
@@ -1582,7 +1583,21 @@
       "notFound": "No chessboard found. Crop the picture closer to the board and try again.",
       "badFile": "This file can't be opened as a picture.",
       "failed": "The board reader didn't load. Reload the page and try again."
-    }
+    },
+    "invalidFenOrPgn": "Invalid FEN or PGN",
+    "analyzeGame": "Analyze whole game",
+    "analyzingGame": "Analyzing game…",
+    "analyzeToEnd": "Analyze to the end",
+    "moveNum": "move {{num}}",
+    "stopAnalysis": "Stop",
+    "gameAnalysisDone": "Game analysis complete",
+    "noMoves": "No moves yet: play one on the board, or let the engine play on.",
+    "variations": "Variations",
+    "removeVariation": "Remove variation",
+    "variationsHere": "Side lines from here: {{count}}",
+    "after": "after",
+    "insteadOf": "instead of",
+    "fromStart": "from the start position"
   },
   "crash": {
     "title": "Something went wrong on this page",
