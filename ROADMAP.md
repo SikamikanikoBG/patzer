@@ -16,6 +16,7 @@ A loose, opinionated list of where Patzer is headed. Items aren't promises — t
 
 ## Shipped since this was last updated
 
+- **Woodpecker Method** — Train → Woodpecker: drill one fixed set of puzzles over several cycles, each faster than the last, with a rest between them. See [docs/WOODPECKER.md](docs/WOODPECKER.md).
 - **7.16.0** — Learn section, beta (#49–#51, roadmap #7), opening-trainer follow-ups (#48), Docker coach setup (#53) and Referer hardening (#46) by @eric-gpu; Russian (#52) by @Fristail27.
 - **7.15.0** — German (#39), Lichess import (#40), invite-only sign-up (#42), soft and real-board sounds (#41/#43), opening trainer (#45) — all by @eric-gpu; DeepSeek, opt-in hosted engine and automatic Chess.com sync (#44) by @aminghuf.
 - **7.10.0** — Spanish (#14/#17), PvP draw / takeback / rematch (#10), "What's the threat?" (#12), master-game stats (#11), phone Play layout (#13), `setup.sh` (#16), vitest suite + e2e (#15); PvP sessions and clocks fixed; Brilliant classification fixed.

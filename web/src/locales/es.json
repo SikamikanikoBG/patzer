@@ -1483,5 +1483,106 @@
       "strategy": "Tu precisión en el medio juego",
       "endgames": "Tu precisión en el final"
     }
+  },
+  "woodpecker": {
+    "title": "Método Woodpecker",
+    "tagline": "Los mismos problemas una y otra vez, cada vez más rápido",
+    "newProgram": "Nuevo programa",
+    "emptyTitle": "No hay programas Woodpecker activos",
+    "emptyDesc": "Elige un conjunto de problemas y resuelve el mismo conjunto varias veces, cada ronda más rápido que la anterior, con un día de descanso entre medias para que se asiente.",
+    "cycleProgress": "Ciclo {{current}} de {{total}}",
+    "puzzleProgress": "Problema {{current}} de {{total}}",
+    "puzzlesCount_one": "{{count}} problema",
+    "puzzlesCount_other": "{{count}} problemas",
+    "mistakesCount_one": "{{count}} error",
+    "mistakesCount_other": "{{count}} errores",
+    "stubbornBlunders_one": "{{count}} patrón persistente",
+    "stubbornBlunders_other": "{{count}} patrones persistentes",
+    "restTimer": "Descanso para que se asiente: quedan {{hours}}h {{mins}}m",
+    "skipRest": "Omitir descanso",
+    "skipRestConfirm": "¿Seguro que quieres omitir el tiempo de descanso restante y comenzar el siguiente ciclo de inmediato?",
+    "strictMode": "Modo estricto (Un intento)",
+    "practiceMode": "Modo práctica (Encontrar solución)",
+    "speedup": "Aceleración: {{factor}}x más rápido",
+    "accuracyGain": "Cambio de precisión: {{delta}}%",
+    "coachExplain": "Explicar patrón con el entrenador",
+    "coachUnavailable": "El entrenador no puede revisar esta jugada ahora. Inténtalo más tarde.",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "continueCycle": "Continuar ciclo",
+    "analytics": "Analítica",
+    "archive": "Archivar programa",
+    "lastCycleTime": "Tiempo del último ciclo",
+    "puzzleClock": "Reloj de problema",
+    "cycleClock": "Reloj de ciclo",
+    "unratedBlunder": "Error propio",
+    "pauseOverlayTitle": "Sesión de entrenamiento en pausa",
+    "pauseOverlayDesc": "El tablero se oculta durante la pausa para mantener la precisión del reloj.",
+    "wrongMove": "Esa jugada no.",
+    "keepTrying": "Inténtalo de nuevo para encontrar la jugada ganadora.",
+    "strictFailed": "Jugada incorrecta — problema fallado en este ciclo.",
+    "programTitleLabel": "Título del programa",
+    "programTitlePlaceholder": "p. ej. Sprint táctico de verano",
+    "sourceLabel": "Fuente de problemas",
+    "sourcePreset": "Predefinido",
+    "sourceTheme": "Por tema",
+    "sourceBlunders": "Mis errores",
+    "puzzleCountLabel": "Cantidad de problemas",
+    "targetCyclesLabel": "Ciclos objetivo",
+    "modeLabel": "Modo de entrenamiento",
+    "blundersHint": "Genera un conjunto personal a partir de errores en tus partidas analizadas (mínimo 20 errores).",
+    "startProgram": "Iniciar programa",
+    "cycleHistory": "Historial de ciclos",
+    "cycleCol": "Ciclo",
+    "durationCol": "Duración",
+    "targetCol": "Objetivo",
+    "missedInCycles": "Fallado en ciclos: {{cycles}}",
+    "status": {
+      "active": "Activo",
+      "paused": "En pausa",
+      "resting": "Descansando",
+      "completed": "Completado",
+      "archived": "Archivado"
+    },
+    "presets": {
+      "starter-100": {
+        "title": "Fundamentos Woodpecker",
+        "description": "100 problemas sencillos de mate, horquilla, clavada y piezas sueltas, para empezar."
+      },
+      "easy-222": {
+        "title": "Agilidad Táctica 222",
+        "description": "222 problemas fáciles para verlos rápido y ganar confianza."
+      },
+      "club-300": {
+        "title": "Competidor de Club 300",
+        "description": "300 combinaciones y sacrificios de varias jugadas para jugadores de club."
+      },
+      "master-500": {
+        "title": "Desafío Maestro 500",
+        "description": "500 problemas difíciles que piden cálculo profundo."
+      }
+    },
+    "errors": {
+      "insufficient_blunders": "Se requieren al menos 20 errores graves registrados para generar un repertorio Woodpecker. Juega y analiza más partidas primero.",
+      "program_limit_reached": "Puedes tener como máximo 3 programas Woodpecker activos a la vez. Archiva o elimina uno primero.",
+      "insufficient_puzzles": "Menos de 20 problemas coinciden con el tema y rango de Elo seleccionados.",
+      "invalid_preset": "Repertorio seleccionado no válido.",
+      "invalid_theme": "Tema táctico seleccionado no válido."
+    },
+    "solutionWas": "Solución: {{line}}"
+  },
+  "achievements": {
+    "woodpecker_finisher": {
+      "title": "Finalizador Woodpecker",
+      "description": "Completa todos los ciclos objetivo de un programa de entrenamiento Woodpecker."
+    },
+    "pattern_machine": {
+      "title": "Máquina de Patrones",
+      "description": "Alcanza un 95% o más de precisión en el ciclo final de un programa Woodpecker."
+    },
+    "subconscious_instinct": {
+      "title": "Instinto Subconsciente",
+      "description": "Completa el ciclo final de Woodpecker al menos 3 veces más rápido que el Ciclo 1, con un 95% de precisión o más."
+    }
   }
 }

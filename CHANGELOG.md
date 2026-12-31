@@ -6,9 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+*Merged contributions in this release — thank you, @66Ton99 and @EnriqueRS.*
+
 ### Added
 
-- **Crowns on the bots you beat.** Play → Bots now marks every named bot with the crowns of your best win against it, the way Chess.com does: three for a win from the opening with no hint used, two if you needed a hint, one for a win that started from a position. The selected bot shows its win / draw / loss record too. A finished bot game now saves which bot it was against (`games.bot_id`; games already in the library are stamped on startup from the name in their PGN) and `GET /api/bots/records` folds them into one record per bot.
+- **The Woodpecker Method, in Train.** Pick a set of puzzles, from a ready-made list, a theme or the mistakes in your own games, and solve the same set several times, each round faster than the last, with a rest day in between so it sinks in. Patzer keeps the time, shows how much faster and more accurate you got, and for a puzzle you keep missing the coach explains the move you actually played. Three new achievements come with it. (#212, @66Ton99)
+
+### Fixed
+
+- **Captured pieces keep the colour of the side they came from.** On a dark page, Black's captured pieces looked white. They are now drawn with the piece set you picked, like the ones on the board. (#225, #226, @EnriqueRS)
 
 ## [7.50.0] — 2026-12-30
 

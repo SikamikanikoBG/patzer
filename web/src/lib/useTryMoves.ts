@@ -16,6 +16,8 @@ export interface TryMove { san: string; from: string; to: string; fen: string }
 export interface TryResult {
   move: TryMove;
   classification: Classification;
+  /** What the move cost, in centipawns for the side that played it. */
+  cp_loss: number;
   /** What the coach says about the move. */
   text: string;
   reply: TryMove | null;

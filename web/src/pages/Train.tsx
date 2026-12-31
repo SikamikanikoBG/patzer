@@ -6,6 +6,7 @@
 // Two more tabs train board vision rather than tactics:
 //   - ?tab=coordinates: name the squares (components/CoordinateTrainer.tsx).
 //   - ?tab=notation: write the move that was just played (components/NotationTrainer.tsx).
+// ?tab=woodpecker runs the Woodpecker Method cycles (components/WoodpeckerDashboard.tsx).
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,7 @@ import TacticsPuzzles from '../components/TacticsPuzzles';
 import CoordinateTrainer from '../components/CoordinateTrainer';
 import NotationTrainer from '../components/NotationTrainer';
 import BoardLayout from '../components/BoardLayout';
+import WoodpeckerDashboard from '../components/WoodpeckerDashboard';
 import ChessBoard from '../components/ChessBoard';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
@@ -33,8 +35,8 @@ import type { Classification } from '../types';
 
 interface Stats { total: number; solved: number; failed: number; accuracy: number; due: number }
 
-type Tab = 'mine' | 'puzzles' | 'coordinates' | 'notation';
-const TABS: readonly Tab[] = ['mine', 'puzzles', 'coordinates', 'notation'];
+type Tab = 'mine' | 'puzzles' | 'coordinates' | 'notation' | 'woodpecker';
+const TABS: readonly Tab[] = ['mine', 'puzzles', 'coordinates', 'notation', 'woodpecker'];
 
 export default function Train() {
   const { t } = useTranslation();
@@ -46,7 +48,7 @@ export default function Train() {
 
   return (
     <div className="space-y-3">
-      {/* Four tabs are wider than a phone: the bar scrolls sideways instead of wrapping. */}
+      {/* Five tabs are wider than a phone: the bar scrolls sideways instead of wrapping. */}
       <div role="tablist" className="flex gap-1 overflow-x-auto pb-px [scrollbar-width:none] sm:overflow-visible sm:pb-0 border-b border-chesscom-200 dark:border-chesscom-700">
         <button role="tab" aria-selected={tab === 'mine'} onClick={() => setTab('mine')} className={tabClass(tab === 'mine')}>
           <Target className="h-4 w-4" /> {t('train.tabs.mine')}
@@ -61,7 +63,12 @@ export default function Train() {
         <button role="tab" aria-selected={tab === 'notation'} onClick={() => setTab('notation')} className={tabClass(tab === 'notation')}>
           <PenLine className="h-4 w-4" /> {t('train.tabs.notation')}
         </button>
+        <button role="tab" aria-selected={tab === 'woodpecker'} onClick={() => setTab('woodpecker')} className={tabClass(tab === 'woodpecker')}>
+          <Repeat className="h-4 w-4" /> {t('woodpecker.title')}
+          <BetaBadge />
+        </button>
       </div>
+      {tab === 'woodpecker' && <WoodpeckerDashboard />}
       {tab === 'coordinates' && (
         <>
           <h1 className="sr-only">{t('train.coords.title')}</h1>
@@ -74,7 +81,7 @@ export default function Train() {
           <NotationTrainer />
         </>
       )}
-      {tab === 'coordinates' || tab === 'notation' ? null : tab === 'puzzles' ? (
+      {tab === 'coordinates' || tab === 'notation' || tab === 'woodpecker' ? null : tab === 'puzzles' ? (
         <>
           <h1 className="sr-only">{t('train.tabs.puzzles')}</h1>
           <TacticsPuzzles

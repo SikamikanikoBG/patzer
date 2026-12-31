@@ -1974,6 +1974,18 @@
     "star_collector": {
       "title": "جامع النجوم",
       "description": "جمعت 100 نجمة في التعلم."
+    },
+    "woodpecker_finisher": {
+      "title": "خريج نقار الخشب",
+      "description": "أكمل جميع الدورات المستهدفة في برنامج تدريب تكتيكي بطريقة نقار الخشب."
+    },
+    "pattern_machine": {
+      "title": "آلة الأنماط",
+      "description": "حقّق دقة 95% أو أعلى في الدورة الأخيرة من برنامج نقار الخشب."
+    },
+    "subconscious_instinct": {
+      "title": "غريزة اللاوعي",
+      "description": "أنهِ الدورة الأخيرة من نقار الخشب أسرع بثلاث مرات على الأقل من الدورة 1، بدقة 95% أو أعلى."
     }
   },
   "scout": {
@@ -2100,5 +2112,104 @@
       "strategy": "دقتك في وسط المباراة",
       "endgames": "دقتك في النهاية"
     }
+  },
+  "woodpecker": {
+    "title": "طريقة نقار الخشب",
+    "tagline": "الألغاز نفسها مرة بعد مرة، أسرع في كل مرة",
+    "newProgram": "برنامج جديد",
+    "emptyTitle": "لا توجد برامج نقار خشب نشطة",
+    "emptyDesc": "اختر مجموعة من الألغاز وحلّ المجموعة نفسها عدة مرات، كل جولة أسرع من سابقتها، مع يوم راحة بينها حتى ترسخ.",
+    "cycleProgress": "الدورة {{current}} من {{total}}",
+    "puzzleProgress": "اللغز {{current}} من {{total}}",
+    "puzzlesCount_zero": "{{count}} لغز",
+    "puzzlesCount_one": "{{count}} لغز",
+    "puzzlesCount_two": "لغزان ({{count}})",
+    "puzzlesCount_few": "{{count}} ألغاز",
+    "puzzlesCount_many": "{{count}} لغزًا",
+    "puzzlesCount_other": "{{count}} لغز",
+    "mistakesCount_zero": "{{count}} خطأ",
+    "mistakesCount_one": "{{count}} خطأ",
+    "mistakesCount_two": "خطآن ({{count}})",
+    "mistakesCount_few": "{{count}} أخطاء",
+    "mistakesCount_many": "{{count}} خطأً",
+    "mistakesCount_other": "{{count}} خطأ",
+    "stubbornBlunders_zero": "{{count}} نمط عنيد",
+    "stubbornBlunders_one": "{{count}} نمط عنيد",
+    "stubbornBlunders_two": "نمطان عنيدان ({{count}})",
+    "stubbornBlunders_few": "{{count}} أنماط عنيدة",
+    "stubbornBlunders_many": "{{count}} نمطًا عنيدًا",
+    "stubbornBlunders_other": "{{count}} نمط عنيد",
+    "restTimer": "راحة حتى ترسخ: متبقٍ {{hours}} س {{mins}} د",
+    "skipRest": "تخطَّ فترة الراحة",
+    "skipRestConfirm": "هل تريد فعلًا تخطي ما تبقى من فترة الراحة وبدء الدورة التالية الآن؟",
+    "strictMode": "الوضع الصارم (محاولة واحدة)",
+    "practiceMode": "وضع التمرين (اعثر على الحل)",
+    "speedup": "التسارع: أسرع بـ {{factor}}x",
+    "accuracyGain": "تغيّر الدقة: {{delta}}%",
+    "coachExplain": "اشرح النمط مع المدرب",
+    "coachUnavailable": "لا يستطيع المدرب تحليل هذه النقلة الآن. حاول مرة أخرى لاحقًا.",
+    "pause": "إيقاف مؤقت",
+    "resume": "استئناف",
+    "continueCycle": "متابعة الدورة",
+    "analytics": "الإحصاءات",
+    "archive": "أرشفة البرنامج",
+    "lastCycleTime": "مدة آخر دورة",
+    "puzzleClock": "ساعة اللغز",
+    "cycleClock": "ساعة الدورة",
+    "unratedBlunder": "خطأ فادح شخصي",
+    "pauseOverlayTitle": "جلسة التدريب متوقفة مؤقتًا",
+    "pauseOverlayDesc": "تُخفى الرقعة أثناء الإيقاف المؤقت حتى يبقى التوقيت دقيقًا.",
+    "wrongMove": "ليست هذه النقلة.",
+    "keepTrying": "حاول مجددًا لتجد النقلة الفائزة.",
+    "strictFailed": "نقلة خاطئة — فشل اللغز في هذه الدورة.",
+    "programTitleLabel": "عنوان البرنامج",
+    "programTitlePlaceholder": "مثلًا: سباق تكتيكات الصيف",
+    "sourceLabel": "مصدر الألغاز",
+    "sourcePreset": "مجموعة جاهزة",
+    "sourceTheme": "حسب الموضوع",
+    "sourceBlunders": "أخطائي الفادحة",
+    "puzzleCountLabel": "عدد الألغاز",
+    "targetCyclesLabel": "عدد الدورات",
+    "modeLabel": "وضع التدريب",
+    "blundersHint": "تُنشئ مجموعة شخصية من أخطاء مبارياتك التي حُلّلت (يلزم 20 خطأً فادحًا على الأقل).",
+    "startProgram": "ابدأ البرنامج",
+    "cycleHistory": "سجل الدورات",
+    "cycleCol": "الدورة",
+    "durationCol": "المدة",
+    "targetCol": "الهدف",
+    "missedInCycles": "أخطأت فيه في الدورات: {{cycles}}",
+    "status": {
+      "active": "نشط",
+      "paused": "متوقف مؤقتًا",
+      "resting": "في راحة",
+      "completed": "مكتمل",
+      "archived": "مؤرشف"
+    },
+    "presets": {
+      "starter-100": {
+        "title": "أساسيات نقار الخشب",
+        "description": "100 لغز بسيط في الكش مات والشوكة والتثبيت والقطع غير المحمية، للبداية."
+      },
+      "easy-222": {
+        "title": "الرشاقة التكتيكية 222",
+        "description": "222 لغزًا سهلًا لترى الحل بسرعة وتكسب الثقة."
+      },
+      "club-300": {
+        "title": "لاعب الأندية 300",
+        "description": "300 تركيبة وتضحية من عدة نقلات للاعبي الأندية."
+      },
+      "master-500": {
+        "title": "تحدي الأساتذة 500",
+        "description": "500 لغز صعب يحتاج إلى حساب عميق."
+      }
+    },
+    "errors": {
+      "insufficient_blunders": "يلزم 20 خطأً فادحًا مسجلًا على الأقل لإنشاء مجموعة نقار الخشب. العب وحلّل مزيدًا من المباريات أولًا.",
+      "program_limit_reached": "يمكنك أن تملك 3 برامج نقار خشب نشطة كحد أقصى في الوقت نفسه. أرشف أحدها أو احذفه أولًا.",
+      "insufficient_puzzles": "أقل من 20 لغزًا يطابق الموضوع ونطاق التصنيف المحددين.",
+      "invalid_preset": "المجموعة الجاهزة المحددة غير صالحة.",
+      "invalid_theme": "الموضوع التكتيكي المحدد غير صالح."
+    },
+    "solutionWas": "الحل: {{line}}"
   }
 }
