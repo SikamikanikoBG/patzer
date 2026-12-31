@@ -1876,6 +1876,18 @@
     "star_collector": {
       "title": "Star Collector",
       "description": "Collected 100 stars in Learn."
+    },
+    "woodpecker_finisher": {
+      "title": "Woodpecker Finisher",
+      "description": "Complete all target cycles of a Woodpecker tactical training program."
+    },
+    "pattern_machine": {
+      "title": "Pattern Machine",
+      "description": "Reach 95% or higher accuracy in the final cycle of a Woodpecker program."
+    },
+    "subconscious_instinct": {
+      "title": "Subconscious Instinct",
+      "description": "Complete a final Woodpecker cycle at least 3x faster than your Cycle 1 baseline, with 95% accuracy or higher."
     }
   },
   "scout": {
@@ -2002,5 +2014,92 @@
       "strategy": "Your accuracy in the middlegame",
       "endgames": "Your accuracy in the endgame"
     }
+  },
+  "woodpecker": {
+    "title": "Woodpecker Method",
+    "tagline": "Solve the same puzzles again and again, faster each round",
+    "newProgram": "New Program",
+    "emptyTitle": "No active Woodpecker programs",
+    "emptyDesc": "Pick a set of puzzles and solve the same set several times, each round faster than the last, with a rest day in between so it sinks in.",
+    "cycleProgress": "Cycle {{current}} of {{total}}",
+    "puzzleProgress": "Puzzle {{current}} of {{total}}",
+    "puzzlesCount_one": "{{count}} puzzle",
+    "puzzlesCount_other": "{{count}} puzzles",
+    "mistakesCount_one": "{{count}} mistake",
+    "mistakesCount_other": "{{count}} mistakes",
+    "stubbornBlunders_one": "{{count}} stubborn pattern",
+    "stubbornBlunders_other": "{{count}} stubborn patterns",
+    "restTimer": "Resting so it sinks in: {{hours}}h {{mins}}m left",
+    "skipRest": "Skip Rest Period",
+    "skipRestConfirm": "Are you sure you want to skip the remaining rest period and start the next cycle immediately?",
+    "strictMode": "Strict Mode (One Try)",
+    "practiceMode": "Practice Mode (Find the Solution)",
+    "speedup": "Speedup: {{factor}}x faster",
+    "accuracyGain": "Accuracy change: {{delta}}%",
+    "coachExplain": "Explain Pattern with Coach",
+    "coachUnavailable": "The coach can't look at this move right now. Try again later.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "continueCycle": "Continue Cycle",
+    "analytics": "Analytics",
+    "archive": "Archive Program",
+    "lastCycleTime": "Last cycle time",
+    "puzzleClock": "Puzzle Clock",
+    "cycleClock": "Cycle Clock",
+    "unratedBlunder": "Personal Blunder",
+    "pauseOverlayTitle": "Training session paused",
+    "pauseOverlayDesc": "The board is hidden while paused so the clock stays accurate.",
+    "wrongMove": "Not this move.",
+    "keepTrying": "Try again to find the winning move.",
+    "strictFailed": "Incorrect move — puzzle failed for this cycle.",
+    "programTitleLabel": "Program Title",
+    "programTitlePlaceholder": "e.g. Summer Tactics Sprint",
+    "sourceLabel": "Puzzle Source",
+    "sourcePreset": "Curated Preset",
+    "sourceTheme": "By Theme",
+    "sourceBlunders": "My Blunders",
+    "puzzleCountLabel": "Puzzle Count",
+    "targetCyclesLabel": "Target Cycles",
+    "modeLabel": "Training Mode",
+    "blundersHint": "Generates a personal set from mistakes in your analyzed games (at least 20 blunders required).",
+    "startProgram": "Start Program",
+    "cycleHistory": "Cycle History",
+    "cycleCol": "Cycle",
+    "durationCol": "Duration",
+    "targetCol": "Target",
+    "missedInCycles": "Missed in cycles: {{cycles}}",
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "resting": "Resting",
+      "completed": "Completed",
+      "archived": "Archived"
+    },
+    "presets": {
+      "starter-100": {
+        "title": "Woodpecker Foundations",
+        "description": "100 simple puzzles with mates, forks, pins and loose pieces, to start with."
+      },
+      "easy-222": {
+        "title": "Tactical Agility 222",
+        "description": "222 easy puzzles to see quickly and gain confidence."
+      },
+      "club-300": {
+        "title": "Club Competitor 300",
+        "description": "300 combinations and sacrifices of several moves, for club players."
+      },
+      "master-500": {
+        "title": "Master Challenge 500",
+        "description": "500 hard puzzles that need deep calculation."
+      }
+    },
+    "errors": {
+      "insufficient_blunders": "At least 20 recorded blunders are required to generate a Woodpecker training set. Play and analyze more games first.",
+      "program_limit_reached": "You can have at most 3 active Woodpecker programs at a time. Archive or delete one first.",
+      "insufficient_puzzles": "Fewer than 20 puzzles match the selected theme and rating bounds.",
+      "invalid_preset": "Invalid preset selected.",
+      "invalid_theme": "Invalid tactical theme selected."
+    },
+    "solutionWas": "Solution: {{line}}"
   }
 }
