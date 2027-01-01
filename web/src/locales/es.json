@@ -318,7 +318,8 @@
       "mistake": "Un error: se escapa buena parte de la ventaja. Mira qué puede hacer ahora el otro bando.",
       "blunder": "Un error grave: una jugada así suele perder una pieza o permitir un ataque al rey.",
       "miss": "Una oportunidad perdida: aquí había una jugada mucho más fuerte que ganaba material o la partida.",
-      "playFromHere": "Jugar desde aquí contra Patzer"
+      "playFromHere": "Jugar desde aquí contra Patzer",
+      "analyze": "Analizar"
     },
     "regenerateReport": "Escribirlo de nuevo",
     "fromPosition": "desde una posición",
@@ -1109,7 +1110,7 @@
     "subtitle": "Un tablero de pruebas con Stockfish a tu disposición.",
     "whiteToMove": "Juegan las blancas",
     "blackToMove": "Juegan las negras",
-    "fenPlaceholder": "Pega una FEN…",
+    "fenPlaceholder": "Pega una FEN o un PGN…",
     "setFen": "Aplicar",
     "invalidFen": "FEN no válida",
     "reset": "Reiniciar",
@@ -1145,7 +1146,21 @@
       "notFound": "No se encontró ningún tablero. Recorta la imagen más cerca del tablero e inténtalo de nuevo.",
       "badFile": "Este archivo no se puede abrir como imagen.",
       "failed": "El lector de tableros no se cargó. Recarga la página e inténtalo de nuevo."
-    }
+    },
+    "invalidFenOrPgn": "FEN o PGN no válido",
+    "analyzeGame": "Analizar toda la partida",
+    "analyzingGame": "Analizando partida…",
+    "analyzeToEnd": "Analizar hasta el final",
+    "moveNum": "jugada {{num}}",
+    "stopAnalysis": "Detener",
+    "gameAnalysisDone": "Análisis de la partida completado",
+    "noMoves": "Aún no hay jugadas: haz una en el tablero o deja que el motor siga jugando.",
+    "variations": "Variantes",
+    "removeVariation": "Quitar variante",
+    "variationsHere": "Aquí salen variantes: {{count}}",
+    "after": "tras",
+    "insteadOf": "en lugar de",
+    "fromStart": "desde la posición inicial"
   },
   "crash": {
     "title": "Algo ha fallado en esta página",

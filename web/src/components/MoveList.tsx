@@ -19,27 +19,46 @@ interface Props {
   highlight?: Set<number> | null;
   /** Seconds spent on each move, when the game has clock times. */
   times?: (number | null)[] | null;
+  /** True when ply 1 is Black's move (e.g. a FEN position with Black to move). */
+  startsBlack?: boolean;
+  /** Fullmove number for the first move row (defaults to 1). */
+  startMoveNumber?: number;
+  /** Plies a side line leaves the list at, with how many do (the Lab). */
+  branches?: ReadonlyMap<number, number> | null;
+  /** The ply the line on the board left this list at: outlined. */
+  departed?: number | null;
 }
 
 // Two-column move-pair-per-row list. The badge sits to the right of each SAN,
 // the current half-move is highlighted, and the row's left edge is tinted by
 // the worst classification in the pair (matching chess.com Game Review).
-export default function MoveList({ moves, current, onSelect, phaseSplit, maxHeight = 420, highlight, times }: Props) {
+export default function MoveList({ moves, current, onSelect, phaseSplit, maxHeight = 420, highlight, times, startsBlack = false, startMoveNumber = 1, branches, departed }: Props) {
   const { t } = useTranslation();
+  const baseNum = Math.max(1, startMoveNumber);
   const rows: { num: number; white?: Move; black?: Move }[] = [];
-  for (let i = 0; i < moves.length; i += 2) {
-    rows.push({ num: i / 2 + 1, white: moves[i], black: moves[i + 1] });
+  if (startsBlack && moves.length > 0) {
+    rows.push({ num: baseNum, white: undefined, black: moves[0] });
+    for (let i = 1; i < moves.length; i += 2) {
+      rows.push({ num: baseNum + Math.ceil(i / 2), white: moves[i], black: moves[i + 1] });
+    }
+  } else {
+    for (let i = 0; i < moves.length; i += 2) {
+      rows.push({ num: baseNum + i / 2, white: moves[i], black: moves[i + 1] });
+    }
   }
+
+  // The row a ply sits in, numbered the way the rows above are.
+  const rowOfPly = (ply: number) => (startsBlack ? baseNum + Math.floor(ply / 2) : baseNum + Math.ceil(ply / 2) - 1);
 
   // Build a map from "move-pair number" to "phase label to insert BEFORE it".
   // The first phase label sits at the top (no insertion above row 1 needed —
   // chess.com renders OPENING as a banner above the list).
   const phaseAtPair: Map<number, 'opening' | 'middlegame' | 'endgame'> = new Map();
   if (phaseSplit?.middlegame?.from_ply) {
-    phaseAtPair.set(Math.ceil(phaseSplit.middlegame.from_ply / 2), 'middlegame');
+    phaseAtPair.set(rowOfPly(phaseSplit.middlegame.from_ply), 'middlegame');
   }
   if (phaseSplit?.endgame?.from_ply) {
-    phaseAtPair.set(Math.ceil(phaseSplit.endgame.from_ply / 2), 'endgame');
+    phaseAtPair.set(rowOfPly(phaseSplit.endgame.from_ply), 'endgame');
   }
 
   return (
@@ -71,6 +90,8 @@ export default function MoveList({ moves, current, onSelect, phaseSplit, maxHeig
               onSelect={onSelect}
               highlight={highlight}
               times={times}
+              branches={branches}
+              departed={departed}
             />
           </Fragment>
         );

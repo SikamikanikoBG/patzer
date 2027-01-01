@@ -3,13 +3,14 @@ import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'fram
 import { useTranslation } from 'react-i18next';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Sparkles, Settings as SettingsIcon, Copy, Download, Check, ListOrdered, FileText, X, Star, Share2, FlipVertical2, Trash2, NotebookPen, Search, Loader2, MoreHorizontal, Play, SkipBack } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Sparkles, Settings as SettingsIcon, Copy, Download, Check, ListOrdered, FileText, X, Star, Share2, FlipVertical2, Trash2, NotebookPen, Search, Loader2, MoreHorizontal, Play, SkipBack } from 'lucide-react';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
 import { useGameplay } from '../lib/gameplay';
 import { timesFromPgn } from '../lib/moveTimes';
 import { resultText } from '../lib/gameResult';
 import EvalBar from '../components/EvalBar';
+import AnalysisLayout, { StepControls } from '../components/AnalysisLayout';
 import EvalGraph from '../components/EvalGraph';
 import MoveList from '../components/MoveList';
 import CoachPanel from '../components/CoachPanel';
@@ -606,6 +607,10 @@ export default function GameAnalyzer() {
                     coachRequest={coachReq}
                     playFrom={playOn ?? undefined}
                     context={{ previous: analysis.moves[ply - 2], next: analysis.moves[ply], playerColor: data.game.user_color }}
+                    gameId={gameId}
+                    pgn={data.game.pgn}
+                    gameTitle={`${data.game.white} vs ${data.game.black}`}
+                    analysis={analysis}
                   />
                 </div>
               )}
@@ -953,55 +958,36 @@ export default function GameAnalyzer() {
       {liveHintCard}
     </div>
   );
-  const stepControls = (
-    <div className="flex items-center justify-center gap-1.5 sm:gap-2" dir="ltr">
-      <button onClick={() => nav(0)} className="btn-secondary h-12 flex-1 p-0" title={t('review.first')}><ChevronsLeft className="h-5 w-5" /></button>
-      <button onClick={() => nav((p) => Math.max(0, p - 1))} className="btn-secondary h-12 flex-1 p-0" title={t('review.prev')}><ChevronLeft className="h-5 w-5" /></button>
-      <div className="flex h-12 min-w-[5rem] items-center justify-center rounded-xl bg-chesscom-100 px-3 text-sm font-mono tabular-nums dark:bg-chesscom-800">
-        {ply} / {positions.length - 1}
-      </div>
-      <button onClick={() => nav((p) => Math.min(positions.length - 1, p + 1))} className="btn-secondary h-12 flex-1 p-0" title={t('review.next')}><ChevronRight className="h-5 w-5" /></button>
-      <button onClick={() => nav(positions.length - 1)} className="btn-secondary h-12 flex-1 p-0" title={t('review.last')}><ChevronsRight className="h-5 w-5" /></button>
-    </div>
-  );
+  const stepControls = <StepControls ply={ply} total={positions.length - 1} onGo={(p) => nav(p)} />;
 
   return (
-    <div className="flex h-[calc(100vh-2.75rem)] min-h-[26rem] gap-4">
-      {/* LEFT COLUMN (REVIEW_THREE_COLUMN_QUERY and up): players, moves and step controls. */}
-      {isWide && (
-        <div className="flex min-h-0 w-[300px] shrink-0 flex-col 2xl:w-[340px]">
+    <AnalysisLayout
+      wide={isWide}
+      // LEFT COLUMN (REVIEW_THREE_COLUMN_QUERY and up): players, moves and step controls.
+      left={(
+        <>
           {backRow}
           {topPlayer}
           {movesCard(true) || <div className="flex-1" />}
           {moveBar}
           <div className="mt-3">{stepControls}</div>
           <div className="mt-3">{bottomPlayer}</div>
-        </div>
+        </>
       )}
-
-      {/* BOARD COLUMN: the eval bar and the board, as large as the height and
-          the side columns allow (`aspect-square` keeps it square). */}
-      <div className="flex min-w-0 flex-1 items-start justify-center">
-        <div className="relative flex w-full items-stretch justify-center gap-2">
-          {gameplay.eval_bar && <EvalBar cp={shownEvalCp} orientation={orientation} />}
-          <div
-            className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} max-w-[calc(100vh-2.75rem)]`}
-          >
-            <ChessBoard {...boardProps} />
-            {boardBadge && (
-              <ClassificationBadge {...boardBadge} orientation={orientation} />
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* RIGHT RAIL: coach, opening, eval graph, report, engine and tools.
-          Scrolls inside itself so the page stays put; the buttons below it
-          don't scroll, so they are always in the same place. */}
-      <div className={cn('flex min-h-0 min-w-0 shrink-0 flex-col', isWide ? 'w-[340px] 2xl:w-[400px]'
-        // Laptops: also the width a square board can't use at this window height.
-        : 'w-[clamp(380px,calc(100vw-100vh-14rem),480px)]')}>
-        <div ref={railRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1" data-testid="review-rail">
+      evalBar={gameplay.eval_bar && <EvalBar cp={shownEvalCp} orientation={orientation} />}
+      boardClassName={`board-theme-${user?.profile.board_theme ?? 'green'}`}
+      board={(
+        <>
+          <ChessBoard {...boardProps} />
+          {boardBadge && (
+            <ClassificationBadge {...boardBadge} orientation={orientation} />
+          )}
+        </>
+      )}
+      // RIGHT RAIL: coach, opening, eval graph, report, engine and tools.
+      railRef={railRef}
+      rail={(
+        <>
           {!isWide && backRow}
           {analysis && teacherProps && <ReviewTeacher {...teacherProps} summaryMood={summaryMood} heading={isWide} />}
           {!isWide && <div>{topPlayer}{moveBar}<div className="mt-2">{bottomPlayer}</div></div>}
@@ -1025,15 +1011,15 @@ export default function GameAnalyzer() {
               {details}
             </>
           )}
-        </div>
-        {(!isWide || (teacherProps && teacherProps.momentCount > 0)) && (
-          <div className="shrink-0 space-y-2 pt-3" data-testid="review-actions">
-            {!isWide && stepControls}
-            {teacherProps && <MomentNav {...teacherProps} />}
-          </div>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+      railActions={(!isWide || (teacherProps && teacherProps.momentCount > 0)) && (
+        <>
+          {!isWide && stepControls}
+          {teacherProps && <MomentNav {...teacherProps} />}
+        </>
+      )}
+    />
   );
 }
 

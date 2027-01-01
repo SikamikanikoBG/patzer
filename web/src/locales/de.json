@@ -363,7 +363,8 @@
       "mistake": "Ein Fehler: Damit geht ein guter Teil des Vorteils verloren. Schau, was die andere Seite jetzt tun kann.",
       "blunder": "Ein grober Fehler: So ein Zug verliert meist eine Figur oder erlaubt einen Angriff auf den König.",
       "miss": "Eine verpasste Chance: Hier gab es einen viel stärkeren Zug, der Material oder die Partie gewonnen hätte.",
-      "playFromHere": "Ab hier gegen Patzer spielen"
+      "playFromHere": "Ab hier gegen Patzer spielen",
+      "analyze": "Analysieren"
     },
     "regenerateReport": "Neu schreiben",
     "fromPosition": "ab Stellung",
@@ -1546,7 +1547,7 @@
     "subtitle": "Ein freies Brett mit Stockfish auf Abruf.",
     "whiteToMove": "Weiß am Zug",
     "blackToMove": "Schwarz am Zug",
-    "fenPlaceholder": "FEN einfügen…",
+    "fenPlaceholder": "FEN oder PGN einfügen…",
     "setFen": "Übernehmen",
     "invalidFen": "Ungültige FEN",
     "reset": "Zurücksetzen",
@@ -1582,7 +1583,21 @@
       "notFound": "Kein Schachbrett gefunden. Schneide das Bild enger um das Brett zu und versuche es noch einmal.",
       "badFile": "Diese Datei lässt sich nicht als Bild öffnen.",
       "failed": "Die Bretterkennung wurde nicht geladen. Lade die Seite neu und versuche es noch einmal."
-    }
+    },
+    "invalidFenOrPgn": "Ungültige FEN oder PGN",
+    "analyzeGame": "Ganze Partie analysieren",
+    "analyzingGame": "Partie wird analysiert…",
+    "analyzeToEnd": "Bis zum Ende analysieren",
+    "moveNum": "Zug {{num}}",
+    "stopAnalysis": "Stopp",
+    "gameAnalysisDone": "Partieanalyse abgeschlossen",
+    "noMoves": "Noch keine Züge: Spiel einen auf dem Brett oder lass die Engine weiterspielen.",
+    "variations": "Varianten",
+    "removeVariation": "Variante entfernen",
+    "variationsHere": "Hier zweigen Varianten ab: {{count}}",
+    "after": "nach",
+    "insteadOf": "statt",
+    "fromStart": "ab der Ausgangsstellung"
   },
   "crash": {
     "title": "Auf dieser Seite ist etwas schiefgelaufen",

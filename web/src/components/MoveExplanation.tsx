@@ -7,11 +7,12 @@
 
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Swords } from 'lucide-react';
+import { Swords, Microscope } from 'lucide-react';
 import { CLASS_STYLE, MoveGlyph } from '../lib/classification';
 import CoachPanel from './CoachPanel';
 import { usePlainExplanation, type MoveContext } from '../lib/usePlainExplanation';
-import type { AnalyzedMove } from '../types';
+import { labGameUrl } from '../lib/fromPosition';
+import type { AnalysisResult, AnalyzedMove } from '../types';
 
 /** Lichess win-chance curve (same as the server's cpToWinPct), 0..100 for White. */
 export function whiteWinPct(cp: number | null | undefined): number {
@@ -41,9 +42,15 @@ interface Props {
   playFrom?: string;
   /** The moves around it, for the coach's played-out line. */
   context?: MoveContext;
+  /** The game, for "Analyze": the Lab opens it at this move, with the review's
+   *  analysis already in hand. Without it the Lab gets only the position. */
+  gameId?: number;
+  pgn?: string;
+  gameTitle?: string;
+  analysis?: AnalysisResult | null;
 }
 
-export default function MoveExplanation({ move, userColor, coachConfigured, coachRequest, playFrom, context }: Props) {
+export default function MoveExplanation({ move, userColor, coachConfigured, coachRequest, playFrom, context, gameId, pgn, gameTitle, analysis }: Props) {
   const { t } = useTranslation();
   const s = CLASS_STYLE[move.classification];
   const side = move.ply % 2 === 1 ? 'white' : 'black';
@@ -89,11 +96,22 @@ export default function MoveExplanation({ move, userColor, coachConfigured, coac
         </div>
       )}
 
-      {playFrom && (
-        <Link to={playFrom} className="btn-secondary mt-2 w-full text-xs">
-          <Swords className="h-3.5 w-3.5" /> {t('review.why.playFromHere')}
+      {/* Play on only while the game can go on; analysing works in any
+          position, a finished one included. */}
+      <div className="mt-2 space-y-1.5">
+        {playFrom && (
+          <Link to={playFrom} className="btn-secondary w-full text-xs">
+            <Swords className="h-3.5 w-3.5" /> {t('review.why.playFromHere')}
+          </Link>
+        )}
+        <Link
+          to={labGameUrl({ gameId, ply: move.ply, fen: move.fen_after })}
+          state={pgn ? { pgn, gameId, ply: move.ply, userColor, gameTitle, analysis } : undefined}
+          className="btn-secondary w-full text-xs"
+        >
+          <Microscope className="h-3.5 w-3.5" /> {t('review.why.analyze')}
         </Link>
-      )}
+      </div>
 
       <div className="mt-3 border-t border-chesscom-200 pt-2 dark:border-chesscom-700">
         <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-chesscom-500">{t('review.why.coachSays')}</div>

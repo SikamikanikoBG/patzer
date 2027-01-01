@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { GitBranch } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useGameplay } from '../lib/gameplay';
 import { fmtMoveTime } from '../lib/moveTimes';
@@ -18,13 +19,17 @@ interface Props {
   highlight?: Set<number> | null;
   /** Seconds spent on each move, by ply - 1. */
   times?: (number | null)[] | null;
+  /** Plies a side line leaves the list at (the Lab), with how many do. */
+  branches?: ReadonlyMap<number, number> | null;
+  /** The ply the line on the board left this list at: outlined. */
+  departed?: number | null;
 }
 
 // Single move-pair row. Tints the row's left edge by the worst classification
 // of the two half-moves so a glance down the list reveals where the game
 // tilted (matches chess.com Game Review). No alternate-row striping —
 // chess.com uses only 1px hairlines between move pairs.
-export default function MoveRow({ num, white, black, current, onSelect, highlight, times }: Props) {
+export default function MoveRow({ num, white, black, current, onSelect, highlight, times, branches, departed }: Props) {
   const { t } = useTranslation();
   const wCur = white?.ply === current;
   const bCur = black?.ply === current;
@@ -64,25 +69,46 @@ export default function MoveRow({ num, white, black, current, onSelect, highligh
       )}
     >
       <div className="flex items-center justify-end pr-2 text-xs tabular-nums text-chesscom-400">{num}.</div>
-      <Half move={white} current={wCur} onSelect={onSelect} t={t} highlight={highlight} times={times} />
-      <Half move={black} current={bCur} onSelect={onSelect} t={t} highlight={highlight} times={times} />
+      {[white, black].map((move, i) => {
+        const count = move ? branches?.get(move.ply) ?? 0 : 0;
+        return (
+          <Half
+            key={i}
+            move={move}
+            current={i === 0 ? wCur : bCur}
+            onSelect={onSelect}
+            t={t}
+            highlight={highlight}
+            times={times}
+            branch={count > 0 ? { count, title: t('lab.variationsHere', { count, defaultValue: 'Side lines from here: {{count}}' }) } : null}
+            departed={!!move && move.ply === departed}
+          />
+        );
+      })}
     </div>
   );
 }
 
 function Half({
-  move, current, onSelect, t, highlight, times,
-}: { move?: Move; current: boolean; onSelect: (p: number) => void; t: (k: string) => string; highlight?: Set<number> | null; times?: (number | null)[] | null }) {
+  move, current, onSelect, t, highlight, times, branch, departed,
+}: {
+  move?: Move; current: boolean; onSelect: (p: number) => void; t: (k: string) => string;
+  highlight?: Set<number> | null; times?: (number | null)[] | null;
+  branch?: { count: number; title: string } | null; departed?: boolean;
+}) {
   const { move_icons: icons } = useGameplay();
   if (!move) return <div />;
   const style = styleFor(move.classification);
   const time = times?.[move.ply - 1];
   const picked = !!highlight?.has(move.ply);
   const dimmed = !!highlight && !picked && !current;
+  // The verdict and the side lines, in words: the badge and the branch mark
+  // are pictures (aria-hidden), and a title is the button's description.
+  const title = [style ? t(`classification.${style.labelKey}`) : null, branch?.title ?? null].filter(Boolean).join(' · ') || undefined;
   return (
     <button
       onClick={() => onSelect(move.ply)}
-      title={style ? t(`classification.${style.labelKey}`) : undefined}
+      title={title}
       className={cn(
         'group flex items-center justify-between gap-2 px-2 py-1.5 text-left text-sm transition-colors',
         current
@@ -90,9 +116,20 @@ function Half({
           : 'hover:bg-chesscom-100 dark:hover:bg-chesscom-800',
         picked && !current && 'bg-gold-50 ring-1 ring-inset ring-gold-500/60 dark:bg-gold-700/15',
         dimmed && 'opacity-35',
+        departed && !current && 'outline-dashed outline-1 -outline-offset-2 outline-gold-500',
       )}
     >
       <span className="truncate font-medium tabular-nums">{move.san}</span>
+      {branch && (
+        <span
+          aria-hidden="true"
+          data-testid="branch-mark"
+          className={cn('flex shrink-0 items-center gap-0.5 text-[10px] font-semibold', current ? 'opacity-80' : 'text-gold-600 dark:text-gold-300')}
+        >
+          <GitBranch className="h-3 w-3" />
+          {branch.count > 1 && branch.count}
+        </span>
+      )}
       {time != null && <span className="ms-auto font-mono text-[11px] opacity-60">{fmtMoveTime(time)}</span>}
       {style && icons && (
         <span

@@ -363,7 +363,8 @@
       "mistake": "Une erreur : une bonne partie de l'avantage s'envole. Regardez ce que l'autre camp peut faire maintenant.",
       "blunder": "Une gaffe : ce genre de coup perd souvent une pièce ou permet une attaque contre le roi.",
       "miss": "Une occasion manquée : il y avait ici un coup bien plus fort qui gagnait du matériel ou la partie.",
-      "playFromHere": "Jouer à partir d'ici contre Patzer"
+      "playFromHere": "Jouer à partir d'ici contre Patzer",
+      "analyze": "Analyser"
     },
     "regenerateReport": "Le réécrire",
     "fromPosition": "depuis une position",
@@ -1546,7 +1547,7 @@
     "subtitle": "Un échiquier de test avec Stockfish à la demande.",
     "whiteToMove": "Trait aux Blancs",
     "blackToMove": "Trait aux Noirs",
-    "fenPlaceholder": "Collez un FEN…",
+    "fenPlaceholder": "Collez un FEN ou un PGN…",
     "setFen": "Définir",
     "invalidFen": "FEN invalide",
     "reset": "Réinitialiser",
@@ -1582,7 +1583,21 @@
       "notFound": "Aucun échiquier trouvé. Recadre l'image plus près de l'échiquier et réessaie.",
       "badFile": "Ce fichier ne s'ouvre pas comme une image.",
       "failed": "Le lecteur d'échiquier ne s'est pas chargé. Recharge la page et réessaie."
-    }
+    },
+    "invalidFenOrPgn": "FEN ou PGN invalide",
+    "analyzeGame": "Analyser la partie entière",
+    "analyzingGame": "Analyse de la partie…",
+    "analyzeToEnd": "Analyser jusqu'à la fin",
+    "moveNum": "coup {{num}}",
+    "stopAnalysis": "Arrêter",
+    "gameAnalysisDone": "Analyse de la partie terminée",
+    "noMoves": "Pas encore de coups : joues-en un sur l’échiquier ou laisse le moteur continuer.",
+    "variations": "Variantes",
+    "removeVariation": "Retirer la variante",
+    "variationsHere": "Des variantes partent d’ici : {{count}}",
+    "after": "après",
+    "insteadOf": "au lieu de",
+    "fromStart": "depuis la position de départ"
   },
   "crash": {
     "title": "Un problème est survenu sur cette page",
