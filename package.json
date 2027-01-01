@@ -1,6 +1,6 @@
 {
   "name": "patzer",
-  "version": "7.52.0",
+  "version": "7.52.1",
   "private": true,
   "description": "Patzer — your private Chess.com. Self-hosted, AI-coached, family-friendly. Stockfish + your own LLM in one Docker container.",
   "license": "MIT",
@@ -25,6 +25,7 @@
     "test:resume": "tsx server/test/e2e/resume.ts",
     "test:ui": "tsx server/test/e2e/pvp-ui.ts",
     "test:resume-ui": "tsx server/test/e2e/resume-ui.ts",
+    "test:review-ui": "tsx server/test/e2e/review-phone-ui.ts",
     "test:oidc": "tsx server/test/e2e/oidc-sso.ts",
     "verify:lessons": "node scripts/verify-lessons.mjs",
     "build:tactics": "node scripts/build-tactics-set.mjs"
