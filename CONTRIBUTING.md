@@ -60,7 +60,7 @@ npm run build
 ```
 
 All three must be green. CI runs them on Node 20 and 22, plus the regression suites below
-(`test:e2e`, `test:resume`, `test:oidc`, `test:ui`, `test:resume-ui`) against a real server, a Docker image
+(`test:e2e`, `test:resume`, `test:oidc`, `test:ui`, `test:resume-ui`, `test:review-ui`) against a real server, a Docker image
 build that has to boot, and — when lesson content changes — `verify:lessons`. A PR is only
 merged with all of it green.
 

@@ -13,6 +13,7 @@
   ],
   "exclude": [
     "./e2e/pvp-ui.ts",
-    "./e2e/resume-ui.ts"
+    "./e2e/resume-ui.ts",
+    "./e2e/review-phone-ui.ts"
   ]
 }
