@@ -55,7 +55,6 @@ export default function Train() {
         </button>
         <button role="tab" aria-selected={tab === 'puzzles'} onClick={() => setTab('puzzles')} className={tabClass(tab === 'puzzles')}>
           <Zap className="h-4 w-4" /> {t('train.tabs.puzzles')}
-          <BetaBadge />
         </button>
         <button role="tab" aria-selected={tab === 'coordinates'} onClick={() => setTab('coordinates')} className={tabClass(tab === 'coordinates')}>
           <Grid3x3 className="h-4 w-4" /> {t('train.tabs.coordinates')}
