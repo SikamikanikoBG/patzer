@@ -159,7 +159,7 @@
     "showResult": "Toca para ver",
     "flip": "Girar tablero",
     "offerDraw": "Ofrecer tablas",
-    "drawOffered": "Tablas ofrecidas: esperando",
+    "drawOffered": "Tablas ofrecidas: esperando a {{name}}",
     "drawOfferedBy": "{{name}} ofrece tablas",
     "takeback": "Deshacer jugada",
     "takebackRequested": "Deshacer solicitado: esperando",
