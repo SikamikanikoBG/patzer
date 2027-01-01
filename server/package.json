@@ -1,6 +1,6 @@
 {
   "name": "@patzer/server",
-  "version": "7.52.0",
+  "version": "7.52.1",
   "private": true,
   "type": "module",
   "main": "dist/index.js",

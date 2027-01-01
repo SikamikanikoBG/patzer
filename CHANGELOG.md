@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.52.1] — 2027-01-01
+
+### Fixed
+
+- **Game Review on a phone no longer falls apart late in a game.** With many pieces captured and little height left, the captured pieces stacked up in a column over the coach, the board and the buttons. They now stay on one line under the player's name, with pieces of a kind overlapping, also when the board is small. On a computer the names get the same room.
+
 ## [7.52.0] — 2027-01-01
 
 *Merged contributions in this release — thank you, @66Ton99. And thanks to @ThamaraiselvanS2005 for the Spanish report.*

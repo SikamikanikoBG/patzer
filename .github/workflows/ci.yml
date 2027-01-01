@@ -89,6 +89,9 @@ jobs:
       - name: Resume in a browser (test:resume-ui)
         run: npm run test:resume-ui
 
+      - name: Game Review on a phone (test:review-ui)
+        run: npm run test:review-ui
+
   docker:
     runs-on: ubuntu-latest
     name: Docker image builds

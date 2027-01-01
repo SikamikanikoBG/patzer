@@ -780,10 +780,11 @@ export default function GameAnalyzer() {
         </div>
         {/* Players and board as one block in whatever height is left; the
             board is the largest square that fits both ways (container units;
-            two player rows ≈ 84px). */}
+            two player rows ≈ 84px). The player rows may be wider than a small
+            board: names and captured pieces don't shrink with it. */}
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-1 [container-type:size]">
-          <div style={{ width: 'min(100cqw, calc(100cqh - 84px + 22px))' }}>
-            <div className="px-1">
+          <div className="flex flex-col items-center" style={{ width: 'min(100cqw, max(24rem, calc(100cqh - 84px + 22px)))' }}>
+            <div className="w-full px-1">
               <PlayerHeader
                 name={orientation === 'white' ? data.game.black : data.game.white}
                 accuracy={orientation === 'white' ? analysis?.accuracy_black : analysis?.accuracy_white}
@@ -792,7 +793,7 @@ export default function GameAnalyzer() {
                 fen={boardFen}
               />
             </div>
-            <div className="my-0.5 flex items-stretch gap-1">
+            <div className="my-0.5 flex items-stretch gap-1" style={{ width: 'min(100cqw, calc(100cqh - 84px + 22px))' }}>
               {gameplay.eval_bar && <EvalBar cp={shownEvalCp} orientation={orientation} />}
               <div className={`relative aspect-square min-w-0 flex-1 board-theme-${user?.profile.board_theme ?? 'green'}`}>
                 <ChessBoard {...boardProps} />
@@ -801,7 +802,7 @@ export default function GameAnalyzer() {
                 )}
               </div>
             </div>
-            <div className="px-1">
+            <div className="w-full px-1">
               <PlayerHeader
                 name={orientation === 'white' ? data.game.white : data.game.black}
                 accuracy={orientation === 'white' ? analysis?.accuracy_white : analysis?.accuracy_black}
@@ -1153,16 +1154,21 @@ function GameMetaToolbar({ gameId, bookmarked, notes, imported, busy, onFlip, on
 
 function PlayerHeader({ name, accuracy, elo, side, fen }: { name: string; accuracy?: number; elo?: number | null; side: 'white' | 'black'; fen: string; highlighted?: boolean }) {
   // chess.com style: no box, just a square avatar, the name and rating, and
-  // the captured pieces, straight on the page.
+  // the captured pieces under them, straight on the page. Beside the name they
+  // left no room for it on a phone or in the narrow left column.
   return (
-    <div className="flex items-center justify-between gap-2 px-0.5 py-1 text-chesscom-900 dark:text-white">
+    <div className="flex items-center justify-between gap-2 px-0.5 py-1 text-chesscom-900 dark:text-white" data-testid="player-row">
       <div className="flex min-w-0 items-center gap-2">
         <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded text-lg leading-none ${side === 'white' ? 'bg-white text-chesscom-900 ring-1 ring-black/10' : 'bg-chesscom-900 text-white dark:bg-black/60'}`}>
           {side === 'white' ? '♔' : '♚'}
         </span>
-        <span className="truncate text-sm font-bold">{name}</span>
-        {elo != null && <span className="text-sm text-chesscom-500 dark:text-white/60">({elo})</span>}
-        <CapturedPieces fen={fen} side={side} />
+        <div className="min-w-0 leading-4">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-sm font-bold leading-4" data-testid="player-name">{name}</span>
+            {elo != null && <span className="text-sm leading-4 text-chesscom-500 dark:text-white/60">({elo})</span>}
+          </div>
+          <CapturedPieces fen={fen} side={side} size="xs" />
+        </div>
       </div>
       {accuracy != null && (
         <span className="rounded bg-chesscom-100 px-2 py-0.5 font-mono text-sm font-bold tabular-nums dark:bg-black/30">{accuracy.toFixed(1)}<span className="text-xs opacity-70">%</span></span>

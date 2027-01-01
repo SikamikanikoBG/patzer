@@ -25,8 +25,15 @@ function counts(fen: string) {
 interface Props {
   fen: string;
   side: 'white' | 'black'; // captured pieces of this player (i.e. enemy pieces removed)
-  size?: 'sm' | 'md';
+  size?: 'xs' | 'sm' | 'md';
 }
+
+/** The box of one piece, and how far the next one of the same kind slides over it. */
+const SIZES = {
+  xs: { piece: 'h-4 w-4', overlap: '-ml-2', empty: 'h-4' },
+  sm: { piece: 'h-5 w-5', overlap: '-ml-3', empty: 'h-6' },
+  md: { piece: 'h-8 w-8', overlap: '-ml-5', empty: 'h-6' },
+};
 
 export default function CapturedPieces({ fen, side, size = 'sm' }: Props) {
   const c = counts(fen);
@@ -49,19 +56,21 @@ export default function CapturedPieces({ fen, side, size = 'sm' }: Props) {
   const material = (set: Record<string, number>) => Object.entries(set).reduce((sum, [k, n]) => sum + (VALUE[k] ?? 0) * n, 0);
   const mat = material(own) - material(opp);
 
-  if (captured.length === 0 && mat <= 0) return <div className="h-6" />;
+  if (captured.length === 0 && mat <= 0) return <div className={SIZES[size].empty} />;
 
   return (
-    <div className="flex items-center gap-1 overflow-hidden">
-      <div className="flex flex-wrap gap-0 leading-none">
+    <div className="flex shrink-0 items-center gap-1">
+      {/* Always one line, like chess.com: pieces of a kind overlap, so a whole
+          army fits next to a name on a phone. */}
+      <div className="flex leading-none">
         {captured.map((type, i) => (
-          <span key={i} className="-ml-1 first:ml-0">
-            <PieceIcon piece={type} color={oppKey} className={size === 'sm' ? 'h-5 w-5' : 'h-8 w-8'} />
+          <span key={i} className={i === 0 ? 'flex' : captured[i - 1] === type ? `flex ${SIZES[size].overlap}` : 'flex -ml-1'}>
+            <PieceIcon piece={type} color={oppKey} className={SIZES[size].piece} />
           </span>
         ))}
       </div>
       {mat > 0 && (
-        <span className="ml-1 rounded bg-accent-500/15 px-1.5 py-0.5 text-[11px] font-mono font-bold text-accent-700 dark:text-accent-300">
+        <span className={`ml-1 rounded bg-accent-500/15 px-1.5 text-[11px] font-mono font-bold text-accent-700 dark:text-accent-300 ${size === 'xs' ? 'leading-4' : 'py-0.5'}`}>
           +{mat}
         </span>
       )}
