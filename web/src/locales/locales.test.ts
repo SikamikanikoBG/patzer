@@ -240,6 +240,19 @@ describe.each([['bg', bg], ['es', es]] as const)('%s Game Review filters', (_lan
   });
 });
 
+// Spanish still misses keys, which fall back to English. The texts it does have
+// must keep what the app fills in (a name, a count).
+describe('es locale', () => {
+  it('keeps every interpolation placeholder in the texts it has', () => {
+    const enFlat = flatten(en as Tree);
+    for (const [key, value] of Object.entries(flatten(es as Tree))) {
+      const source = enFlat[key] ?? enFlat[key.replace(/_many$/, '_other')];
+      expect(source, key).toBeDefined();
+      expect(placeholders(value), key).toEqual(placeholders(source!));
+    }
+  });
+});
+
 // Inviting someone, you pick your own colour everywhere (lobby.sendChallenge
 // turns it into the invited player's), so every picker says "Your color".
 describe('vs Friend colour label', () => {
