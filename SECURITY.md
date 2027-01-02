@@ -4,8 +4,10 @@
 
 | Version | Supported |
 | ------- | --------- |
-| 3.x     | ✅ |
-| < 3.0   | ❌ |
+| The [latest release](https://github.com/SikamikanikoBG/patzer/releases/latest) | ✅ |
+| Anything older | ❌ |
+
+Security fixes go into a new release and are not added to older ones, so please update to get them. Fixed problems are listed in the [security advisories](https://github.com/SikamikanikoBG/patzer/security/advisories).
 
 ## Reporting a vulnerability
 
