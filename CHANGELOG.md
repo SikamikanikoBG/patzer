@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Docs
+
+- The security policy says which version gets security fixes: the latest release. It still named 3.x.
+
 ## [7.52.2] — 2027-01-02
 
 *Merged contributions in this release — thank you, @eric-gpu and @Augus1217.*
