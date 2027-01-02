@@ -28,6 +28,7 @@ import {
   type OpponentModel, type StyleRates,
 } from '../scout/model.js';
 import { startFromPosition, startFenOf } from '../chess/startFen.js';
+import { readThinkSignals, thinkTimeMs } from '../chess/thinkTime.js';
 
 // `Skill Level` alone produces tiers that don't match their labels — at
 // `Skill 3 / depth 4`, "Beginner" already plays around 1400 Elo, so a
@@ -150,6 +151,10 @@ interface BotSession {
   /** Set when the game started from a position rather than the opening. */
   startFen: string | null;
   clone: CloneState | null;
+  /** Set when the session is replaced or its tab closes while the bot is thinking. */
+  cancelled: boolean;
+  /** Wakes the think delay early when the game ends, is replaced or the tab closes. */
+  cancelWait: (() => void) | null;
 }
 
 // ---- PVP SESSION ----
@@ -392,6 +397,36 @@ function cancelBotHint(session: BotSession): void {
   stopHintSearch(engine);
 }
 
+function cancelBotWait(session: BotSession): void {
+  const cancel = session.cancelWait;
+  session.cancelWait = null;
+  cancel?.();
+}
+
+/** Wait out the bot's think time, waking early if the session goes away. */
+function waitForBotThink(session: BotSession, ms: number): Promise<void> {
+  if (ms <= 0 || session.saved || session.cancelled) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      if (session.cancelWait === done) session.cancelWait = null;
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    session.cancelWait = done;
+  });
+}
+
+/** Stop everything a bot session owns when it is replaced or its tab closes. */
+function disposeBotSession(session: BotSession): void {
+  session.cancelled = true;
+  cancelBotWait(session);
+  cancelBotHint(session);
+  stopClock(session);
+  session.engine.quit().catch(() => { /* ignore */ });
+  if (session.analysisEngine) session.analysisEngine.quit().catch(() => { /* ignore */ });
+}
+
 function botMoveTimeLeftMs(session: BotSession): number {
   return timeLeftMs(session);
 }
@@ -470,10 +505,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser, makeEngine: 
     try {
       if (type === 'new_game') {
         if (session) {
-          cancelBotHint(session);
-          stopClock(session);
-          session.engine.quit().catch(() => { /* ignore */ });
-          if (session.analysisEngine) session.analysisEngine.quit().catch(() => { /* ignore */ });
+          disposeBotSession(session);
           session = null;
         }
         const bot = findBot(msg.difficulty);
@@ -518,6 +550,8 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser, makeEngine: 
           saved: false,
           startFen,
           clone,
+          cancelled: false,
+          cancelWait: null,
         };
         // Spelled out even for the normal start position (a black move at ply
         // 1 starts from there): the headers are what a resumed game, the
@@ -559,10 +593,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser, makeEngine: 
         }
 
         if (session) {
-          cancelBotHint(session);
-          stopClock(session);
-          session.engine.quit().catch(() => { /* ignore */ });
-          if (session.analysisEngine) session.analysisEngine.quit().catch(() => { /* ignore */ });
+          disposeBotSession(session);
           session = null;
         }
 
@@ -602,6 +633,8 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser, makeEngine: 
           saved: false,
           startFen: startFenOf(chess, row.pgn) ?? null,
           clone,
+          cancelled: false,
+          cancelWait: null,
         };
         // Put the headers back if chess.js dropped them on load, so the saved
         // game still reads as one from a position.
@@ -743,36 +776,29 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser, makeEngine: 
 
   ws.on('close', () => {
     if (session) {
-      cancelBotHint(session);
-      stopClock(session); // the clocks stand still until you come back
-      session.engine.quit().catch(() => { /* ignore */ });
-      if (session.analysisEngine) session.analysisEngine.quit().catch(() => { /* ignore */ });
+      disposeBotSession(session);
     }
   });
 }
 
 /** The clone's move: from the book if this position is in it, otherwise one
  *  of Stockfish's candidates picked the scouted player's way. `book` says
- *  how often they chose it here, for the "their move in 7 of 10 games" line. */
-async function cloneMove(session: BotSession, clone: CloneState): Promise<{ uci: string; book: { games: number; total: number } | null } | null> {
+ *  how often they chose it here, for the "their move in 7 of 10 games" line.
+ *  `gapCp` is the gap between the best two candidates when there are two, for
+ *  the think delay; null from the book, a wild move, or a single candidate. */
+async function cloneMove(session: BotSession, clone: CloneState): Promise<{ uci: string; book: { games: number; total: number } | null; gapCp: number | null } | null> {
   const fen = session.chess.fen();
   const book = clone.model && sampleBookMove(clone.model, clone.color, fen);
   if (book) {
-    // A move straight from memory still shouldn't land before you let go of the piece.
-    await new Promise((r) => setTimeout(r, 350 + Math.random() * 650));
-    return { uci: book.uci, book: { games: book.games, total: book.total } };
+    return { uci: book.uci, book: { games: book.games, total: book.total }, gapCp: null };
   }
   if (Math.random() < wildMoveChance(clone.rating)) {
     const wild = pickStyleMove(fen, clone.rates);
-    if (wild) {
-      await new Promise((r) => setTimeout(r, 300 + Math.random() * 500));
-      return { uci: wild, book: null };
-    }
+    if (wild) return { uci: wild, book: null, gapCp: null };
   }
-  // Our own bots think for a moment, so their move doesn't land on top of yours.
-  const pause = clone.model ? null : new Promise((r) => setTimeout(r, Math.min(300 + Math.random() * 700, botMoveTimeLeftMs(session) / 20)));
   const ev = await session.engine.evaluateMulti(fen, cloneDepth(clone.rating), 5);
-  await pause;
+  const scores = ev.candidates.map((c) => scoreCp(c.cp, c.mate)).sort((a, b) => b - a);
+  const gapCp = scores.length >= 2 ? scores[0]! - scores[1]! : null;
   const probe = new Chess(fen);
   const cands = [];
   for (const c of ev.candidates) {
@@ -785,34 +811,58 @@ async function cloneMove(session: BotSession, clone: CloneState): Promise<{ uci:
     } catch { /* a line the engine reported from a stale position */ }
   }
   const uci = pickHumanMove(cands, clone.rates, clone.rating) ?? ev.bestMoveUci;
-  return uci ? { uci, book: null } : null;
+  return uci ? { uci, book: null, gapCp } : null;
 }
 
 async function playBotMove(ws: WebSocket, session: BotSession) {
+  const turnStart = session.lastMoveAt;
+  const fenBefore = session.chess.fen();
+
+  let picked: { uci: string; book: { games: number; total: number } | null; gapCp: number | null } | null;
   if (session.clone) {
-    const picked = await cloneMove(session, session.clone);
-    if (!picked) return;
-    return applyBotMove(ws, session, picked.uci, picked.book);
+    picked = await cloneMove(session, session.clone);
+  } else {
+    const conf = DIFFICULTY[engineLevel(session.difficulty)];
+    // Strength is now baked in via UCI_LimitStrength/UCI_Elo at session start —
+    // we only pass the search budget here.
+    const timeMod = session.timeControl ?
+      Math.pow(session.timeControl.initial, .48) :
+      conf.movetimeMs * 1.28; // give the bot some more time in longer games,
+                              // or perhaps simply wait idle until we play the move.
+                              // it feels odd if every move by a 'kid' comes faster
+                              // than a human can comprehend.
+    const uci = await session.engine.bestMove(fenBefore, {
+      movetimeMs: (conf.movetimeMs * .72) + (Math.random() * timeMod),
+      depth: conf.depth
+    });
+    picked = uci ? { uci, book: null, gapCp: null } : null;
   }
-  const conf = DIFFICULTY[engineLevel(session.difficulty)];
-  // Strength is now baked in via UCI_LimitStrength/UCI_Elo at session start —
-  // we only pass the search budget here.
-  const timeMod = session.timeControl ? 
-	Math.pow(session.timeControl.initial, .48) : 
-	conf.movetimeMs * 1.28; // give the bot some more time in longer games,
-				// or perhaps simply wait idle until we play the move.
-				// it feels odd if every move by a 'kid' comes faster
-				// than a human can comprehend.
-  const uci = await session.engine.bestMove(session.chess.fen(), {
-    movetimeMs: (conf.movetimeMs * .72) + (Math.random() * timeMod),
-    depth: conf.depth
+  if (!picked) return;
+  // The game may have been resigned, replaced, resumed or disconnected while
+  // the engine was searching: its move must never land on the new position.
+  if (session.saved || session.cancelled || session.chess.fen() !== fenBefore) return;
+
+  const elapsedMs = Math.max(0, Date.now() - turnStart);
+  const signals = readThinkSignals(session.chess, {
+    candidateGapCp: picked.gapCp,
+    book: !!picked.book,
   });
-  if (!uci) return;
-  return applyBotMove(ws, session, uci, null);
+  const waitMs = thinkTimeMs({
+    difficulty: session.clone ? undefined : session.difficulty,
+    rating: session.clone?.rating ?? null,
+    remainingMs: session.timeControl ? timeLeftMs(session) : Infinity,
+    incrementMs: session.timeControl?.increment ?? 0,
+    elapsedMs,
+    signals,
+    rng: Math.random,
+  });
+  await waitForBotThink(session, waitMs);
+  if (session.saved || session.cancelled || session.chess.fen() !== fenBefore) return;
+  return applyBotMove(ws, session, picked.uci, picked.book);
 }
 
 async function applyBotMove(ws: WebSocket, session: BotSession, uci: string, book: { games: number; total: number } | null) {
-  if (session.saved) return; // over while the bot was thinking
+  if (session.saved || session.cancelled) return; // over while the bot was thinking
   if (session.timeControl) {
     const elapsed = Date.now() - session.lastMoveAt;
     const turn = session.chess.turn();
@@ -861,6 +911,7 @@ async function checkBotGameOver(ws: WebSocket, session: BotSession): Promise<boo
 async function endBotGame(ws: WebSocket, session: BotSession, result: '1-0' | '0-1' | '1/2-1/2', reason: string) {
   if (session.saved) return;
   cancelBotHint(session);
+  cancelBotWait(session);
   stopClock(session);
   session.saved = true;
   // The game is about to become a `games` row; there is nothing left to resume.

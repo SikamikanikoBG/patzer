@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Bots think before they move.** In a timed game the bot now uses its own clock instead of answering at once: it waits longer in check, when the best two moves are close, or when there is no clear reply, and moves quickly on obvious recaptures, forced moves and opening moves. Kid and beginner bots stay quick (2 s at most), and untimed games have a 3 s cap. The move chosen (and the bot's strength) does not change. (#235)
+
 ## [7.52.1] — 2027-01-01
 
 ### Fixed
