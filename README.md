@@ -57,8 +57,8 @@ Patzer is a tiny, self-hosted take on the Chess.com / Lichess workflow you actua
 - **Your board** — 17 boards and 14 piece sets, six of them 3D, two sound sets, light and dark, and whole-app Pixel and Heroes themes. Switches for auto-queen, move confirmation, focus mode, the evaluation bar and more.
 - **Family-ready** — multi-user with admin console, open / invite-only / closed sign-up, per-profile language, kid-mode blunder warnings, "horsey" piece names for the youngest profiles.
 - **Single sign-on (optional)** — sign in with Authentik, Keycloak or any other OpenID Connect provider: SSO next to passwords or SSO only, admins chosen by a provider group, automatic accounts, and a logout that ends the provider session too. See [docs/OIDC.md](docs/OIDC.md).
-- **Learn (beta)** — 71 interactive lessons in four levels, from how the pieces move to tactics, mating patterns and endgames. Stars and progress per profile; kids get the same lessons as a map of worlds ([Kids mode](#kids-mode)).
-- **Opening trainer (beta)** — drill 16 built-in main lines or any line from your own repertoire; the moves you miss come back in a daily review queue.
+- **Learn** — 71 interactive lessons in four levels, from how the pieces move to tactics, mating patterns and endgames. Stars and progress per profile; kids get the same lessons as a map of worlds ([Kids mode](#kids-mode)).
+- **Opening trainer** — drill 16 built-in main lines or any line from your own repertoire; the moves you miss come back in a daily review queue.
 - **Multilingual** — English, Bulgarian, Spanish, German, Russian, Ukrainian, French, Arabic and Persian out of the box, UI *and* coach prompts. Adding a language is one table entry per file — see CONTRIBUTING.
 - **Self-hosted, single container** — runs on a Pi, a NAS, an old laptop. Your games never leave home.
 - **Phone-friendly** — full-width board, sticky action bar and a swipe-up move list on small screens.

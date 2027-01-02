@@ -12,7 +12,6 @@ import { ArrowLeft, ArrowRight, Check, GraduationCap, Play, RotateCcw, Star, Tro
 import { api } from '../api';
 import { normalizeLanguage } from '../lib/languages';
 import { cn } from '../lib/utils';
-import BetaBadge from '../components/BetaBadge';
 import LessonPlayer, { LEARN_QUERY_KEY } from '../components/learn/LessonPlayer';
 import KidMap from '../components/learn/KidMap';
 import LessonIcon, { LEVEL_COLORS, PieceIcon } from '../components/learn/LessonIcon';
@@ -159,7 +158,6 @@ function Overview({ cur, progress, totalStars, onOpenLesson, onOpenCourse }: {
           <div className="min-w-0">
             <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
               <GraduationCap className="h-7 w-7 text-gold-300" /> {t('learn.title')}
-              <BetaBadge className="bg-white/15 text-white dark:text-white" />
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">{t('learn.subtitle')}</p>
             {next && (

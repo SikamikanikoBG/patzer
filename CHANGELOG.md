@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Learn, the opening trainer and the tactic puzzles are out of beta.** Their "Beta" label is gone; nothing else about them changes.
+
 ## [7.52.1] — 2027-01-01
 
 ### Fixed
