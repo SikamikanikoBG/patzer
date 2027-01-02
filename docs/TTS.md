@@ -9,7 +9,7 @@ everyone. Each player can pick another service and voice in *Settings → Voice*
 |---|---|---|---|
 | [Piper](https://github.com/OHF-Voice/piper1-gpl) | on your machine | server address | all of Patzer's, for the voices you download |
 | [Kokoro](https://github.com/remsky/Kokoro-FastAPI) (Kokoro-FastAPI) | on your machine | server address | English, Spanish, French |
-| [Supertonic](https://github.com/supertone-inc/supertonic-py) (`supertonic serve`, or [supertonic-server](https://github.com/ARahim3/supertonic-server)) | on your machine | server address | all of Patzer's but Persian |
+| [Supertonic](https://github.com/supertone-oss-archive/supertonic-py) (`supertonic serve`, archived by its authors and no longer updated, or [supertonic-server](https://github.com/ARahim3/supertonic-server)) | on your machine | server address | all of Patzer's but Persian |
 | [Chatterbox](https://github.com/devnen/Chatterbox-TTS-Server) (Chatterbox-TTS-Server) | on your machine, best with a graphics card | server address | English, Spanish, German, Russian, French, Arabic, with its multilingual model |
 | LocalAI and other servers with OpenAI's speech API | on your machine | server address; model and key if the server asks for them | those you tick |
 | ElevenLabs | cloud | API key | all of Patzer's; Persian needs a newer model than the default `eleven_flash_v2_5`, such as `eleven_v4` |
