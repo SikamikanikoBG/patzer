@@ -35,8 +35,9 @@ import { LANGUAGES, type Profile, type Role } from '../types.js';
 const router = new Hono();
 
 const loginSchema = z.object({
-  username: z.string().trim().min(1),
-  password: z.string().min(1),
+  // The limiter below remembers the name, so it must not be megabytes long.
+  username: z.string().trim().min(1).max(200),
+  password: z.string().min(1).max(1000),
 });
 
 // Per-IP + per-username sliding window. bcrypt cost-12 is ~250ms per check,
@@ -100,9 +101,9 @@ function clientIp(c: { req: { header: (k: string) => string | undefined } }): st
   // play — the per-username bucket is the dominant guard against credential
   // stuffing, and a real LAN deploy almost always has a proxy.
   const xff = c.req.header('x-forwarded-for');
-  if (xff) return xff.split(',')[0]!.trim();
+  if (xff) return xff.split(',')[0]!.trim().slice(0, 64);
   const real = c.req.header('x-real-ip');
-  if (real) return real.trim();
+  if (real) return real.trim().slice(0, 64);
   return 'direct';
 }
 

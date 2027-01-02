@@ -36,6 +36,7 @@ import scoutRoutes from './routes/scout.js';
 import ttsRoutes from './routes/tts.js';
 import { attachPlayWebSocket } from './ws/play.js';
 import { attachLobbyWebSocket } from './ws/lobby.js';
+import { guardUpgrades } from './ws/handshake.js';
 import { prepareSsoOnlyFirstRun, warnIfNoPublicBaseUrl } from './auth/oidc.js';
 import { coachEnvProblems } from './coach/llm.js';
 import { seedAdminFromEnv } from './auth/adminSeed.js';
@@ -190,6 +191,7 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: config.hos
   console.log(`[chess] listening on http://${info.address}:${info.port}`);
 });
 
+guardUpgrades(server as unknown as Server);
 attachPlayWebSocket(server as unknown as Server);
 attachLobbyWebSocket(server as unknown as Server);
 

@@ -5,7 +5,7 @@
  - [qrakhen](https://github.com/qrakhen)
  - [fiedri](https://github.com/fiedri) — Spanish localisation and the table-driven coach prompts (#17)
  - [Vaibhavs25](https://github.com/Vaibhavs25) — admin header overflow fix and the draggable phone moves sheet (#31, #32)
- - [eric-gpu](https://github.com/eric-gpu) — German localisation, Lichess import, invite-only sign-up, soft and real-board sound sets, the opening trainer, the Learn section, the puzzle review queue, puzzle of the day, play from any position and the Zugzwang theme (#39–#43, #45–#51, #53, #54, #82–#85, #213)
+ - [eric-gpu](https://github.com/eric-gpu) — German localisation, Lichess import, invite-only sign-up, soft and real-board sound sets, the opening trainer, the Learn section, the puzzle review queue, puzzle of the day, play from any position the Zugzwang theme and the end of the beta labels (#39–#43, #45–#51, #53, #54, #82–#85, #213, #234)
  - [aminghuf](https://github.com/aminghuf) — DeepSeek coach provider, opt-in hosted chess-api.com engine, automatic Chess.com sync and review, Persian language pack with right-to-left layout, coordinate and notation trainers, round eval-graph markers, full-height Game Review board, Scout opponent preparation, setting up the Lab from a picture (#44, #146, #153, #155, #156, #163, #214)
  - [Fristail27](https://github.com/Fristail27) — Russian localisation, Russian Learn and training texts (#52, #73)
  - [Suven-p](https://github.com/Suven-p) — Elo rating layout in Game Review (#81)
